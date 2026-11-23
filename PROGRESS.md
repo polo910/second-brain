@@ -4,7 +4,7 @@ Bieżący etap: **0 — Szkielet i wygląd** (specyfikacja, sekcja 13)
 
 ## Etap 0 — Szkielet i wygląd
 
-- [ ] 0.1 Projekt Flutter (`app/`), Riverpod, struktura katalogów, `flutter analyze` bez ostrzeżeń, pusty test przechodzi. Spec: 8.1, 8.4
+- [x] 0.1 Projekt Flutter (`app/`), Riverpod, struktura katalogów, `flutter analyze` bez ostrzeżeń, pusty test przechodzi. Spec: 8.1, 8.4
 - [ ] 0.2 Tokeny i 5 motywów w `lib/theme/tokens.dart` + test kontrastu wszystkich par tekst × tło (próg 4,5:1). Spec: 6
 - [ ] 0.3 Przełączanie motywu z płynnym przejściem (~400 ms) + opcja „według systemu”. Test widgetu. Spec: 6
 - [ ] 0.4 Model kafelka i klocków w Dart (`Tile`, `Block`, `Source`) zgodny z kontraktem + testy parsowania JSON z przykładu. Spec: 4.1, 4.2
@@ -43,4 +43,4 @@ Rozbij na zadania po skończeniu etapu 1 (zasady w `CLAUDE.md`). Spec: 10, 11, 1
 
 ## Dziennik
 
-(pusto)
+- 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
