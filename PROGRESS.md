@@ -1,0 +1,46 @@
+# Postęp
+
+Bieżący etap: **0 — Szkielet i wygląd** (specyfikacja, sekcja 13)
+
+## Etap 0 — Szkielet i wygląd
+
+- [ ] 0.1 Projekt Flutter (`app/`), Riverpod, struktura katalogów, `flutter analyze` bez ostrzeżeń, pusty test przechodzi. Spec: 8.1, 8.4
+- [ ] 0.2 Tokeny i 5 motywów w `lib/theme/tokens.dart` + test kontrastu wszystkich par tekst × tło (próg 4,5:1). Spec: 6
+- [ ] 0.3 Przełączanie motywu z płynnym przejściem (~400 ms) + opcja „według systemu”. Test widgetu. Spec: 6
+- [ ] 0.4 Model kafelka i klocków w Dart (`Tile`, `Block`, `Source`) zgodny z kontraktem + testy parsowania JSON z przykładu. Spec: 4.1, 4.2
+- [ ] 0.5 Siatka pulpitu: 2 kolumny, wymiary small/medium/large, kolejność top → position → sleeping → bottom, pakowanie small w pary. Testy układu. Spec: 4.5
+- [ ] 0.6 Kafelek statyczny (RRect, cień tintShadow, gradient, typografia Nunito, ikony Phosphor) + powitanie i pole „Wrzuć coś…” + przycisk „Rozmowa”. Golden test. Spec: 4.5, 5.1
+- [ ] 0.7 Klocki `status`, `next_up`, `progress` (bar/drop), `checklist`, `chips`, `countdown` na sztywnych danych testowych. Testy widgetów. Spec: 4.1, 7
+- [ ] 0.8 Symulacja soft body jako czysta logika (`soft_body.dart`): 32 punkty, sprężyny, stały krok 1/120 s, próg wyłączenia. Testy: powrót do spoczynku, liczba przebić, brak eksplozji przy dużym dt. Spec: 5.2
+- [ ] 0.9 Rysowanie obrysu z punktów (Catmull–Rom → Bezier) w CustomPainter + RepaintBoundary; symulacja tylko dla dotykanego kafelka i sąsiadów. Spec: 5.2
+- [ ] 0.10 Zachowania: press, drag, release, zderzenie z sąsiadem, pojawienie się, attention nudge/urgent. Spec: 5.2, 5.3
+- [ ] 0.11 Przeciąganie i zmiana kolejności (długie przytrzymanie), lokalnie, `user_positioned`. Spec: 4.5
+- [ ] 0.12 Widok kafelka (panel od dołu): lista, menu pozycji, „Przesuń wyżej/niżej”, zmiana tytułu/odcienia/rozmiaru. Spec: 4.6
+- [ ] 0.13 „Ogranicz ruch” (systemowe + w ustawieniach): bez fizyki, tylko przejścia przezroczystości. Spec: 5.3
+- [ ] 0.14 Dostępność: etykiety Semantics kafelków i klocków, pola dotyku 48 pt, skalowanie tekstu do 200%. Testy semantyki. Spec: 5.4
+- [ ] 0.15 Podsumowanie etapu w dzienniku: lista rzeczy do obejrzenia na telefonie (płynność 60 fps w trybie profile, wygląd motywów, „feel” sprężyny).
+
+## Etap 1 — Backend i dane
+
+- [ ] 1.1 `supabase/` (CLI, config, lokalne uruchomienie), migracja schematu z 9.2, wszystkie tabele i rozszerzenia. Spec: 9
+- [ ] 1.2 RLS i polityki dla każdej tabeli (`to authenticated`, `(select auth.uid())`), wyjątki dla `ai_usage` i `reminders`, indeksy. Spec: 9.2
+- [ ] 1.3 Wyzwalacz nowego użytkownika (profil + kafelki „Na dziś” i „Bare minimum”), triggery `updated_at`. Spec: 9.2
+- [ ] 1.4 Test RLS na dwóch kontach: każde próbuje czytać i pisać dane drugiego przez każdą tabelę. Spec: 12
+- [ ] 1.5 Logowanie w apce: e-mail, Google, Apple; klucz publikowalny z `.env`. Spec: 8.1
+- [ ] 1.6 Lokalna baza Drift: kopia tabel danych, pulpit rysowany z lokalnej bazy. Spec: 8.6
+- [ ] 1.7 Synchronizacja: pobieranie zmian po `updated_at`, `outbox` z upsertami po `id`, miękkie usuwanie. Test zapisu offline. Spec: 8.6
+- [ ] 1.8 Realtime (Postgres Changes z filtrem `user_id`) → odświeżanie lokalnej bazy. Spec: 8.1
+- [ ] 1.9 RPC `reorder_tiles(ids[])` i podłączenie przeciągania do bazy. Spec: 4.5
+- [ ] 1.10 Klocki liczone z prawdziwych źródeł (`today`, `items`, `routines`, `events`) + definicja doby z `day_rollover`. Spec: 4.2
+
+## Etapy 2–3
+
+Rozbij na zadania po skończeniu etapu 1 (zasady w `CLAUDE.md`). Spec: 10, 11, 12, 13.
+
+## Blokery
+
+(brak)
+
+## Dziennik
+
+(pusto)

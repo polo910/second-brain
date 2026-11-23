@@ -1,0 +1,3 @@
+# Decyzje
+
+(data · decyzja · powód)
