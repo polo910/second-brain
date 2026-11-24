@@ -93,13 +93,19 @@ class SoftBody {
   /// Positions lie exactly on the rounded rect; offsets are interpolated
   /// with Catmull–Rom. At rest this is exactly the rounded rect, so the
   /// switch between soft and plain drawing is invisible.
-  List<Offset> densePoints({int perSegment = 4}) {
+  /// [offsetsOverride] draws other offsets on the same geometry
+  /// (used by the urgent "breathing" wave, which needs no simulation).
+  List<Offset> densePoints({
+    int perSegment = 4,
+    List<Offset>? offsetsOverride,
+  }) {
+    final offs = offsetsOverride ?? offsets;
     final out = <Offset>[];
     for (var i = 0; i < count; i++) {
-      final o0 = offsets[(i - 1 + count) % count];
-      final o1 = offsets[i];
-      final o2 = offsets[(i + 1) % count];
-      final o3 = offsets[(i + 2) % count];
+      final o0 = offs[(i - 1 + count) % count];
+      final o1 = offs[i];
+      final o2 = offs[(i + 1) % count];
+      final o3 = offs[(i + 2) % count];
       for (var j = 0; j < perSegment; j++) {
         final t = j / perSegment;
         final s = _ring.perimeter * (i + t) / count;
@@ -207,6 +213,41 @@ class SoftBody {
       velocities[i] += impulse * f;
     }
     _wake();
+  }
+
+  /// Drag inertia (spec 5.2): the edge facing [acceleration] (px/s²)
+  /// flattens, the opposite edge bulges. Proportional to acceleration,
+  /// so steady motion (zero acceleration) lets the shape settle.
+  void drag(Offset acceleration, {double gain = 0.004}) {
+    for (var i = 0; i < count; i++) {
+      final n = normals[i];
+      final along = n.dx * acceleration.dx + n.dy * acceleration.dy;
+      targets[i] = -n * (along * gain);
+    }
+    _wake();
+  }
+
+  /// Contact with a neighbor at [at]: a small dent that springs back.
+  void bump(Offset at, {double depthFraction = 0.025}) {
+    final reach = 0.3 * size.width;
+    final speed = depthFraction * size.shortestSide * 12;
+    for (var i = 0; i < count; i++) {
+      final dist = (rest[i] - at).distance;
+      if (dist >= reach) continue;
+      final f = 0.5 + 0.5 * math.cos(math.pi * dist / reach);
+      velocities[i] -= normals[i] * (speed * f);
+    }
+    _wake();
+  }
+
+  /// Offsets of the urgent "breathing" wave: ±[amplitudeFraction] of the
+  /// shorter side, two waves around the outline, [phase] in radians.
+  List<Offset> waveOffsets(double phase, {double amplitudeFraction = 0.02}) {
+    final a = amplitudeFraction * size.shortestSide;
+    return [
+      for (var i = 0; i < count; i++)
+        normals[i] * (a * math.sin(phase + 4 * math.pi * i / count)),
+    ];
   }
 
   /// Sets every offset directly (tests and appear/attention effects).

@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tile_colors.dart';
@@ -41,21 +44,35 @@ class SoftTilePainter extends CustomPainter {
     required this.tint,
     required this.radius,
     required this.dark,
-  }) : super(repaint: handle);
+    this.breath,
+  }) : super(repaint: Listenable.merge([handle, breath]));
 
   final SoftBodyHandle? handle;
+
+  /// Phase (0..1) of the urgent breathing wave; null when calm.
+  final ValueListenable<double>? breath;
+  SoftBody? _geometry;
   final Color tint;
   final double radius;
   final bool dark;
 
   Path outline(Size size) {
     final body = handle?.body;
-    if (body == null || body.size != size) {
-      return Path()..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
+    if (body != null && body.size == size) {
+      return catmullRomPath(body.densePoints());
+    }
+    final phase = breath?.value;
+    if (phase != null) {
+      final g = _geometry?.size == size
+          ? _geometry!
+          : _geometry = SoftBody(size: size, radius: radius);
+      return catmullRomPath(
+        g.densePoints(offsetsOverride: g.waveOffsets(phase * 2 * math.pi)),
       );
     }
-    return catmullRomPath(body.densePoints());
+    return Path()..addRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
+    );
   }
 
   @override
@@ -105,5 +122,6 @@ class SoftTilePainter extends CustomPainter {
       old.handle != handle ||
       old.tint != tint ||
       old.radius != radius ||
-      old.dark != dark;
+      old.dark != dark ||
+      old.breath != breath;
 }

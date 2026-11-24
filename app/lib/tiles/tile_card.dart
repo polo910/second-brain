@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/tile.dart';
 import '../theme/app_theme.dart';
+import '../theme/tile_colors.dart';
 import 'icons.dart';
 import 'soft_tile_painter.dart';
 
@@ -19,6 +21,7 @@ class TileCard extends StatelessWidget {
     required this.size,
     this.children = const [],
     this.handle,
+    this.breath,
   });
 
   final Tile tile;
@@ -30,10 +33,17 @@ class TileCard extends StatelessWidget {
   /// Soft body of this tile while it is simulated (null: plain RRect).
   final SoftBodyHandle? handle;
 
+  /// Urgent breathing phase (0..1), see [SoftTilePainter.breath].
+  final ValueListenable<double>? breath;
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppColors.of(context);
-    final tint = tokens.tint(tile.tint);
+    final base = tokens.tint(tile.tint);
+    // Urgent: a slightly stronger tint (spec 5.2), never red.
+    final tint = tile.attention == TileAttention.urgent
+        ? shiftLightness(base, tokens.isDark ? 0.05 : -0.05)
+        : base;
     return RepaintBoundary(
       child: CustomPaint(
         painter: SoftTilePainter(
@@ -41,6 +51,7 @@ class TileCard extends StatelessWidget {
           tint: tint,
           radius: tileRadius(size),
           dark: tokens.isDark,
+          breath: breath,
         ),
         child: Padding(
           padding: const EdgeInsets.all(tilePadding),

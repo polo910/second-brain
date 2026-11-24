@@ -18,3 +18,6 @@
 - 2026-11-24 · Zbyt dużo treści w kafelku jest ucinane (pełna lista w widoku kafelka 4.6) · kafelki mają stałą wysokość z 4.5; wzrost przy dużej czcionce w 0.14.
 - 2026-11-24 · Krzywa obrysu: 4 punkty pośrednie na odcinek leżące dokładnie na zaokrąglonym prostokącie + przesunięcia interpolowane Catmull–Rom, potem Catmull–Rom → Bezier · sama krzywa przez 32 punkty wybrzusza rogi o ~1,6 px, więc przy włączaniu/wyłączaniu symulacji kafelek by „przeskakiwał”.
 - 2026-11-24 · Cienie kafelka rysuje `SoftTilePainter` (ścieżka + MaskFilter.blur) zamiast BoxDecoration · cień musi iść za odkształconym obrysem.
+- 2026-11-24 · Fala „oddychania” urgent liczona analitycznie w painterze (2 fale na obwodzie), bez symulacji fizyki · symulacja chodziłaby bez przerwy i nie usypiała Tickera.
+- 2026-11-24 · Wgniecenie na dotyk przez surowy `Listener` (od razu), haptyka po rozpoznaniu tapnięcia · w przewijanym pulpicie onTapDown przychodzi po ~100 ms, a haptyka przy każdym przewinięciu byłaby męcząca.
+- 2026-11-24 · Siła przeciągania: cel przesunięcia = −normalna × (normalna·przyspieszenie) × 0,004 s² · spec podaje tylko proporcjonalność do przyspieszenia; do strojenia na telefonie.

@@ -1,0 +1,165 @@
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/tile.dart';
+import 'soft_tile_painter.dart';
+import 'tile_card.dart';
+
+/// Scale while pressed (spec 5.2).
+const pressedScale = 0.97;
+
+/// Nudge: scale pulse 1.00 ↔ 1.015 every 2.5 s.
+const nudgePeriod = Duration(milliseconds: 2500);
+const nudgeAmplitude = 0.015;
+
+/// Urgent: outline breathing wave every 3 s.
+const urgentPeriod = Duration(seconds: 3);
+
+/// Appear: grows from a drop, scale 0 → 1.04 → 1.
+const appearDuration = Duration(milliseconds: 520);
+
+/// Scale of the appear animation at progress [t] (0..1).
+double appearScale(double t) {
+  if (t < 0.6) return Curves.easeOut.transform(t / 0.6) * 1.04;
+  return 1.04 - 0.04 * Curves.easeInOut.transform((t - 0.6) / 0.4);
+}
+
+/// Scale of the nudge pulse at phase [t] (0..1).
+double nudgeScale(double t) =>
+    1 + nudgeAmplitude * (0.5 - 0.5 * math.cos(2 * math.pi * t));
+
+/// A tile with its interactions (spec 5.2): press scale + haptics,
+/// appear animation, and attention effects. The outline physics is
+/// driven from outside through [handle] and the press callbacks.
+class SoftTile extends StatefulWidget {
+  const SoftTile({
+    super.key,
+    required this.tile,
+    required this.size,
+    this.children = const [],
+    this.handle,
+    this.appear = false,
+    this.onPress,
+    this.onRelease,
+    this.onTap,
+  });
+
+  final Tile tile;
+  final TileSize size;
+  final List<Widget> children;
+  final SoftBodyHandle? handle;
+
+  /// Play the "grows from a drop" animation when first shown.
+  final bool appear;
+
+  /// Finger down at a local position.
+  final void Function(Offset local)? onPress;
+
+  /// Finger up or gesture cancelled.
+  final VoidCallback? onRelease;
+  final VoidCallback? onTap;
+
+  @override
+  State<SoftTile> createState() => SoftTileState();
+}
+
+class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
+  bool pressed = false;
+  late final AnimationController _appear = AnimationController(
+    vsync: this,
+    duration: appearDuration,
+    value: widget.appear ? 0 : 1,
+  );
+  AnimationController? _attention;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.appear) _appear.forward();
+    _syncAttention();
+  }
+
+  @override
+  void didUpdateWidget(SoftTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tile.attention != widget.tile.attention) _syncAttention();
+  }
+
+  void _syncAttention() {
+    _attention?.dispose();
+    _attention = switch (widget.tile.attention) {
+      TileAttention.calm => null,
+      TileAttention.nudge => AnimationController(
+        vsync: this,
+        duration: nudgePeriod,
+      )..repeat(),
+      TileAttention.urgent => AnimationController(
+        vsync: this,
+        duration: urgentPeriod,
+      )..repeat(),
+    };
+  }
+
+  @override
+  void dispose() {
+    _appear.dispose();
+    _attention?.dispose();
+    super.dispose();
+  }
+
+  /// Current scale from press, appear and nudge.
+  double get scale {
+    var s = appearScale(_appear.value);
+    if (pressed) s *= pressedScale;
+    final a = _attention;
+    if (a != null && widget.tile.attention == TileAttention.nudge) {
+      s *= nudgeScale(a.value);
+    }
+    return s;
+  }
+
+  // Visual press reacts to the raw pointer at once (no tap delay inside
+  // the scrolling dashboard); haptics wait for a real tap so scrolling
+  // does not buzz.
+  void _down(PointerDownEvent e) {
+    setState(() => pressed = true);
+    widget.onPress?.call(e.localPosition);
+  }
+
+  void _up() {
+    if (!pressed) return;
+    setState(() => pressed = false);
+    widget.onRelease?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final urgent = widget.tile.attention == TileAttention.urgent;
+    final card = TileCard(
+      tile: widget.tile,
+      size: widget.size,
+      handle: widget.handle,
+      breath: urgent ? _attention : null,
+      children: widget.children,
+    );
+    return Listener(
+      onPointerDown: _down,
+      onPointerUp: (_) => _up(),
+      onPointerCancel: (_) => _up(),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => HapticFeedback.lightImpact(),
+        onTap: widget.onTap,
+        onTapCancel: _up,
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_appear, ?_attention]),
+          builder: (context, child) =>
+              Transform.scale(scale: scale, child: child),
+          child: card,
+        ),
+      ),
+    );
+  }
+}

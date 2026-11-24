@@ -106,4 +106,36 @@ void main() {
     expect(state.simulator.isTicking, isFalse);
     expect(state.simulator.activeIds, isEmpty);
   });
+
+  testWidgets('pressing a tile simulates it and its neighbors', (tester) async {
+    await pumpDashboard(tester);
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Siłownia')),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(state.simulator.activeIds, contains('sample-gym'));
+    expect(state.simulator.activeIds, isNot(contains('sample-bare-minimum')));
+    await gesture.up();
+    for (var i = 0; i < 90; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(state.simulator.activeIds, isEmpty);
+  });
+
+  testWidgets('bumpBetween dents both tiles', (tester) async {
+    await pumpDashboard(tester);
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    state.bumpBetween('sample-gym', 'sample-fridge');
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    final gym = state.simulator.handleFor('sample-gym').body!;
+    final fridge = state.simulator.handleFor('sample-fridge').body!;
+    expect(gym.offsets[8].dx, lessThan(0), reason: 'gym right edge dents');
+    expect(fridge.offsets[24].dx, greaterThan(0), reason: 'fridge left edge');
+  });
 }

@@ -9,6 +9,7 @@ import '../../tiles/blocks.dart';
 import '../../tiles/icons.dart';
 import '../../tiles/soft_body.dart';
 import '../../tiles/soft_body_simulator.dart';
+import '../../tiles/soft_tile.dart';
 import '../../tiles/tile_card.dart';
 import 'grid_layout.dart';
 import 'sample_tiles.dart';
@@ -69,6 +70,46 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     };
   }
 
+  /// Tile ids already shown; tiles not in it appear with the drop animation.
+  Set<String>? _seen;
+
+  bool _isNew(String id) {
+    final seen = _seen;
+    if (seen == null || seen.contains(id)) return false;
+    seen.add(id);
+    // Outline wobbles while the tile grows.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) activateAround(id)[id]?.displaceAll(3);
+    });
+    return true;
+  }
+
+  void press(String tileId, Offset local) {
+    activateAround(tileId)[tileId]?.press(local);
+  }
+
+  void release(String tileId) {
+    simulator.handleFor(tileId).body?.release();
+  }
+
+  /// Dragged tile [a] touches tile [b]: both dent where they meet.
+  void bumpBetween(String a, String b) {
+    final rects = {
+      for (final p in layout?.placements ?? const <TilePlacement>[])
+        p.tile.id: p.rect,
+    };
+    final ra = rects[a];
+    final rb = rects[b];
+    if (ra == null || rb == null) return;
+    final bodies = activateAround(a)..addAll(activateAround(b));
+    final contact = Offset(
+      (ra.center.dx + rb.center.dx) / 2,
+      (ra.center.dy + rb.center.dy) / 2,
+    );
+    bodies[a]?.bump(contact - ra.topLeft);
+    bodies[b]?.bump(contact - rb.topLeft);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -104,23 +145,30 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                   constraints.maxWidth,
                 );
                 final data = ref.watch(blockDataProvider);
-                return SizedBox(
+                final firstBuild = _seen == null;
+                final grid = SizedBox(
                   height: layout.height,
                   child: Stack(
                     children: [
                       for (final p in layout.placements)
                         Positioned.fromRect(
                           rect: p.rect,
-                          child: TileCard(
+                          child: SoftTile(
+                            key: ValueKey(p.tile.id),
                             tile: p.tile,
                             size: p.size,
                             handle: simulator.handleFor(p.tile.id),
+                            appear: _isNew(p.tile.id),
+                            onPress: (local) => press(p.tile.id, local),
+                            onRelease: () => release(p.tile.id),
                             children: _blocks(ref, p, data, now),
                           ),
                         ),
                     ],
                   ),
                 );
+                if (firstBuild) _seen = {for (final t in tiles) t.id};
+                return grid;
               },
             ),
           ],
