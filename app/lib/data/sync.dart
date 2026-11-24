@@ -22,6 +22,9 @@ abstract class RemoteStore {
 
   /// Update only the given columns of the row with [id].
   Future<void> patch(String table, String id, Map<String, dynamic> columns);
+
+  /// Call a database function (e.g. `reorder_tiles`).
+  Future<void> rpc(String function, Map<String, dynamic> args);
 }
 
 class SupabaseRemoteStore implements RemoteStore {
@@ -46,6 +49,10 @@ class SupabaseRemoteStore implements RemoteStore {
   @override
   Future<void> patch(String table, String id, Map<String, dynamic> columns) =>
       _client.from(table).update(columns).eq('id', id);
+
+  @override
+  Future<void> rpc(String function, Map<String, dynamic> args) =>
+      _client.rpc(function, params: args);
 }
 
 /// Tables copied to the phone and the column that orders their changes.
@@ -79,10 +86,13 @@ class SyncService {
     for (final entry in await db.pendingOutbox()) {
       final payload = jsonDecode(entry.payload) as Map<String, dynamic>;
       try {
-        if (entry.op == 'upsert') {
-          await remote.upsert(entry.target, payload);
-        } else {
-          await remote.patch(entry.target, entry.rowId, payload);
+        switch (entry.op) {
+          case 'upsert':
+            await remote.upsert(entry.target, payload);
+          case 'rpc':
+            await remote.rpc(entry.target, payload);
+          default:
+            await remote.patch(entry.target, entry.rowId, payload);
         }
       } catch (e) {
         debugPrint('sync push failed: ${e.runtimeType}');

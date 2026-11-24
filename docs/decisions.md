@@ -45,3 +45,4 @@
 - 2026-11-24 · Pobieranie zmian z warunkiem `>=` kursora (nie `>`), kursor = ostatni `updated_at` z paczki · przy równych znacznikach czasu nic nie ginie, a powtórne zastosowanie wiersza jest nieszkodliwe.
 - 2026-11-24 · Synchronizacja wyzwalana: start pulpitu, powrót apki na pierwszy plan, każda lokalna zmiana; bez osobnego timera · najprościej; Realtime (1.8) dojdzie jako czwarty wyzwalacz.
 - 2026-11-24 · Powiadomienie Realtime nie wpisuje rekordu wprost, tylko uruchamia zwykły pull (z debounce 400 ms) · jedna ścieżka zapisu z regułą „nowszy updated_at wygrywa”, bez dublowania konwersji typów.
+- 2026-11-24 · `reorder_tiles` przyjmuje samą listę id (jak w 4.5), a przesunięty kafelek wylicza serwer: ten, po którego usunięciu z obu list kolejności są równe; gdy żaden nie pasuje, nikt nie dostaje `user_positioned` · zgodność z sygnaturą ze specyfikacji; pojedyncze przeciągnięcie zawsze przesuwa jeden kafelek.

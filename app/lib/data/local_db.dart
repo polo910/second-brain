@@ -198,13 +198,14 @@ class PantryItems extends Table {
 
 /// Local changes waiting to be sent (spec 8.6). `upsert` carries a whole
 /// new row; `patch` only the changed columns of an existing row, so the
-/// app never overwrites fields the AI changed meanwhile (4.2).
+/// app never overwrites fields the AI changed meanwhile (4.2); `rpc` calls
+/// a database function (`target` = function name, payload = arguments).
 @DataClassName('OutboxEntry')
 class Outbox extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get target => text().named('table_name')();
   TextColumn get rowId => text()();
-  TextColumn get op => text()(); // upsert | patch
+  TextColumn get op => text()(); // upsert | patch | rpc
   TextColumn get payload => text()();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -387,6 +388,14 @@ class LocalDb extends _$LocalDb {
       }
     }
   });
+
+  /// Saves a new tile order locally and queues one `reorder_tiles(ids)`
+  /// call (spec 4.5) in the same transaction.
+  Future<void> saveReorder(Iterable<model.Tile> changed, List<String> ids) =>
+      transaction(() async {
+        await saveTiles(changed);
+        await enqueue('reorder_tiles', '', 'rpc', {'ids': ids});
+      });
 
   /// Removes everything, including unsent changes (sign-out).
   Future<void> clearAll() => transaction(() async {

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,6 +104,11 @@ void main() {
     expect(saved['c']!.position, 0);
     expect(saved['c']!.userPositioned, isTrue);
     expect([for (final t in orderTiles(saved.values)) t.id], ['c', 'a', 'b']);
+    final outbox = await db.pendingOutbox();
+    expect(outbox.single.op, 'rpc');
+    expect(jsonDecode(outbox.single.payload), {
+      'ids': ['c', 'a', 'b'],
+    });
   });
 
   test('demo mode (no db) keeps sample tiles in memory', () {

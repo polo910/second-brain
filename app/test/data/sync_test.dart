@@ -49,6 +49,14 @@ class FakeRemote implements RemoteStore {
     _t(table)[id] = {...?_t(table)[id], ...row, 'updated_at': _now()};
   }
 
+  final rpcCalls = <(String, Map<String, dynamic>)>[];
+
+  @override
+  Future<void> rpc(String function, Map<String, dynamic> args) async {
+    _check();
+    rpcCalls.add((function, args));
+  }
+
   @override
   Future<void> patch(
     String table,
@@ -272,5 +280,29 @@ void main() {
     await sync.syncNow();
     expect(await db.pendingOutbox(), isEmpty);
     expect(remote.tables['tiles']!.keys, ['n']);
+  });
+
+  test('a reorder is queued as one reorder_tiles call', () async {
+    final tiles = [tile('a'), tile('b', position: 1), tile('c', position: 2)];
+    await db.saveTiles(tiles);
+    final moved = tiles[2].copyWith(position: 0, userPositioned: true);
+    await db.saveReorder(
+      [moved, tiles[0].copyWith(position: 1), tiles[1].copyWith(position: 2)],
+      ['c', 'a', 'b'],
+    );
+
+    final pending = await db.pendingOutbox();
+    expect(pending, hasLength(1), reason: 'no per-tile patches');
+    expect(pending.single.op, 'rpc');
+    expect(pending.single.target, 'reorder_tiles');
+
+    expect(await sync.push(), 1);
+    expect(remote.rpcCalls.single.$1, 'reorder_tiles');
+    expect(remote.rpcCalls.single.$2, {
+      'ids': ['c', 'a', 'b'],
+    });
+    final local = {for (final t in await db.allTiles()) t.id: t};
+    expect(local['c']!.position, 0);
+    expect(local['c']!.userPositioned, isTrue);
   });
 }

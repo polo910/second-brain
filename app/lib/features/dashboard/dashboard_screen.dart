@@ -57,8 +57,21 @@ class DashboardTiles extends Notifier<List<Tile>> {
         .then((_) => ref.read(syncServiceProvider)?.syncNow());
   }
 
-  void reorder(List<String> ids, String movedId) =>
-      _commit(applyReorder(state, ids, movedId));
+  /// New order of draggable tiles after a drop or "Przesuń wyżej/niżej".
+  /// Saved locally and sent as one `reorder_tiles(ids)` call (spec 4.5).
+  void reorder(List<String> ids, String movedId) {
+    final before = {for (final t in state) t.id: t};
+    state = applyReorder(state, ids, movedId);
+    final db = _db;
+    if (db == null) return;
+    final changed = [
+      for (final t in state)
+        if (!identical(before[t.id], t)) t,
+    ];
+    db
+        .saveReorder(changed, ids)
+        .then((_) => ref.read(syncServiceProvider)?.syncNow());
+  }
 
   void _update(String id, Tile Function(Tile) f) =>
       _commit([for (final t in state) t.id == id ? f(t) : t]);
