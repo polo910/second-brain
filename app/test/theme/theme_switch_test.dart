@@ -20,10 +20,12 @@ Color _probeColor(WidgetTester tester) =>
 Future<ProviderContainer> _pumpApp(WidgetTester tester) async {
   final container = ProviderContainer();
   addTearDown(container.dispose);
-  await tester.pumpWidget(UncontrolledProviderScope(
-    container: container,
-    child: const SecondBrainApp(home: _Probe()),
-  ));
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const SecondBrainApp(home: _Probe()),
+    ),
+  );
   return container;
 }
 
@@ -37,8 +39,9 @@ void main() {
     expect(_probeColor(tester), powder.bg);
   });
 
-  testWidgets('switching theme cross-fades colors over ~400 ms',
-      (tester) async {
+  testWidgets('switching theme cross-fades colors over ~400 ms', (
+    tester,
+  ) async {
     final container = await _pumpApp(tester);
 
     container
@@ -55,8 +58,9 @@ void main() {
     expect(_probeColor(tester), cool.bg);
   });
 
-  testWidgets('follow system picks Powder in light and Dark in dark mode',
-      (tester) async {
+  testWidgets('follow system picks Powder in light and Dark in dark mode', (
+    tester,
+  ) async {
     final container = await _pumpApp(tester);
     container.read(themeChoiceProvider.notifier).select(const FollowSystem());
     await tester.pumpAndSettle();

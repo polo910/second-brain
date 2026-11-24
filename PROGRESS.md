@@ -7,7 +7,7 @@ Bieżący etap: **0 — Szkielet i wygląd** (specyfikacja, sekcja 13)
 - [x] 0.1 Projekt Flutter (`app/`), Riverpod, struktura katalogów, `flutter analyze` bez ostrzeżeń, pusty test przechodzi. Spec: 8.1, 8.4
 - [x] 0.2 Tokeny i 5 motywów w `lib/theme/tokens.dart` + test kontrastu wszystkich par tekst × tło (próg 4,5:1). Spec: 6
 - [x] 0.3 Przełączanie motywu z płynnym przejściem (~400 ms) + opcja „według systemu”. Test widgetu. Spec: 6
-- [ ] 0.4 Model kafelka i klocków w Dart (`Tile`, `Block`, `Source`) zgodny z kontraktem + testy parsowania JSON z przykładu. Spec: 4.1, 4.2
+- [x] 0.4 Model kafelka i klocków w Dart (`Tile`, `Block`, `Source`) zgodny z kontraktem + testy parsowania JSON z przykładu. Spec: 4.1, 4.2
 - [ ] 0.5 Siatka pulpitu: 2 kolumny, wymiary small/medium/large, kolejność top → position → sleeping → bottom, pakowanie small w pary. Testy układu. Spec: 4.5
 - [ ] 0.6 Kafelek statyczny (RRect, cień tintShadow, gradient, typografia Nunito, ikony Phosphor) + powitanie i pole „Wrzuć coś…” + przycisk „Rozmowa”. Golden test. Spec: 4.5, 5.1
 - [ ] 0.7 Klocki `status`, `next_up`, `progress` (bar/drop), `checklist`, `chips`, `countdown` na sztywnych danych testowych. Testy widgetów. Spec: 4.1, 7
@@ -46,3 +46,4 @@ Rozbij na zadania po skończeniu etapu 1 (zasady w `CLAUDE.md`). Spec: 10, 11, 1
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
 - 2026-11-24 · 0.3 gotowe: `themeChoiceProvider` (motyw stały albo „według systemu” Pudrowy ↔ Ciemny), tokeny w `ThemeData` jako `AppColors` z interpolacją, przejście 400 ms easeInOut przez `MaterialApp`; testy widgetu (domyślny, przejście w połowie i po końcu, tryb systemowy). Na telefonie: płynność przejścia kolorów, gdy pojawi się ekran ustawień.
+- 2026-11-24 · 0.4 gotowe: `lib/tiles/tile.dart` (`Tile`, `Block`, `Source`, `NextUp`, enumy) z ręcznym fromJson/toJson; testy: przykład z 4.2, round-trip, wszystkie źródła, domyślne wartości, błędne dane, ważność tekstów AI. Nic do oglądania na telefonie.

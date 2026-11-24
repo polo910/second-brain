@@ -41,8 +41,9 @@ class ThemeChoiceNotifier extends Notifier<ThemeChoice> {
   void select(ThemeChoice choice) => state = choice;
 }
 
-final themeChoiceProvider =
-    NotifierProvider<ThemeChoiceNotifier, ThemeChoice>(ThemeChoiceNotifier.new);
+final themeChoiceProvider = NotifierProvider<ThemeChoiceNotifier, ThemeChoice>(
+  ThemeChoiceNotifier.new,
+);
 
 /// Tokens exposed through [ThemeData] so they animate with the theme.
 class AppColors extends ThemeExtension<AppColors> {
@@ -61,19 +62,21 @@ class AppColors extends ThemeExtension<AppColors> {
     final a = tokens;
     final b = other.tokens;
     Color c(Color x, Color y) => Color.lerp(x, y, t)!;
-    return AppColors(ThemeTokens(
-      isDark: t < 0.5 ? a.isDark : b.isDark,
-      bg: c(a.bg, b.bg),
-      surface: c(a.surface, b.surface),
-      text: c(a.text, b.text),
-      textMuted: c(a.textMuted, b.textMuted),
-      accent: c(a.accent, b.accent),
-      onAccent: c(a.onAccent, b.onAccent),
-      accentStrong: c(a.accentStrong, b.accentStrong),
-      tints: {for (final k in TileTint.values) k: c(a.tint(k), b.tint(k))},
-      positive: c(a.positive, b.positive),
-      gentle: c(a.gentle, b.gentle),
-    ));
+    return AppColors(
+      ThemeTokens(
+        isDark: t < 0.5 ? a.isDark : b.isDark,
+        bg: c(a.bg, b.bg),
+        surface: c(a.surface, b.surface),
+        text: c(a.text, b.text),
+        textMuted: c(a.textMuted, b.textMuted),
+        accent: c(a.accent, b.accent),
+        onAccent: c(a.onAccent, b.onAccent),
+        accentStrong: c(a.accentStrong, b.accentStrong),
+        tints: {for (final k in TileTint.values) k: c(a.tint(k), b.tint(k))},
+        positive: c(a.positive, b.positive),
+        gentle: c(a.gentle, b.gentle),
+      ),
+    );
   }
 }
 
@@ -99,17 +102,18 @@ ThemeData buildTheme(ThemeTokens t) {
 /// Theme settings for [MaterialApp]. "Follow system" uses themeMode.system,
 /// so MaterialApp switches Powder ↔ Dark with the same animation.
 ({ThemeData theme, ThemeData darkTheme, ThemeMode mode}) themesFor(
-    ThemeChoice choice) {
+  ThemeChoice choice,
+) {
   return switch (choice) {
     FollowSystem() => (
-        theme: buildTheme(themeTokens[AppThemeId.powder]!),
-        darkTheme: buildTheme(themeTokens[AppThemeId.dark]!),
-        mode: ThemeMode.system,
-      ),
+      theme: buildTheme(themeTokens[AppThemeId.powder]!),
+      darkTheme: buildTheme(themeTokens[AppThemeId.dark]!),
+      mode: ThemeMode.system,
+    ),
     FixedTheme(:final id) => (
-        theme: buildTheme(themeTokens[id]!),
-        darkTheme: buildTheme(themeTokens[id]!),
-        mode: ThemeMode.light,
-      ),
+      theme: buildTheme(themeTokens[id]!),
+      darkTheme: buildTheme(themeTokens[id]!),
+      mode: ThemeMode.light,
+    ),
   };
 }

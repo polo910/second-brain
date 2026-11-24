@@ -40,7 +40,8 @@ void main() {
           expect(
             ratio,
             greaterThanOrEqualTo(minTextContrast),
-            reason: '$name: ${_hex(fg)} on ${_hex(bg)} is '
+            reason:
+                '$name: ${_hex(fg)} on ${_hex(bg)} is '
                 '${ratio.toStringAsFixed(2)}:1',
           );
         }
@@ -48,8 +49,10 @@ void main() {
     });
 
     test('$name: onAccent on accent reaches 4.5:1', () {
-      expect(contrastRatio(t.onAccent, t.accent),
-          greaterThanOrEqualTo(minTextContrast));
+      expect(
+        contrastRatio(t.onAccent, t.accent),
+        greaterThanOrEqualTo(minTextContrast),
+      );
     });
   }
 }
