@@ -16,3 +16,5 @@
 - 2026-11-24 · Lista ikon ma 70 nazw (snake_case nazw Phosphor) + aliasy `dumbbell`/`gym`→`barbell`, `fridge`→`snowflake` · spec mówi „ok. 60”; `dumbbell` jest w przykładzie z 4.2, a Phosphor go nie ma.
 - 2026-11-24 · Znak ukończenia ✓ rysowany ikoną Phosphor `check`, nie znakiem tekstowym · Nunito nie ma glifu U+2713.
 - 2026-11-24 · Zbyt dużo treści w kafelku jest ucinane (pełna lista w widoku kafelka 4.6) · kafelki mają stałą wysokość z 4.5; wzrost przy dużej czcionce w 0.14.
+- 2026-11-24 · Krzywa obrysu: 4 punkty pośrednie na odcinek leżące dokładnie na zaokrąglonym prostokącie + przesunięcia interpolowane Catmull–Rom, potem Catmull–Rom → Bezier · sama krzywa przez 32 punkty wybrzusza rogi o ~1,6 px, więc przy włączaniu/wyłączaniu symulacji kafelek by „przeskakiwał”.
+- 2026-11-24 · Cienie kafelka rysuje `SoftTilePainter` (ścieżka + MaskFilter.blur) zamiast BoxDecoration · cień musi iść za odkształconym obrysem.

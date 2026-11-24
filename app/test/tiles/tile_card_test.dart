@@ -5,6 +5,7 @@ import 'package:second_brain/features/dashboard/sample_tiles.dart';
 import 'package:second_brain/theme/tile_colors.dart';
 import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/icons.dart';
+import 'package:second_brain/tiles/soft_tile_painter.dart';
 import 'package:second_brain/tiles/tile_card.dart';
 
 import '../helpers/app_fonts.dart';
@@ -55,23 +56,29 @@ void main() {
     expect(tileIcons.length, greaterThanOrEqualTo(60));
   });
 
-  testWidgets('radius 28 for medium, 22 for small; tint shadows', (
+  testWidgets('radius 28 for medium, 22 for small, own RepaintBoundary', (
     tester,
   ) async {
     await pumpThemed(tester, gallery());
-    final boxes = tester
-        .widgetList<DecoratedBox>(
+    final painters = tester
+        .widgetList<CustomPaint>(
           find.descendant(
             of: find.byType(TileCard),
-            matching: find.byType(DecoratedBox),
+            matching: find.byType(CustomPaint),
           ),
         )
-        .map((b) => b.decoration as BoxDecoration)
+        .map((c) => c.painter)
+        .whereType<SoftTilePainter>()
         .toList();
-    expect(boxes[0].borderRadius, BorderRadius.circular(28));
-    expect(boxes[1].borderRadius, BorderRadius.circular(22));
-    expect(boxes[0].boxShadow, hasLength(2));
-    expect(boxes[0].border, isNull);
+    expect(painters[0].radius, 28);
+    expect(painters[1].radius, 22);
+    expect(
+      find.descendant(
+        of: find.byType(TileCard),
+        matching: find.byType(RepaintBoundary),
+      ),
+      findsNWidgets(4),
+    );
   });
 
   testWidgets('attention shows a dot in the header', (tester) async {

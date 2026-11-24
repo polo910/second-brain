@@ -178,4 +178,18 @@ void main() {
       expect(layoutGrid([], width).height, 0);
     });
   });
+
+  test('neighborsOf finds tiles across one gap only', () {
+    final layout = layoutGrid([
+      tile('top', size: TileSize.medium, position: 0),
+      tile('a', position: 1),
+      tile('b', position: 2),
+      tile('mid', size: TileSize.medium, position: 3),
+      tile('far', size: TileSize.medium, position: 4),
+    ], width);
+    expect(neighborsOf(layout, 'a'), unorderedEquals(['top', 'b', 'mid']));
+    expect(neighborsOf(layout, 'top'), unorderedEquals(['a', 'b']));
+    expect(neighborsOf(layout, 'far'), ['mid']);
+    expect(neighborsOf(layout, 'missing'), isEmpty);
+  });
 }

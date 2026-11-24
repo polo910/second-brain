@@ -139,3 +139,16 @@ GridLayout layoutGrid(Iterable<Tile> tiles, double screenWidth) {
 
   return GridLayout(placements, placements.isEmpty ? 0 : y - gridGap);
 }
+
+/// Ids of tiles touching [tileId] in [layout] (sharing an edge across
+/// a gap, including diagonal corners). Only these are simulated together
+/// with the touched tile (spec 5.2).
+List<String> neighborsOf(GridLayout layout, String tileId) {
+  final me = layout.placements.where((p) => p.tile.id == tileId).firstOrNull;
+  if (me == null) return const [];
+  final grown = me.rect.inflate(gridGap + 0.5);
+  return [
+    for (final p in layout.placements)
+      if (p.tile.id != tileId && p.rect.overlaps(grown)) p.tile.id,
+  ];
+}

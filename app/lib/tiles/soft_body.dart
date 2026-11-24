@@ -44,7 +44,10 @@ class SoftBody {
     this.count = 32,
     this.params = const SoftBodyParams(),
   }) {
-    final ring = _ring(size, radius, count);
+    _ring = _RoundedRectRing(size, radius);
+    final ring = [
+      for (var i = 0; i < count; i++) _ring.at(_ring.perimeter * i / count),
+    ];
     rest = [for (final r in ring) r.$1];
     normals = [for (final r in ring) r.$2];
     offsets = List.filled(count, Offset.zero);
@@ -63,6 +66,7 @@ class SoftBody {
   final int count;
   final SoftBodyParams params;
 
+  late final _RoundedRectRing _ring;
   late final List<Offset> rest;
 
   /// Outward unit normals at the rest points.
@@ -84,6 +88,26 @@ class SoftBody {
   ];
 
   bool get isAtRest => _resting;
+
+  /// Dense outline for drawing: [perSegment] points between neighbors.
+  /// Positions lie exactly on the rounded rect; offsets are interpolated
+  /// with Catmull–Rom. At rest this is exactly the rounded rect, so the
+  /// switch between soft and plain drawing is invisible.
+  List<Offset> densePoints({int perSegment = 4}) {
+    final out = <Offset>[];
+    for (var i = 0; i < count; i++) {
+      final o0 = offsets[(i - 1 + count) % count];
+      final o1 = offsets[i];
+      final o2 = offsets[(i + 1) % count];
+      final o3 = offsets[(i + 2) % count];
+      for (var j = 0; j < perSegment; j++) {
+        final t = j / perSegment;
+        final s = _ring.perimeter * (i + t) / count;
+        out.add(_ring.at(s).$1 + _catmullRom(o0, o1, o2, o3, t));
+      }
+    }
+    return out;
+  }
 
   /// Advances by a frame of [frameDt] seconds in fixed steps.
   /// Returns the number of steps taken.
@@ -194,74 +218,59 @@ class SoftBody {
   }
 }
 
-/// [count] points evenly spaced by arc length around a rounded rectangle,
-/// clockwise from the top center, with outward normals.
-List<(Offset, Offset)> _ring(Size size, double radius, int count) {
-  final w = size.width;
-  final h = size.height;
-  final r = math.min(radius, size.shortestSide / 2);
-  final straightX = w - 2 * r;
-  final straightY = h - 2 * r;
-  final arc = math.pi * r / 2;
-  final perimeter = 2 * straightX + 2 * straightY + 4 * arc;
+Offset _catmullRom(Offset p0, Offset p1, Offset p2, Offset p3, double t) {
+  final t2 = t * t;
+  final t3 = t2 * t;
+  return (p1 * 2 +
+          (p2 - p0) * t +
+          (p0 * 2 - p1 * 5 + p2 * 4 - p3) * t2 +
+          (p1 * 3 - p0 - p2 * 3 + p3) * t3) *
+      0.5;
+}
 
-  // Segments clockwise from the top center.
+/// Outline of a rounded rectangle parametrized by arc length,
+/// clockwise from the top center, with outward normals.
+class _RoundedRectRing {
+  _RoundedRectRing(Size size, double radius)
+    : w = size.width,
+      h = size.height,
+      r = math.min(radius, size.shortestSide / 2) {
+    final arc = math.pi * r / 2;
+    final sx = w - 2 * r;
+    final sy = h - 2 * r;
+    segments = [sx / 2, arc, sy, arc, sx, arc, sy, arc, sx / 2];
+    perimeter = segments.reduce((a, b) => a + b);
+  }
+
+  final double w;
+  final double h;
+  final double r;
+  late final List<double> segments;
+  late final double perimeter;
+
   (Offset, Offset) at(double s) {
     s %= perimeter;
-    final segments = <double>[
-      straightX / 2,
-      arc,
-      straightY,
-      arc,
-      straightX,
-      arc,
-      straightY,
-      arc,
-      straightX / 2,
-    ];
     var i = 0;
     while (i < segments.length - 1 && s > segments[i]) {
       s -= segments[i];
       i++;
     }
-    Offset corner(Offset c, double startAngle) {
+    (Offset, Offset) corner(Offset c, double startAngle) {
       final a = startAngle + s / r;
       final n = Offset(math.cos(a), math.sin(a));
-      return c + n * r;
+      return (c + n * r, n);
     }
 
-    Offset cornerNormal(double startAngle) {
-      final a = startAngle + s / r;
-      return Offset(math.cos(a), math.sin(a));
-    }
-
-    switch (i) {
-      case 0:
-        return (Offset(w / 2 + s, 0), const Offset(0, -1));
-      case 1:
-        return (
-          corner(Offset(w - r, r), -math.pi / 2),
-          cornerNormal(-math.pi / 2),
-        );
-      case 2:
-        return (Offset(w, r + s), const Offset(1, 0));
-      case 3:
-        return (corner(Offset(w - r, h - r), 0), cornerNormal(0));
-      case 4:
-        return (Offset(w - r - s, h), const Offset(0, 1));
-      case 5:
-        return (
-          corner(Offset(r, h - r), math.pi / 2),
-          cornerNormal(math.pi / 2),
-        );
-      case 6:
-        return (Offset(0, h - r - s), const Offset(-1, 0));
-      case 7:
-        return (corner(Offset(r, r), math.pi), cornerNormal(math.pi));
-      default:
-        return (Offset(r + s, 0), const Offset(0, -1));
-    }
+    return switch (i) {
+      0 => (Offset(w / 2 + s, 0), const Offset(0, -1)),
+      1 => corner(Offset(w - r, r), -math.pi / 2),
+      2 => (Offset(w, r + s), const Offset(1, 0)),
+      3 => corner(Offset(w - r, h - r), 0),
+      4 => (Offset(w - r - s, h), const Offset(0, 1)),
+      5 => corner(Offset(r, h - r), math.pi / 2),
+      6 => (Offset(0, h - r - s), const Offset(-1, 0)),
+      7 => corner(Offset(r, r), math.pi),
+      _ => (Offset(r + s, 0), const Offset(0, -1)),
+    };
   }
-
-  return [for (var i = 0; i < count; i++) at(perimeter * i / count)];
 }

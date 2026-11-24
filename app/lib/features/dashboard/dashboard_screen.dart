@@ -7,6 +7,8 @@ import '../../theme/app_theme.dart';
 import '../../tiles/block_data.dart';
 import '../../tiles/blocks.dart';
 import '../../tiles/icons.dart';
+import '../../tiles/soft_body.dart';
+import '../../tiles/soft_body_simulator.dart';
 import '../../tiles/tile_card.dart';
 import 'grid_layout.dart';
 import 'sample_tiles.dart';
@@ -31,11 +33,44 @@ String greetingFor(DateTime now, AppLocalizations l10n) {
   return l10n.greetingNight;
 }
 
-class DashboardScreen extends ConsumerWidget {
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DashboardScreen> createState() => DashboardScreenState();
+}
+
+class DashboardScreenState extends ConsumerState<DashboardScreen>
+    with SingleTickerProviderStateMixin {
+  late final simulator = SoftBodySimulator(this);
+
+  /// Last computed layout (for finding neighbors of a touched tile).
+  GridLayout? layout;
+
+  @override
+  void dispose() {
+    simulator.dispose();
+    super.dispose();
+  }
+
+  /// Gives [tileId] and its neighbors soft bodies; returns them by id.
+  Map<String, SoftBody> activateAround(String tileId) {
+    final current = layout;
+    if (current == null) return const {};
+    final ids = {tileId, ...neighborsOf(current, tileId)};
+    return {
+      for (final p in current.placements)
+        if (ids.contains(p.tile.id))
+          p.tile.id: simulator.activate(
+            p.tile.id,
+            p.rect.size,
+            tileRadius(p.size),
+          ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tiles = ref.watch(dashboardTilesProvider);
     final now = ref.watch(clockProvider)();
@@ -64,7 +99,10 @@ class DashboardScreen extends ConsumerWidget {
             ),
             LayoutBuilder(
               builder: (context, constraints) {
-                final layout = layoutGrid(tiles, constraints.maxWidth);
+                final layout = this.layout = layoutGrid(
+                  tiles,
+                  constraints.maxWidth,
+                );
                 final data = ref.watch(blockDataProvider);
                 return SizedBox(
                   height: layout.height,
@@ -76,6 +114,7 @@ class DashboardScreen extends ConsumerWidget {
                           child: TileCard(
                             tile: p.tile,
                             size: p.size,
+                            handle: simulator.handleFor(p.tile.id),
                             children: _blocks(ref, p, data, now),
                           ),
                         ),

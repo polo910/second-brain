@@ -76,4 +76,34 @@ void main() {
     await tester.pump();
     expect(find.text('4 z 5'), findsOneWidget);
   });
+
+  testWidgets('only the touched tile and its neighbors are simulated', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    final bodies = state.activateAround('sample-gym');
+    expect(
+      bodies.keys,
+      unorderedEquals([
+        'sample-gym',
+        'sample-today',
+        'sample-fridge',
+        'sample-birthdays',
+      ]),
+    );
+    bodies['sample-gym']!.press(const Offset(40, 40));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(state.simulator.isTicking, isTrue);
+    bodies['sample-gym']!.release();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(seconds: 2));
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(state.simulator.isTicking, isFalse);
+    expect(state.simulator.activeIds, isEmpty);
+  });
 }
