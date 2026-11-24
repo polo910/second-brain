@@ -46,7 +46,25 @@ class TileCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TileHeader(tile: tile),
-            for (final child in children) ...[const SizedBox(height: 8), child],
+            if (children.isNotEmpty)
+              // Content that does not fit is clipped; the full list is in
+              // the tile view (4.6). Growing with large text comes in 0.14.
+              Expanded(
+                child: ClipRect(
+                  child: SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final child in children) ...[
+                          const SizedBox(height: 8),
+                          child,
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

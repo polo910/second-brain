@@ -1,15 +1,102 @@
 {
   "@@locale": "pl",
   "greetingMorning": "Dzień dobry",
-  "@greetingMorning": { "description": "Dashboard greeting, 4:00–11:59" },
+  "@greetingMorning": {
+    "description": "Dashboard greeting, 4:00–11:59"
+  },
   "greetingAfternoon": "Cześć",
-  "@greetingAfternoon": { "description": "Dashboard greeting, 12:00–17:59" },
+  "@greetingAfternoon": {
+    "description": "Dashboard greeting, 12:00–17:59"
+  },
   "greetingEvening": "Dobry wieczór",
-  "@greetingEvening": { "description": "Dashboard greeting, 18:00–21:59" },
+  "@greetingEvening": {
+    "description": "Dashboard greeting, 18:00–21:59"
+  },
   "greetingNight": "Spokojnej nocy",
-  "@greetingNight": { "description": "Dashboard greeting, 22:00–3:59" },
+  "@greetingNight": {
+    "description": "Dashboard greeting, 22:00–3:59"
+  },
   "quickAddHint": "Wrzuć coś…",
-  "@quickAddHint": { "description": "Hint of the quick-add field on the dashboard" },
+  "@quickAddHint": {
+    "description": "Hint of the quick-add field on the dashboard"
+  },
   "chatButton": "Rozmowa",
-  "@chatButton": { "description": "Floating button that opens the chat" }
+  "@chatButton": {
+    "description": "Floating button that opens the chat"
+  },
+  "progressCount": "{done} z {total}",
+  "@progressCount": {
+    "description": "Progress label, e.g. 3 z 5",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "progressPercent": "{percent}%",
+  "@progressPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "moreEntries": "+{count} więcej",
+  "@moreEntries": {
+    "description": "Hidden entries in a tile",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nextUp": "Następne: {text}",
+  "@nextUp": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "nextUpWithDuration": "Następne: {text}, ~{minutes} min",
+  "@nextUpWithDuration": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownToday": "{title} dziś",
+  "@countdownToday": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "countdownTomorrow": "{title} jutro",
+  "@countdownTomorrow": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "countdownInDays": "{title} za {days, plural, one{1 dzień} other{{days} dni}}",
+  "@countdownInDays": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  }
 }

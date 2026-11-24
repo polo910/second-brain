@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/tile.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
+import '../../tiles/block_data.dart';
+import '../../tiles/blocks.dart';
 import '../../tiles/icons.dart';
 import '../../tiles/tile_card.dart';
 import 'grid_layout.dart';
@@ -11,6 +13,11 @@ import 'sample_tiles.dart';
 
 /// Tiles shown on the dashboard (stage 0: sample data).
 final dashboardTilesProvider = Provider<List<Tile>>((ref) => sampleTiles);
+
+/// Block values by tile id (stage 0: sample data).
+final blockDataProvider = Provider<Map<String, List<BlockData?>>>(
+  (ref) => ref.watch(sampleBlockDataProvider),
+);
 
 /// Current time; overridden in tests.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
@@ -58,6 +65,7 @@ class DashboardScreen extends ConsumerWidget {
             LayoutBuilder(
               builder: (context, constraints) {
                 final layout = layoutGrid(tiles, constraints.maxWidth);
+                final data = ref.watch(blockDataProvider);
                 return SizedBox(
                   height: layout.height,
                   child: Stack(
@@ -65,7 +73,11 @@ class DashboardScreen extends ConsumerWidget {
                       for (final p in layout.placements)
                         Positioned.fromRect(
                           rect: p.rect,
-                          child: TileCard(tile: p.tile, size: p.size),
+                          child: TileCard(
+                            tile: p.tile,
+                            size: p.size,
+                            children: _blocks(ref, p, data, now),
+                          ),
                         ),
                     ],
                   ),
@@ -79,6 +91,28 @@ class DashboardScreen extends ConsumerWidget {
       floatingActionButton: const ChatButton(),
     );
   }
+}
+
+List<Widget> _blocks(
+  WidgetRef ref,
+  TilePlacement p,
+  Map<String, List<BlockData?>> data,
+  DateTime now,
+) {
+  final values = data[p.tile.id] ?? const [];
+  return [
+    for (var i = 0; i < p.tile.blocks.length; i++)
+      ?buildBlock(
+        tile: p.tile,
+        block: p.tile.blocks[i],
+        size: p.size,
+        now: now,
+        data: i < values.length ? values[i] : null,
+        onToggle: (entryId) => ref
+            .read(sampleBlockDataProvider.notifier)
+            .toggle(p.tile.id, i, entryId),
+      ),
+  ];
 }
 
 /// "Wrzuć coś…" field. Sending is wired up with quick_add in stage 2.

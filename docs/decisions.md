@@ -14,3 +14,5 @@
 - 2026-11-24 · Ciemny motyw: zamiast cieni jedna poświata `tint` +0,15 lightness, 22% krycia, blur 14 · spec mówi tylko „delikatna poświata krawędzi”.
 - 2026-11-24 · Powitanie: 4–12 „Dzień dobry”, 12–18 „Cześć”, 18–22 „Dobry wieczór”, 22–4 „Spokojnej nocy” · spec mówi tylko „zależne od pory dnia”; granica 4:00 jak `day_rollover`.
 - 2026-11-24 · Lista ikon ma 70 nazw (snake_case nazw Phosphor) + aliasy `dumbbell`/`gym`→`barbell`, `fridge`→`snowflake` · spec mówi „ok. 60”; `dumbbell` jest w przykładzie z 4.2, a Phosphor go nie ma.
+- 2026-11-24 · Znak ukończenia ✓ rysowany ikoną Phosphor `check`, nie znakiem tekstowym · Nunito nie ma glifu U+2713.
+- 2026-11-24 · Zbyt dużo treści w kafelku jest ucinane (pełna lista w widoku kafelka 4.6) · kafelki mają stałą wysokość z 4.5; wzrost przy dużej czcionce w 0.14.

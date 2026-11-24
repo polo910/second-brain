@@ -26,4 +26,50 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get chatButton => 'Rozmowa';
+
+  @override
+  String progressCount(int done, int total) {
+    return '$done z $total';
+  }
+
+  @override
+  String progressPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String moreEntries(int count) {
+    return '+$count więcej';
+  }
+
+  @override
+  String nextUp(String text) {
+    return 'Następne: $text';
+  }
+
+  @override
+  String nextUpWithDuration(String text, int minutes) {
+    return 'Następne: $text, ~$minutes min';
+  }
+
+  @override
+  String countdownToday(String title) {
+    return '$title dziś';
+  }
+
+  @override
+  String countdownTomorrow(String title) {
+    return '$title jutro';
+  }
+
+  @override
+  String countdownInDays(String title, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days dni',
+      one: '1 dzień',
+    );
+    return '$title za $_temp0';
+  }
 }

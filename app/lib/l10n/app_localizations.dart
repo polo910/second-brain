@@ -129,6 +129,54 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Rozmowa'**
   String get chatButton;
+
+  /// Progress label, e.g. 3 z 5
+  ///
+  /// In pl, this message translates to:
+  /// **'{done} z {total}'**
+  String progressCount(int done, int total);
+
+  /// No description provided for @progressPercent.
+  ///
+  /// In pl, this message translates to:
+  /// **'{percent}%'**
+  String progressPercent(int percent);
+
+  /// Hidden entries in a tile
+  ///
+  /// In pl, this message translates to:
+  /// **'+{count} więcej'**
+  String moreEntries(int count);
+
+  /// No description provided for @nextUp.
+  ///
+  /// In pl, this message translates to:
+  /// **'Następne: {text}'**
+  String nextUp(String text);
+
+  /// No description provided for @nextUpWithDuration.
+  ///
+  /// In pl, this message translates to:
+  /// **'Następne: {text}, ~{minutes} min'**
+  String nextUpWithDuration(String text, int minutes);
+
+  /// No description provided for @countdownToday.
+  ///
+  /// In pl, this message translates to:
+  /// **'{title} dziś'**
+  String countdownToday(String title);
+
+  /// No description provided for @countdownTomorrow.
+  ///
+  /// In pl, this message translates to:
+  /// **'{title} jutro'**
+  String countdownTomorrow(String title);
+
+  /// No description provided for @countdownInDays.
+  ///
+  /// In pl, this message translates to:
+  /// **'{title} za {days, plural, one{1 dzień} other{{days} dni}}'**
+  String countdownInDays(String title, int days);
 }
 
 class _AppLocalizationsDelegate

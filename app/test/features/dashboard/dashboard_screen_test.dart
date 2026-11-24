@@ -68,4 +68,12 @@ void main() {
       matchesGoldenFile('goldens/dashboard_powder.png'),
     );
   });
+
+  testWidgets('checking an entry updates the sample progress', (tester) async {
+    await pumpDashboard(tester);
+    expect(find.text('3 z 5'), findsOneWidget);
+    await tester.tap(find.text('Pranie'));
+    await tester.pump();
+    expect(find.text('4 z 5'), findsOneWidget);
+  });
 }

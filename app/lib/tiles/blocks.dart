@@ -1,0 +1,384 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/tile.dart';
+import '../l10n/app_localizations.dart';
+import '../theme/app_theme.dart';
+import '../theme/tokens.dart';
+import 'block_data.dart';
+import 'icons.dart';
+import 'low_poly.dart';
+
+/// Default `max_visible` per tile size (spec 4.1).
+int defaultMaxVisible(TileSize size) => switch (size) {
+  TileSize.small => 2,
+  TileSize.medium => 4,
+  TileSize.large => 7,
+};
+
+/// Builds the widget of one block. Returns null when there is nothing
+/// to show (e.g. an expired AI text or missing data).
+Widget? buildBlock({
+  required Tile tile,
+  required Block block,
+  required TileSize size,
+  required DateTime now,
+  BlockData? data,
+  void Function(String entryId)? onToggle,
+}) {
+  final maxVisible = block.maxVisible ?? defaultMaxVisible(size);
+  switch (block.type) {
+    case BlockType.status:
+      final text = tile.statusText;
+      if (text == null || !tile.aiTextVisibleAt(now)) return null;
+      return StatusBlock(text: text);
+    case BlockType.nextUp:
+      final next = tile.nextUp;
+      if (next == null || !tile.aiTextVisibleAt(now)) return null;
+      return NextUpBlock(nextUp: next);
+    case BlockType.progress:
+      if (data is! ProgressData) return null;
+      return ProgressBlock(
+        data: data,
+        tint: tile.tint,
+        drop: block.variant == 'drop',
+      );
+    case BlockType.checklist:
+      if (data is! EntriesData) return null;
+      return ChecklistBlock(
+        entries: data.entries,
+        maxVisible: maxVisible,
+        onToggle: onToggle,
+      );
+    case BlockType.chips:
+      if (data is! EntriesData) return null;
+      return ChipsBlock(
+        entries: data.entries,
+        maxVisible: maxVisible,
+        onToggle: onToggle,
+      );
+    case BlockType.countdown:
+      if (data is! CountdownData) return null;
+      return CountdownBlock(data: data, now: now);
+    case BlockType.chart:
+    case BlockType.stat:
+    case BlockType.slider:
+      return null; // Later stages.
+  }
+}
+
+class StatusBlock extends StatelessWidget {
+  const StatusBlock({super.key, required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: Theme.of(context).textTheme.bodyMedium,
+    maxLines: 2,
+    overflow: TextOverflow.ellipsis,
+  );
+}
+
+class NextUpBlock extends StatelessWidget {
+  const NextUpBlock({super.key, required this.nextUp});
+  final NextUp nextUp;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = AppColors.of(context);
+    final minutes = nextUp.durationMin;
+    final label = minutes == null
+        ? l10n.nextUp(nextUp.text)
+        : l10n.nextUpWithDuration(nextUp.text, minutes);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tokens.surface.withValues(alpha: tokens.isDark ? 0.12 : 0.55),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium!
+              .copyWith(fontWeight: FontWeight.w600),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
+}
+
+class ProgressBlock extends StatelessWidget {
+  const ProgressBlock({
+    super.key,
+    required this.data,
+    required this.tint,
+    this.drop = false,
+  });
+
+  final ProgressData data;
+  final TileTint tint;
+  final bool drop;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = AppColors.of(context);
+    final palette = LowPolyPalette(tokens.tint(tint), dark: tokens.isDark);
+    final complete = data.total > 0 && data.done >= data.total;
+    final label = drop
+        ? l10n.progressPercent(data.percent)
+        : l10n.progressCount(data.done, data.total);
+    final text = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelLarge),
+        if (complete) ...[
+          const SizedBox(width: 4),
+          Icon(AppIcons.check, size: 16, color: tokens.text),
+        ],
+      ],
+    );
+
+    if (drop) {
+      return Row(
+        children: [
+          SizedBox(
+            width: 28,
+            height: 36,
+            child: CustomPaint(
+              painter: ProgressDropPainter(
+                fraction: data.fraction,
+                shades: palette.shades,
+                fill: tokens.positive,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          text,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 14,
+            child: CustomPaint(
+              painter: ProgressBarPainter(
+                fraction: data.fraction,
+                track: palette.shades[0],
+                fill: tokens.positive,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        text,
+      ],
+    );
+  }
+}
+
+/// "+3 więcej" under a list when entries are hidden.
+class MoreEntries extends StatelessWidget {
+  const MoreEntries({super.key, required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    AppLocalizations.of(context).moreEntries(count),
+    style: Theme.of(context).textTheme.bodySmall,
+  );
+}
+
+class ChecklistBlock extends StatelessWidget {
+  const ChecklistBlock({
+    super.key,
+    required this.entries,
+    required this.maxVisible,
+    this.onToggle,
+  });
+
+  final List<ListEntry> entries;
+  final int maxVisible;
+  final void Function(String entryId)? onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = entries.take(maxVisible).toList();
+    final hidden = entries.length - visible.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final e in visible)
+          ChecklistRow(entry: e, onTap: () => onToggle?.call(e.id)),
+        if (hidden > 0) MoreEntries(count: hidden),
+      ],
+    );
+  }
+}
+
+/// A row with a drawn checkbox. The whole row is the touch target,
+/// at least 48 pt high (spec 5.1).
+class ChecklistRow extends StatelessWidget {
+  const ChecklistRow({super.key, required this.entry, required this.onTap});
+
+  final ListEntry entry;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppColors.of(context);
+    final style = Theme.of(context).textTheme.bodyMedium!;
+    return Semantics(
+      checked: entry.done,
+      label: entry.label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: entry.done ? tokens.positive : Colors.transparent,
+                  borderRadius: BorderRadius.circular(7),
+                  border: entry.done
+                      ? null
+                      : Border.all(color: tokens.textMuted, width: 2),
+                ),
+                child: entry.done
+                    ? Icon(AppIcons.check, size: 16, color: tokens.onAccent)
+                    : null,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  entry.label,
+                  style: entry.done
+                      ? style.copyWith(color: tokens.textMuted)
+                      : style,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ChipsBlock extends StatelessWidget {
+  const ChipsBlock({
+    super.key,
+    required this.entries,
+    required this.maxVisible,
+    this.onToggle,
+  });
+
+  final List<ListEntry> entries;
+  final int maxVisible;
+  final void Function(String entryId)? onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = entries.take(maxVisible).toList();
+    final hidden = entries.length - visible.length;
+    return Wrap(
+      spacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final e in visible)
+          TileChip(entry: e, onTap: () => onToggle?.call(e.id)),
+        if (hidden > 0) MoreEntries(count: hidden),
+      ],
+    );
+  }
+}
+
+/// Short label; tapping marks it done. Touch target 48 pt high.
+class TileChip extends StatelessWidget {
+  const TileChip({super.key, required this.entry, required this.onTap});
+
+  final ListEntry entry;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppColors.of(context);
+    final style = Theme.of(context).textTheme.bodySmall!.copyWith(
+      color: entry.done ? tokens.textMuted : tokens.text,
+      fontWeight: FontWeight.w600,
+    );
+    return Semantics(
+      checked: entry.done,
+      label: entry.label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: tokens.surface.withValues(
+                  alpha: tokens.isDark ? 0.12 : 0.6,
+                ),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (entry.done) ...[
+                      Icon(AppIcons.check, size: 13, color: style.color),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(entry.label, style: style),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class CountdownBlock extends StatelessWidget {
+  const CountdownBlock({super.key, required this.data, required this.now});
+
+  final CountdownData data;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final days = data.daysFrom(now);
+    final text = switch (days) {
+      <= 0 => l10n.countdownToday(data.title),
+      1 => l10n.countdownTomorrow(data.title),
+      _ => l10n.countdownInDays(data.title, days),
+    };
+    return Text(text, style: Theme.of(context).textTheme.bodyMedium);
+  }
+}

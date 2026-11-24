@@ -1,0 +1,362 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:second_brain/data/tile.dart';
+import 'package:second_brain/theme/tokens.dart';
+import 'package:second_brain/tiles/block_data.dart';
+import 'package:second_brain/tiles/blocks.dart';
+import 'package:second_brain/tiles/icons.dart';
+import 'package:second_brain/tiles/low_poly.dart';
+
+import '../helpers/app_fonts.dart';
+import '../helpers/pump_app.dart';
+
+final now = DateTime(2026, 11, 24, 10);
+
+Tile tileWith({String? statusText, NextUp? nextUp, DateTime? validUntil}) =>
+    Tile(
+      id: 't',
+      userId: 'u',
+      key: 'k',
+      title: 'Test',
+      icon: 'sparkle',
+      tint: TileTint.lavender,
+      size: TileSize.medium,
+      position: 0,
+      statusText: statusText,
+      nextUp: nextUp,
+      statusValidUntil: validUntil,
+    );
+
+Future<void> pumpBlock(WidgetTester tester, Widget? block) async {
+  await pumpThemed(
+    tester,
+    Scaffold(
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(children: [?block]),
+      ),
+    ),
+  );
+}
+
+const entries = [
+  ListEntry(id: 'a', label: 'Mycie zębów', done: true),
+  ListEntry(id: 'b', label: 'Pranie'),
+  ListEntry(id: 'c', label: 'Odkurzanie'),
+  ListEntry(id: 'd', label: 'Rozciąganie'),
+  ListEntry(id: 'e', label: 'Kreatyna'),
+  ListEntry(id: 'f', label: 'Woda'),
+];
+
+Widget? block(
+  BlockType type, {
+  Tile? tile,
+  String? variant,
+  int? maxVisible,
+  BlockData? data,
+  TileSize size = TileSize.medium,
+  void Function(String)? onToggle,
+}) => buildBlock(
+  tile: tile ?? tileWith(),
+  block: Block(type: type, variant: variant, maxVisible: maxVisible),
+  size: size,
+  now: now,
+  data: data,
+  onToggle: onToggle,
+);
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  group('status and next_up', () {
+    testWidgets('status shows the AI text', (tester) async {
+      await pumpBlock(
+        tester,
+        block(BlockType.status, tile: tileWith(statusText: 'Hej')),
+      );
+      expect(find.text('Hej'), findsOneWidget);
+    });
+
+    test('status and next_up are hidden after status_valid_until', () {
+      final expired = tileWith(
+        statusText: 'Wczoraj',
+        nextUp: const NextUp(text: 'x'),
+        validUntil: now.subtract(const Duration(minutes: 1)),
+      );
+      expect(block(BlockType.status, tile: expired), isNull);
+      expect(block(BlockType.nextUp, tile: expired), isNull);
+      expect(block(BlockType.status), isNull, reason: 'no text');
+    });
+
+    testWidgets('next_up with and without duration', (tester) async {
+      await pumpBlock(
+        tester,
+        block(
+          BlockType.nextUp,
+          tile: tileWith(
+            nextUp: const NextUp(text: 'odkurzanie', durationMin: 15),
+          ),
+        ),
+      );
+      expect(find.text('Następne: odkurzanie, ~15 min'), findsOneWidget);
+
+      await pumpBlock(
+        tester,
+        block(
+          BlockType.nextUp,
+          tile: tileWith(nextUp: const NextUp(text: 'pranie')),
+        ),
+      );
+      expect(find.text('Następne: pranie'), findsOneWidget);
+    });
+  });
+
+  group('progress', () {
+    testWidgets('bar shows "3 z 5"', (tester) async {
+      await pumpBlock(
+        tester,
+        block(
+          BlockType.progress,
+          variant: 'bar',
+          data: const ProgressData(done: 3, total: 5),
+        ),
+      );
+      expect(find.text('3 z 5'), findsOneWidget);
+      expect(find.byIcon(AppIcons.check), findsNothing);
+      final paint = tester.widget<CustomPaint>(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is ProgressBarPainter,
+        ),
+      );
+      expect((paint.painter! as ProgressBarPainter).fraction, 0.6);
+    });
+
+    testWidgets('drop shows a percentage', (tester) async {
+      await pumpBlock(
+        tester,
+        block(
+          BlockType.progress,
+          variant: 'drop',
+          data: const ProgressData(done: 2, total: 3),
+        ),
+      );
+      expect(find.text('67%'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is ProgressDropPainter,
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('completion shows ✓', (tester) async {
+      await pumpBlock(
+        tester,
+        block(BlockType.progress, data: const ProgressData(done: 5, total: 5)),
+      );
+      expect(find.byIcon(AppIcons.check), findsOneWidget);
+    });
+
+    test('ProgressData handles zero total', () {
+      expect(const ProgressData(done: 0, total: 0).fraction, 0);
+      expect(const ProgressData(done: 7, total: 5).fraction, 1);
+    });
+
+    test('LowPolyPalette darkens in light themes and lightens in dark', () {
+      const tint = Color(0xFF808080);
+      final light = LowPolyPalette(tint, dark: false).shades;
+      final dark = LowPolyPalette(tint, dark: true).shades;
+      double l(Color c) => HSLColor.fromColor(c).lightness;
+      expect(l(light[0]), lessThan(l(tint)));
+      expect(l(light[2]), lessThan(l(light[1])));
+      expect(l(dark[0]), greaterThan(l(tint)));
+      expect(l(dark[2]), greaterThan(l(dark[1])));
+    });
+
+    test('missing data hides the block', () {
+      expect(block(BlockType.progress), isNull);
+    });
+  });
+
+  group('checklist', () {
+    testWidgets('shows max_visible entries and "+N więcej"', (tester) async {
+      await pumpBlock(
+        tester,
+        block(
+          BlockType.checklist,
+          maxVisible: 3,
+          data: const EntriesData(entries),
+        ),
+      );
+      expect(find.text('Mycie zębów'), findsOneWidget);
+      expect(find.text('Odkurzanie'), findsOneWidget);
+      expect(find.text('Rozciąganie'), findsNothing);
+      expect(find.text('+3 więcej'), findsOneWidget);
+    });
+
+    testWidgets('default max_visible depends on tile size', (tester) async {
+      await pumpBlock(
+        tester,
+        block(
+          BlockType.checklist,
+          size: TileSize.small,
+          data: const EntriesData(entries),
+        ),
+      );
+      expect(find.byType(ChecklistRow), findsNWidgets(2));
+      expect(find.text('+4 więcej'), findsOneWidget);
+    });
+
+    testWidgets('tap toggles and rows are at least 48 pt', (tester) async {
+      final toggled = <String>[];
+      await pumpBlock(
+        tester,
+        block(
+          BlockType.checklist,
+          data: const EntriesData(entries),
+          onToggle: toggled.add,
+        ),
+      );
+      await tester.tap(find.text('Pranie'));
+      expect(toggled, ['b']);
+      for (final row in tester.widgetList(find.byType(ChecklistRow))) {
+        expect(
+          tester.getSize(find.byWidget(row)).height,
+          greaterThanOrEqualTo(48),
+        );
+      }
+    });
+
+    testWidgets('rows expose checked state to screen readers', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpBlock(
+        tester,
+        block(BlockType.checklist, data: const EntriesData(entries)),
+      );
+      expect(
+        tester.getSemantics(find.byType(ChecklistRow).first),
+        matchesSemantics(
+          label: 'Mycie zębów',
+          hasCheckedState: true,
+          isChecked: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+  });
+
+  group('chips', () {
+    testWidgets('shows labels, ✓ when done, and toggles', (tester) async {
+      final toggled = <String>[];
+      await pumpBlock(
+        tester,
+        block(
+          BlockType.chips,
+          data: const EntriesData([
+            ListEntry(id: 'm', label: 'mleko'),
+            ListEntry(id: 'j', label: 'jajka', done: true),
+          ]),
+          onToggle: toggled.add,
+        ),
+      );
+      expect(find.text('mleko'), findsOneWidget);
+      expect(find.text('jajka'), findsOneWidget);
+      expect(find.byIcon(AppIcons.check), findsOneWidget);
+      await tester.tap(find.text('mleko'));
+      expect(toggled, ['m']);
+      expect(
+        tester.getSize(find.byType(TileChip).first).height,
+        greaterThanOrEqualTo(48),
+      );
+    });
+  });
+
+  group('countdown', () {
+    Future<void> pumpCountdown(WidgetTester tester, int days) => pumpBlock(
+      tester,
+      block(
+        BlockType.countdown,
+        data: CountdownData(
+          title: 'Urodziny mamy',
+          date: DateTime(2026, 11, 24 + days, 8),
+        ),
+      ),
+    );
+
+    testWidgets('today, tomorrow and in N days', (tester) async {
+      await pumpCountdown(tester, 0);
+      expect(find.text('Urodziny mamy dziś'), findsOneWidget);
+      await pumpCountdown(tester, 1);
+      expect(find.text('Urodziny mamy jutro'), findsOneWidget);
+      await pumpCountdown(tester, 4);
+      expect(find.text('Urodziny mamy za 4 dni'), findsOneWidget);
+    });
+
+    test('daysFrom counts calendar days', () {
+      final d = CountdownData(title: 'x', date: DateTime(2026, 11, 25, 1));
+      expect(d.daysFrom(DateTime(2026, 11, 24, 23)), 1);
+    });
+  });
+
+  testWidgets('golden: all blocks', (tester) async {
+    tester.view.physicalSize = const Size(400, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpThemed(
+      tester,
+      Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ?block(
+                BlockType.status,
+                tile: tileWith(statusText: 'Dziś odpoczynek po treningu.'),
+              ),
+              ?block(
+                BlockType.nextUp,
+                tile: tileWith(
+                  nextUp: const NextUp(text: 'odkurzanie', durationMin: 15),
+                ),
+              ),
+              ?block(
+                BlockType.progress,
+                data: const ProgressData(done: 3, total: 5),
+              ),
+              ?block(
+                BlockType.progress,
+                variant: 'drop',
+                data: const ProgressData(done: 3, total: 5),
+              ),
+              ?block(
+                BlockType.checklist,
+                maxVisible: 3,
+                data: const EntriesData(entries),
+              ),
+              ?block(
+                BlockType.chips,
+                data: const EntriesData([
+                  ListEntry(id: 'm', label: 'mleko'),
+                  ListEntry(id: 'j', label: 'jajka', done: true),
+                ]),
+              ),
+              ?block(
+                BlockType.countdown,
+                data: CountdownData(
+                  title: 'Bartek',
+                  date: DateTime(2026, 11, 28),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await expectLater(
+      find.byType(Scaffold),
+      matchesGoldenFile('goldens/blocks_powder.png'),
+    );
+  });
+}
