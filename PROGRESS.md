@@ -25,7 +25,7 @@ Bieżący etap: **1 — Backend i dane** (specyfikacja, sekcja 13)
 - [x] 1.1 `supabase/` (CLI, config, lokalne uruchomienie), migracja schematu z 9.2, wszystkie tabele i rozszerzenia. Spec: 9
 - [x] 1.2 RLS i polityki dla każdej tabeli (`to authenticated`, `(select auth.uid())`), wyjątki dla `ai_usage` i `reminders`, indeksy. Spec: 9.2
 - [x] 1.3 Wyzwalacz nowego użytkownika (profil + kafelki „Na dziś” i „Bare minimum”), triggery `updated_at`. Spec: 9.2
-- [ ] 1.4 Test RLS na dwóch kontach: każde próbuje czytać i pisać dane drugiego przez każdą tabelę. Spec: 12
+- [x] 1.4 Test RLS na dwóch kontach: każde próbuje czytać i pisać dane drugiego przez każdą tabelę. Spec: 12
 - [ ] 1.5 Logowanie w apce: e-mail, Google, Apple; klucz publikowalny z `.env`. Spec: 8.1
 - [ ] 1.6 Lokalna baza Drift: kopia tabel danych, pulpit rysowany z lokalnej bazy. Spec: 8.6
 - [ ] 1.7 Synchronizacja: pobieranie zmian po `updated_at`, `outbox` z upsertami po `id`, miękkie usuwanie. Test zapisu offline. Spec: 8.6
@@ -39,7 +39,7 @@ Rozbij na zadania po skończeniu etapu 1 (zasady w `CLAUDE.md`). Spec: 10, 11, 1
 
 ## Blokery
 
-(brak)
+- 2026-11-24 · Uwaga do specyfikacji (9.2), nie blokuje pracy: klucze obce `tile_id`, `routine_id`, `metric_id` nie sprawdzają właściciela, więc użytkownik A może zapisać swój wiersz (np. `routine_logs`) wskazujący na rutynę/kafelek/metrykę użytkownika B (sprawdzone testem). B tego wiersza nie widzi (RLS), więc nic nie wycieka, ale usunięcie rutyny przez B skasuje kaskadowo log A. Możliwa poprawka: złożone klucze obce `(user_id, routine_id) → routines (user_id, id)` albo wyzwalacz sprawdzający właściciela. Wymaga decyzji, bo zmienia kontrakt z sekcji 9.
 
 ## Dziennik
 
@@ -61,3 +61,4 @@ Rozbij na zadania po skończeniu etapu 1 (zasady w `CLAUDE.md`). Spec: 10, 11, 1
 - 2026-11-24 · 1.1 gotowe: `supabase/` z `supabase init` (CLI 3.3.0 przez npx), migracja `20261124000000_schema.sql` (rozszerzenia + 14 tabel dosłownie z 9.2), testy bazy `supabase/tests/run.sh` (świeży Postgres 16 + shim Supabase + migracje + `*_test.sql`) i `schema_test.sql` (tabele, rozszerzenia, kaskady do auth.users, checki, unikalność logów rutyn). `supabase start` nie działa tu (brak Dockera) — do sprawdzenia lokalnie: `npx supabase@3.3.0 start` i `npx supabase db reset`.
 - 2026-11-24 · 1.2 gotowe: migracja `20261124000100_rls.sql` — RLS na wszystkich 14 tabelach, polityka `own_rows` `to authenticated` z `(select auth.uid())` (profiles po `id`), `ai_usage` i `reminders` tylko SELECT, indeksy z 9.2 + `(user_id)` tam, gdzie żaden klucz nie zaczyna się od user_id, GIN trigram na `items.title`; `rls_policies_test.sql` sprawdza to wszystko i że anon nic nie widzi. Nic do oglądania na telefonie.
 - 2026-11-24 · 1.3 gotowe: migracja `20261124000200_triggers.sql` — `set_updated_at` (moddatetime) na wszystkich 10 tabelach z `updated_at`, `handle_new_user` dosłownie z 9.2 (profil + „Na dziś” przypięte u góry i „Bare minimum” na dole); `triggers_test.sql` sprawdza profil z domyślnymi wartościami, oba kafelki z klockami i odświeżanie `updated_at` w każdej tabeli. Nic do oglądania na telefonie.
+- 2026-11-24 · 1.4 gotowe: `rls_two_accounts_test.sql` — dwa konta z wierszami w każdej z 14 tabel; każde w roli `authenticated` próbuje czytać, aktualizować, usuwać i wstawiać dane drugiego (oraz przepisać swoje wiersze na drugie konto); `ai_usage`/`reminders` niezapisywalne nawet dla właściciela. Sprawdzone mutacją (wyłączenie RLS na jednej tabeli → test pada). Testy przez narzędzia AI dojdą w etapie 2. Znaleziona uwaga o kluczach obcych — w Blokerach.
