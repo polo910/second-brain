@@ -27,3 +27,6 @@
 - 2026-11-24 · Panel kafelka ma własny `ScaffoldMessenger`, żeby pasek „Cofnij” był widoczny nad panelem; po „Schowaj kafelek” pasek pokazuje się na pulpicie · inaczej SnackBar byłby pod modalnym panelem.
 - 2026-11-24 · „Zmień termin” i „Powiedz AI” w widoku kafelka dojdą, gdy będą terminy pozycji (etap 1) i chat (etap 2) · na danych przykładowych nie ma czego zmieniać.
 - 2026-11-24 · Prosty ekran Ustawień już w etapie 0 (motyw + „Ogranicz ruch”), wejście ikoną zębatki obok powitania · zadanie 0.13 wymaga przełącznika w ustawieniach, a 0.3 nie miało gdzie pokazać wyboru motywu.
+- 2026-11-24 · Przy większej czcionce wysokość wszystkich kafelków rośnie razem ze skalą tekstu (1–2×), a co się nie mieści, jest ukryte w całości (`FitColumn`) · prościej niż mierzenie treści każdego kafelka; brak uciętych wierszy pomaga też czytnikom ekranu.
+- 2026-11-24 · Kontrast tekstu sprawdzany dokładnie z tokenów (także tła chipów i „Następne” jako mieszanka surface + tint), bez `textContrastGuideline` · ta wytyczna próbkuje piksele i myli dwa jasne tła z tekstem.
+- 2026-11-24 · Przeciąganie kafelka wyłączone z semantyki; dla czytnika jest „Przesuń wyżej / niżej” w widoku kafelka · zgodnie z 5.4 i WCAG 2.5.7.

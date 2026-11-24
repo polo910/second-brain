@@ -14,6 +14,7 @@ import '../../tiles/soft_body.dart';
 import '../../tiles/soft_body_simulator.dart';
 import '../../tiles/soft_tile.dart';
 import '../../tiles/tile_card.dart';
+import '../../tiles/tile_semantics.dart';
 import '../settings/motion.dart';
 import '../settings/settings_screen.dart';
 import '../tile_detail/tile_detail_sheet.dart';
@@ -141,6 +142,8 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   Widget _dragGestures(TilePlacement p, Widget child) {
     if (!isDraggable(p.tile)) return child;
     return RawGestureDetector(
+      // Screen readers use "Przesuń wyżej / niżej" in the tile view.
+      excludeFromSemantics: true,
       gestures: {
         LongPressGestureRecognizer:
             GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
@@ -325,6 +328,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                 final layout = this.layout = layoutGrid(
                   shown,
                   constraints.maxWidth,
+                  heightScale: MediaQuery.textScalerOf(context).scale(1),
                 );
                 final data = ref.watch(blockDataProvider);
                 final firstBuild = _seen == null;
@@ -359,6 +363,12 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                               onRelease: () => release(p.tile.id),
                               onTap: () => openTileDetail(context, p.tile.id),
                               reduceMotion: reduceMotion,
+                              semanticLabel: tileSemanticLabel(
+                                tile: p.tile,
+                                data: data[p.tile.id] ?? const [],
+                                now: now,
+                                l10n: l10n,
+                              ),
                               children: _blocks(ref, p, data, now),
                             ),
                           ),

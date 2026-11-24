@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'block_data.dart';
+import 'fit_column.dart';
 import 'icons.dart';
 import 'low_poly.dart';
 
@@ -15,9 +16,55 @@ int defaultMaxVisible(TileSize size) => switch (size) {
   TileSize.large => 7,
 };
 
+String nextUpText(AppLocalizations l10n, NextUp next) =>
+    next.durationMin == null
+    ? l10n.nextUp(next.text)
+    : l10n.nextUpWithDuration(next.text, next.durationMin!);
+
+String progressText(
+  AppLocalizations l10n,
+  ProgressData data, {
+  bool drop = false,
+}) => drop
+    ? l10n.progressPercent(data.percent)
+    : l10n.progressCount(data.done, data.total);
+
+String countdownText(AppLocalizations l10n, CountdownData data, DateTime now) {
+  final days = data.daysFrom(now);
+  return switch (days) {
+    <= 0 => l10n.countdownToday(data.title),
+    1 => l10n.countdownTomorrow(data.title),
+    _ => l10n.countdownInDays(data.title, days),
+  };
+}
+
 /// Builds the widget of one block. Returns null when there is nothing
 /// to show (e.g. an expired AI text or missing data).
 Widget? buildBlock({
+  required Tile tile,
+  required Block block,
+  required TileSize size,
+  required DateTime now,
+  BlockData? data,
+  void Function(String entryId)? onToggle,
+}) {
+  final widget = _buildBlock(
+    tile: tile,
+    block: block,
+    size: size,
+    now: now,
+    data: data,
+    onToggle: onToggle,
+  );
+  if (widget == null) return null;
+  // Text-only blocks are read as part of the tile label (tileSemanticLabel);
+  // lists stay separate controls for screen readers.
+  final interactive =
+      block.type == BlockType.checklist || block.type == BlockType.chips;
+  return interactive ? widget : ExcludeSemantics(child: widget);
+}
+
+Widget? _buildBlock({
   required Tile tile,
   required Block block,
   required TileSize size,
@@ -87,10 +134,7 @@ class NextUpBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tokens = AppColors.of(context);
-    final minutes = nextUp.durationMin;
-    final label = minutes == null
-        ? l10n.nextUp(nextUp.text)
-        : l10n.nextUpWithDuration(nextUp.text, minutes);
+    final label = nextUpText(l10n, nextUp);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: tokens.surface.withValues(alpha: tokens.isDark ? 0.12 : 0.55),
@@ -128,9 +172,7 @@ class ProgressBlock extends StatelessWidget {
     final tokens = AppColors.of(context);
     final palette = LowPolyPalette(tokens.tint(tint), dark: tokens.isDark);
     final complete = data.total > 0 && data.done >= data.total;
-    final label = drop
-        ? l10n.progressPercent(data.percent)
-        : l10n.progressCount(data.done, data.total);
+    final label = progressText(l10n, data, drop: drop);
     final text = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -210,8 +252,7 @@ class ChecklistBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final visible = entries.take(maxVisible).toList();
     final hidden = entries.length - visible.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return FitColumn(
       children: [
         for (final e in visible)
           ChecklistRow(entry: e, onTap: () => onToggle?.call(e.id)),
@@ -234,6 +275,7 @@ class ChecklistRow extends StatelessWidget {
     final tokens = AppColors.of(context);
     final style = Theme.of(context).textTheme.bodyMedium!;
     return Semantics(
+      container: true,
       checked: entry.done,
       label: entry.label,
       excludeSemantics: true,
@@ -322,6 +364,7 @@ class TileChip extends StatelessWidget {
       fontWeight: FontWeight.w600,
     );
     return Semantics(
+      container: true,
       checked: entry.done,
       label: entry.label,
       excludeSemantics: true,
@@ -373,12 +416,9 @@ class CountdownBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final days = data.daysFrom(now);
-    final text = switch (days) {
-      <= 0 => l10n.countdownToday(data.title),
-      1 => l10n.countdownTomorrow(data.title),
-      _ => l10n.countdownInDays(data.title, days),
-    };
-    return Text(text, style: Theme.of(context).textTheme.bodyMedium);
+    return Text(
+      countdownText(l10n, data, now),
+      style: Theme.of(context).textTheme.bodyMedium,
+    );
   }
 }

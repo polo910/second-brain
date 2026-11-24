@@ -55,6 +55,27 @@ void main() {
       );
     });
   }
+
+  // Chips and the next-up box put a translucent surface over the tile tint
+  // (blocks.dart): surface at 60% (light) / 12% (dark) for chips, 55% / 12%
+  // for next-up. Text on them must still reach 4.5:1.
+  for (final entry in themeTokens.entries) {
+    final t = entry.value;
+    test('${entry.key.name}: text on chip and next-up backgrounds', () {
+      for (final alpha in t.isDark ? [0.12] : [0.6, 0.55]) {
+        for (final tint in t.tints.values) {
+          final bg = Color.alphaBlend(t.surface.withValues(alpha: alpha), tint);
+          for (final fg in [t.text, t.textMuted]) {
+            expect(
+              contrastRatio(fg, bg),
+              greaterThanOrEqualTo(minTextContrast),
+              reason: '${_hex(fg)} on ${_hex(bg)}',
+            );
+          }
+        }
+      }
+    });
+  }
 }
 
 String _hex(Color c) =>

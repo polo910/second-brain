@@ -48,6 +48,7 @@ class SoftTile extends StatefulWidget {
     this.onRelease,
     this.onTap,
     this.reduceMotion = false,
+    this.semanticLabel,
   });
 
   final Tile tile;
@@ -68,6 +69,9 @@ class SoftTile extends StatefulWidget {
   /// No scaling, pulsing or breathing; appearing is a short fade
   /// (spec 5.3).
   final bool reduceMotion;
+
+  /// Screen reader label of the whole tile (spec 5.4).
+  final String? semanticLabel;
 
   @override
   State<SoftTile> createState() => SoftTileState();
@@ -159,21 +163,26 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
       breath: urgent ? _attention : null,
       children: widget.children,
     );
-    return Listener(
-      onPointerDown: _down,
-      onPointerUp: (_) => _up(),
-      onPointerCancel: (_) => _up(),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => HapticFeedback.lightImpact(),
-        onTap: widget.onTap,
-        onTapCancel: _up,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_appear, ?_attention]),
-          builder: (context, child) => widget.reduceMotion
-              ? Opacity(opacity: _appear.value, child: child)
-              : Transform.scale(scale: scale, child: child),
-          child: card,
+    return Semantics(
+      container: true,
+      button: widget.onTap != null,
+      label: widget.semanticLabel ?? widget.tile.title,
+      child: Listener(
+        onPointerDown: _down,
+        onPointerUp: (_) => _up(),
+        onPointerCancel: (_) => _up(),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => HapticFeedback.lightImpact(),
+          onTap: widget.onTap,
+          onTapCancel: _up,
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_appear, ?_attention]),
+            builder: (context, child) => widget.reduceMotion
+                ? Opacity(opacity: _appear.value, child: child)
+                : Transform.scale(scale: scale, child: child),
+            child: card,
+          ),
         ),
       ),
     );

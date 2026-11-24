@@ -187,4 +187,7 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get settingsReduceMotionHint =>
       'Bez fizyki kafelków, tylko łagodne przejścia';
+
+  @override
+  String get tileAttention => 'Do sprawdzenia';
 }

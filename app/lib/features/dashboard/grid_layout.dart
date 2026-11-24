@@ -65,10 +65,17 @@ class GridLayout {
 /// Small tiles stand in pairs: a lone small takes the nearest following
 /// small of the same group (pinned top / regular / sleeping / pinned bottom);
 /// without one it stretches across both columns.
-GridLayout layoutGrid(Iterable<Tile> tiles, double screenWidth) {
+///
+/// [heightScale] (1..2, from the system text size) makes tiles taller
+/// instead of cutting text (spec 4.5).
+GridLayout layoutGrid(
+  Iterable<Tile> tiles,
+  double screenWidth, {
+  double heightScale = 1,
+}) {
   final ordered = orderTiles(tiles);
   final colWidth = (screenWidth - 2 * gridMargin - gridGap) / 2;
-  final h = 0.9 * colWidth;
+  final h = 0.9 * colWidth * heightScale.clamp(1.0, 2.0);
   final fullWidth = 2 * colWidth + gridGap;
 
   final placements = <TilePlacement>[];

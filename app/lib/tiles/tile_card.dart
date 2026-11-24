@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/tile.dart';
 import '../theme/app_theme.dart';
 import '../theme/tile_colors.dart';
+import 'fit_column.dart';
 import 'icons.dart';
 import 'soft_tile_painter.dart';
 
@@ -58,26 +59,14 @@ class TileCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TileHeader(tile: tile),
-              if (children.isNotEmpty)
-                // Content that does not fit is clipped; the full list is in
-                // the tile view (4.6). Growing with large text comes in 0.14.
-                Expanded(
-                  child: ClipRect(
-                    child: SingleChildScrollView(
-                      physics: const NeverScrollableScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final child in children) ...[
-                            const SizedBox(height: 8),
-                            child,
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+              // Read as part of the tile label (see SoftTile.semanticLabel).
+              ExcludeSemantics(child: TileHeader(tile: tile)),
+              if (children.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                // Only blocks and rows that fit completely are shown; the
+                // full list is in the tile view (4.6).
+                Expanded(child: FitColumn(spacing: 8, children: children)),
+              ],
             ],
           ),
         ),
@@ -105,7 +94,7 @@ class TileHeader extends StatelessWidget {
           child: Text(
             tile.title,
             style: textTheme.titleMedium,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
         ),

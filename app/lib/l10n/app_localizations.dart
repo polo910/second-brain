@@ -393,6 +393,12 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Bez fizyki kafelków, tylko łagodne przejścia'**
   String get settingsReduceMotionHint;
+
+  /// Screen reader hint when a tile asks for attention
+  ///
+  /// In pl, this message translates to:
+  /// **'Do sprawdzenia'**
+  String get tileAttention;
 }
 
 class _AppLocalizationsDelegate

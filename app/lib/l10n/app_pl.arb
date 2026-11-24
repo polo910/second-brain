@@ -155,5 +155,9 @@
   "themeCute": "Cute",
   "themeDark": "Ciemny",
   "settingsReduceMotion": "Ogranicz ruch",
-  "settingsReduceMotionHint": "Bez fizyki kafelków, tylko łagodne przejścia"
+  "settingsReduceMotionHint": "Bez fizyki kafelków, tylko łagodne przejścia",
+  "tileAttention": "Do sprawdzenia",
+  "@tileAttention": {
+    "description": "Screen reader hint when a tile asks for attention"
+  }
 }
