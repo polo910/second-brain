@@ -245,6 +245,35 @@ class Tile {
   final NextUp? nextUp;
   final DateTime? generatedAt;
 
+  Tile copyWith({
+    String? title,
+    TileTint? tint,
+    TileSize? size,
+    int? position,
+    bool? userPositioned,
+    TilePinned? pinned,
+    TileState? state,
+    TileAttention? attention,
+  }) => Tile(
+    id: id,
+    userId: userId,
+    key: key,
+    title: title ?? this.title,
+    icon: icon,
+    tint: tint ?? this.tint,
+    size: size ?? this.size,
+    position: position ?? this.position,
+    userPositioned: userPositioned ?? this.userPositioned,
+    pinned: pinned ?? this.pinned,
+    state: state ?? this.state,
+    attention: attention ?? this.attention,
+    blocks: blocks,
+    statusText: statusText,
+    statusValidUntil: statusValidUntil,
+    nextUp: nextUp,
+    generatedAt: generatedAt,
+  );
+
   /// `status_text` and `next_up` are hidden after `status_valid_until`.
   bool aiTextVisibleAt(DateTime now) =>
       statusValidUntil == null || now.isBefore(statusValidUntil!);

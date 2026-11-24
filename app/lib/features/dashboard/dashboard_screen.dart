@@ -1,3 +1,5 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,10 +14,32 @@ import '../../tiles/soft_body_simulator.dart';
 import '../../tiles/soft_tile.dart';
 import '../../tiles/tile_card.dart';
 import 'grid_layout.dart';
+import 'reorder.dart';
 import 'sample_tiles.dart';
 
-/// Tiles shown on the dashboard (stage 0: sample data).
-final dashboardTilesProvider = Provider<List<Tile>>((ref) => sampleTiles);
+/// Tiles shown on the dashboard (stage 0: sample data, kept in memory).
+class DashboardTiles extends Notifier<List<Tile>> {
+  DashboardTiles([this.initial]);
+  final List<Tile>? initial;
+
+  @override
+  List<Tile> build() => initial ?? sampleTiles;
+
+  /// New order of draggable tiles after a drop (RPC `reorder_tiles`
+  /// is wired in task 1.9).
+  void reorder(List<String> ids, String movedId) =>
+      state = applyReorder(state, ids, movedId);
+}
+
+final dashboardTilesProvider = NotifierProvider<DashboardTiles, List<Tile>>(
+  DashboardTiles.new,
+);
+
+/// Long press before a tile can be dragged (spec 4.5).
+const dragDelay = Duration(milliseconds: 400);
+
+/// Spring-like move of tiles to new slots after a reorder or drop.
+const reorderDuration = Duration(milliseconds: 420);
 
 /// Block values by tile id (stage 0: sample data).
 final blockDataProvider = Provider<Map<String, List<BlockData?>>>(
@@ -68,6 +92,114 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
             tileRadius(p.size),
           ),
     };
+  }
+
+  /// Tile being dragged and the tentative order of draggable tiles.
+  String? draggingId;
+  List<String>? dragOrder;
+  List<String>? _orderAtStart;
+  Offset _dragTopLeft = Offset.zero;
+  Offset _startTopLeft = Offset.zero;
+  Offset _fingerStart = Offset.zero;
+  Offset _lastTopLeft = Offset.zero;
+  Offset _lastVelocity = Offset.zero;
+  Duration _lastMoveTime = Duration.zero;
+  final _dragClock = Stopwatch();
+
+  Widget _dragGestures(TilePlacement p, Widget child) {
+    if (!isDraggable(p.tile)) return child;
+    return RawGestureDetector(
+      gestures: {
+        LongPressGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+              () => LongPressGestureRecognizer(duration: dragDelay),
+              (r) => r
+                ..onLongPressStart = ((d) => startDrag(p, d.globalPosition))
+                ..onLongPressMoveUpdate = ((d) => updateDrag(d.globalPosition))
+                ..onLongPressEnd = ((_) => endDrag())
+                ..onLongPressCancel = endDrag,
+            ),
+      },
+      child: child,
+    );
+  }
+
+  void startDrag(TilePlacement p, Offset finger) {
+    HapticFeedback.selectionClick();
+    final order = draggableOrder(ref.read(dashboardTilesProvider));
+    setState(() {
+      draggingId = p.tile.id;
+      dragOrder = order;
+      _orderAtStart = order;
+      _startTopLeft = _dragTopLeft = _lastTopLeft = p.rect.topLeft;
+      _fingerStart = finger;
+      _lastVelocity = Offset.zero;
+    });
+    _dragClock
+      ..reset()
+      ..start();
+    _lastMoveTime = Duration.zero;
+  }
+
+  void updateDrag(Offset finger) {
+    final id = draggingId;
+    final order = dragOrder;
+    final current = layout;
+    if (id == null || order == null || current == null) return;
+    final topLeft = _startTopLeft + (finger - _fingerStart);
+
+    // Outline reacts to acceleration (spec 5.2).
+    final now = _dragClock.elapsed;
+    final dt = (now - _lastMoveTime).inMicroseconds / 1e6;
+    if (dt > 0) {
+      final velocity = (topLeft - _lastTopLeft) / dt;
+      final accel = (velocity - _lastVelocity) / dt;
+      final placement = current.placements.firstWhere((p) => p.tile.id == id);
+      simulator
+          .activate(id, placement.rect.size, tileRadius(placement.size))
+          .drag(accel);
+      _lastVelocity = velocity;
+    }
+    _lastMoveTime = now;
+    _lastTopLeft = topLeft;
+
+    final size = current.placements
+        .firstWhere((p) => p.tile.id == id)
+        .rect
+        .size;
+    final center = topLeft + Offset(size.width / 2, size.height / 2);
+    final target = dropIndex(current, order, id, center);
+    setState(() {
+      _dragTopLeft = topLeft;
+      if (target != null && order[target] != id) {
+        bumpBetween(id, order[target]);
+        dragOrder = moveTo(order, id, target);
+      }
+    });
+  }
+
+  void endDrag() {
+    final id = draggingId;
+    final order = dragOrder;
+    if (id == null || order == null) return;
+    _dragClock.stop();
+    simulator.handleFor(id).body?.drag(Offset.zero);
+    if (!_sameOrder(order, _orderAtStart)) {
+      ref.read(dashboardTilesProvider.notifier).reorder(order, id);
+    }
+    setState(() {
+      draggingId = null;
+      dragOrder = null;
+      _orderAtStart = null;
+    });
+  }
+
+  static bool _sameOrder(List<String> a, List<String>? b) {
+    if (b == null || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   /// Tile ids already shown; tiles not in it appear with the drop animation.
@@ -140,28 +272,45 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
             ),
             LayoutBuilder(
               builder: (context, constraints) {
+                final order = dragOrder;
+                final shown = order == null ? tiles : withOrder(tiles, order);
                 final layout = this.layout = layoutGrid(
-                  tiles,
+                  shown,
                   constraints.maxWidth,
                 );
                 final data = ref.watch(blockDataProvider);
                 final firstBuild = _seen == null;
+                // The dragged tile is painted last, above the others.
+                final placements = [
+                  ...layout.placements.where((p) => p.tile.id != draggingId),
+                  ...layout.placements.where((p) => p.tile.id == draggingId),
+                ];
                 final grid = SizedBox(
                   height: layout.height,
                   child: Stack(
+                    clipBehavior: Clip.none,
                     children: [
-                      for (final p in layout.placements)
-                        Positioned.fromRect(
-                          rect: p.rect,
-                          child: SoftTile(
-                            key: ValueKey(p.tile.id),
-                            tile: p.tile,
-                            size: p.size,
-                            handle: simulator.handleFor(p.tile.id),
-                            appear: _isNew(p.tile.id),
-                            onPress: (local) => press(p.tile.id, local),
-                            onRelease: () => release(p.tile.id),
-                            children: _blocks(ref, p, data, now),
+                      for (final p in placements)
+                        AnimatedPositioned.fromRect(
+                          key: ValueKey(p.tile.id),
+                          duration: p.tile.id == draggingId
+                              ? Duration.zero
+                              : reorderDuration,
+                          curve: Curves.easeOutBack,
+                          rect: p.tile.id == draggingId
+                              ? _dragTopLeft & p.rect.size
+                              : p.rect,
+                          child: _dragGestures(
+                            p,
+                            SoftTile(
+                              tile: p.tile,
+                              size: p.size,
+                              handle: simulator.handleFor(p.tile.id),
+                              appear: _isNew(p.tile.id),
+                              onPress: (local) => press(p.tile.id, local),
+                              onRelease: () => release(p.tile.id),
+                              children: _blocks(ref, p, data, now),
+                            ),
                           ),
                         ),
                     ],

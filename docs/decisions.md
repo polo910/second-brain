@@ -21,3 +21,6 @@
 - 2026-11-24 · Fala „oddychania” urgent liczona analitycznie w painterze (2 fale na obwodzie), bez symulacji fizyki · symulacja chodziłaby bez przerwy i nie usypiała Tickera.
 - 2026-11-24 · Wgniecenie na dotyk przez surowy `Listener` (od razu), haptyka po rozpoznaniu tapnięcia · w przewijanym pulpicie onTapDown przychodzi po ~100 ms, a haptyka przy każdym przewinięciu byłaby męcząca.
 - 2026-11-24 · Siła przeciągania: cel przesunięcia = −normalna × (normalna·przyspieszenie) × 0,004 s² · spec podaje tylko proporcjonalność do przyspieszenia; do strojenia na telefonie.
+- 2026-11-24 · Przeciągać można tylko aktywne nieprzypięte kafelki; kolejność liczona w tej grupie · przypięte mają stałe miejsce z 4.5, uśpione są zawsze na końcu.
+- 2026-11-24 · Sprężynowe przesunięcie pozycji jako `AnimatedPositioned` 420 ms z `Curves.easeOutBack` · najprostsza „sprężyna” bez własnej symulacji pozycji; do oceny na telefonie.
+- 2026-11-24 · Bez autoprzewijania pulpitu przy przeciąganiu do krawędzi (na razie) · nie ma tego w specyfikacji; dopisać, jeśli na telefonie okaże się potrzebne.

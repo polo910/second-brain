@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
+import 'package:second_brain/features/dashboard/grid_layout.dart';
 import 'package:second_brain/l10n/app_localizations_pl.dart';
 import 'package:second_brain/tiles/tile_card.dart';
 
@@ -53,7 +55,9 @@ void main() {
   ) async {
     await pumpDashboard(
       tester,
-      overrides: [dashboardTilesProvider.overrideWithValue(const [])],
+      overrides: [
+        dashboardTilesProvider.overrideWith(() => DashboardTiles(const [])),
+      ],
     );
     expect(find.text('Dzień dobry'), findsOneWidget);
     expect(find.text('Wrzuć coś…'), findsOneWidget);
@@ -137,5 +141,80 @@ void main() {
     final fridge = state.simulator.handleFor('sample-fridge').body!;
     expect(gym.offsets[8].dx, lessThan(0), reason: 'gym right edge dents');
     expect(fridge.offsets[24].dx, greaterThan(0), reason: 'fridge left edge');
+  });
+
+  List<String> order(WidgetTester tester) {
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardScreen)),
+    );
+    return [
+      for (final t in orderTiles(container.read(dashboardTilesProvider))) t.id,
+    ];
+  }
+
+  testWidgets('long press and drag reorders tiles locally', (tester) async {
+    await pumpDashboard(tester);
+    expect(order(tester).take(2), ['sample-today', 'sample-gym']);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Siłownia')),
+    );
+    await tester.pump(dragDelay + const Duration(milliseconds: 50));
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    expect(state.draggingId, 'sample-gym');
+
+    // Move up over "Na dziś".
+    for (var i = 0; i < 10; i++) {
+      await gesture.moveBy(const Offset(0, -25));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(state.dragOrder!.first, 'sample-gym');
+    await gesture.up();
+    // Nudge pulses forever, so pump a fixed time instead of settling.
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    expect(order(tester).take(2), ['sample-gym', 'sample-today']);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardScreen)),
+    );
+    final gym = container
+        .read(dashboardTilesProvider)
+        .firstWhere((t) => t.id == 'sample-gym');
+    expect(gym.userPositioned, isTrue);
+    expect(state.draggingId, isNull);
+  });
+
+  testWidgets('a short press does not start a drag', (tester) async {
+    await pumpDashboard(tester);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Siłownia')),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    await gesture.up();
+    await tester.pump();
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    expect(state.draggingId, isNull);
+    expect(order(tester).take(2), ['sample-today', 'sample-gym']);
+  });
+
+  testWidgets('pinned tiles cannot be dragged', (tester) async {
+    await pumpDashboard(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pump();
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Bare minimum')),
+    );
+    await tester.pump(dragDelay + const Duration(milliseconds: 50));
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    expect(state.draggingId, isNull);
+    await gesture.up();
   });
 }
