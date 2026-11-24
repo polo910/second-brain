@@ -34,3 +34,7 @@
 - 2026-11-24 · Supabase CLI przez `npx supabase@3.3.0`, bez instalacji globalnej · zgodnie z zasadą „nic globalnie”.
 - 2026-11-24 · Schemat z 9.2 podzielony na trzy migracje: tabele, RLS+indeksy, wyzwalacze · odpowiada zadaniom 1.1–1.3 i łatwiej je przeglądać.
 - 2026-11-24 · Indeks `(user_id)` pomijam na tabelach, gdzie klucz główny lub unikalny już zaczyna się od `user_id` (tiles, metrics, messages, reminders, ai_usage; profiles po id) · taki indeks wystarcza politykom RLS, a dubel tylko spowalnia zapisy.
+- 2026-11-24 · Logowanie e-mailem przez 6-cyfrowy kod (OTP), nie magic link · nie wymaga konfiguracji deep linków; szablon maila musi zawierać `{{ .Token }}`.
+- 2026-11-24 · Konfiguracja przez `--dart-define-from-file=../.env` zamiast pakietu dotenv · klucz publikowalny i tak jest jawny, a plik nie trafia do assetów; bez URL apka działa w trybie demo na danych przykładowych.
+- 2026-11-24 · „Kontynuuj z Apple” tylko na iOS; Google tylko gdy jest GOOGLE_WEB_CLIENT_ID · Apple na Androidzie wymaga dodatkowego Service ID i webowego flow; App Store wymaga Apple, gdy jest Google.
+- 2026-11-24 · Ekran logowania w `features/onboarding` · spec 8.4 nie ma osobnego katalogu na logowanie, a to początek onboardingu.

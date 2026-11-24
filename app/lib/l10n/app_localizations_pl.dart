@@ -190,4 +190,52 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get tileAttention => 'Do sprawdzenia';
+
+  @override
+  String get loginTitle => 'Zaloguj się';
+
+  @override
+  String get loginSubtitle =>
+      'Twój drugi mózg czeka. Wybierz, jak chcesz wejść.';
+
+  @override
+  String get loginEmailLabel => 'E-mail';
+
+  @override
+  String get loginSendCode => 'Wyślij kod';
+
+  @override
+  String loginCodeSent(String email) {
+    return 'Wysłaliśmy kod na $email.';
+  }
+
+  @override
+  String get loginCodeLabel => 'Kod z maila';
+
+  @override
+  String get loginVerify => 'Zaloguj';
+
+  @override
+  String get loginChangeEmail => 'Zmień e-mail';
+
+  @override
+  String get loginGoogle => 'Kontynuuj z Google';
+
+  @override
+  String get loginApple => 'Kontynuuj z Apple';
+
+  @override
+  String get loginOr => 'albo';
+
+  @override
+  String get loginInvalidEmail => 'To nie wygląda na adres e-mail.';
+
+  @override
+  String get loginError => 'Nie udało się zalogować. Spróbuj jeszcze raz.';
+
+  @override
+  String get loginAdultNote => 'Aplikacja jest dla osób dorosłych.';
+
+  @override
+  String get settingsSignOut => 'Wyloguj się';
 }

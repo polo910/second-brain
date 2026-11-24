@@ -399,6 +399,96 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Do sprawdzenia'**
   String get tileAttention;
+
+  /// No description provided for @loginTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zaloguj się'**
+  String get loginTitle;
+
+  /// No description provided for @loginSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Twój drugi mózg czeka. Wybierz, jak chcesz wejść.'**
+  String get loginSubtitle;
+
+  /// No description provided for @loginEmailLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'E-mail'**
+  String get loginEmailLabel;
+
+  /// No description provided for @loginSendCode.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wyślij kod'**
+  String get loginSendCode;
+
+  /// No description provided for @loginCodeSent.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wysłaliśmy kod na {email}.'**
+  String loginCodeSent(String email);
+
+  /// No description provided for @loginCodeLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kod z maila'**
+  String get loginCodeLabel;
+
+  /// No description provided for @loginVerify.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zaloguj'**
+  String get loginVerify;
+
+  /// No description provided for @loginChangeEmail.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zmień e-mail'**
+  String get loginChangeEmail;
+
+  /// No description provided for @loginGoogle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kontynuuj z Google'**
+  String get loginGoogle;
+
+  /// No description provided for @loginApple.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kontynuuj z Apple'**
+  String get loginApple;
+
+  /// No description provided for @loginOr.
+  ///
+  /// In pl, this message translates to:
+  /// **'albo'**
+  String get loginOr;
+
+  /// No description provided for @loginInvalidEmail.
+  ///
+  /// In pl, this message translates to:
+  /// **'To nie wygląda na adres e-mail.'**
+  String get loginInvalidEmail;
+
+  /// No description provided for @loginError.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się zalogować. Spróbuj jeszcze raz.'**
+  String get loginError;
+
+  /// No description provided for @loginAdultNote.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aplikacja jest dla osób dorosłych.'**
+  String get loginAdultNote;
+
+  /// No description provided for @settingsSignOut.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wyloguj się'**
+  String get settingsSignOut;
 }
 
 class _AppLocalizationsDelegate

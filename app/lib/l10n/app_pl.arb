@@ -159,5 +159,27 @@
   "tileAttention": "Do sprawdzenia",
   "@tileAttention": {
     "description": "Screen reader hint when a tile asks for attention"
-  }
+  },
+  "loginTitle": "Zaloguj się",
+  "loginSubtitle": "Twój drugi mózg czeka. Wybierz, jak chcesz wejść.",
+  "loginEmailLabel": "E-mail",
+  "loginSendCode": "Wyślij kod",
+  "loginCodeSent": "Wysłaliśmy kod na {email}.",
+  "@loginCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "loginCodeLabel": "Kod z maila",
+  "loginVerify": "Zaloguj",
+  "loginChangeEmail": "Zmień e-mail",
+  "loginGoogle": "Kontynuuj z Google",
+  "loginApple": "Kontynuuj z Apple",
+  "loginOr": "albo",
+  "loginInvalidEmail": "To nie wygląda na adres e-mail.",
+  "loginError": "Nie udało się zalogować. Spróbuj jeszcze raz.",
+  "loginAdultNote": "Aplikacja jest dla osób dorosłych.",
+  "settingsSignOut": "Wyloguj się"
 }

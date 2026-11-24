@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/auth_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -63,6 +64,16 @@ class SettingsScreen extends ConsumerWidget {
             value: ref.watch(reduceMotionSettingProvider),
             onChanged: ref.read(reduceMotionSettingProvider.notifier).set,
           ),
+          if (ref.watch(authServiceProvider) case final auth?) ...[
+            const Divider(),
+            ListTile(
+              title: Text(l10n.settingsSignOut, style: textTheme.bodyMedium),
+              onTap: () async {
+                Navigator.of(context).popUntil((r) => r.isFirst);
+                await auth.signOut();
+              },
+            ),
+          ],
         ],
       ),
     );
