@@ -24,3 +24,5 @@
 - 2026-11-24 · Przeciągać można tylko aktywne nieprzypięte kafelki; kolejność liczona w tej grupie · przypięte mają stałe miejsce z 4.5, uśpione są zawsze na końcu.
 - 2026-11-24 · Sprężynowe przesunięcie pozycji jako `AnimatedPositioned` 420 ms z `Curves.easeOutBack` · najprostsza „sprężyna” bez własnej symulacji pozycji; do oceny na telefonie.
 - 2026-11-24 · Bez autoprzewijania pulpitu przy przeciąganiu do krawędzi (na razie) · nie ma tego w specyfikacji; dopisać, jeśli na telefonie okaże się potrzebne.
+- 2026-11-24 · Panel kafelka ma własny `ScaffoldMessenger`, żeby pasek „Cofnij” był widoczny nad panelem; po „Schowaj kafelek” pasek pokazuje się na pulpicie · inaczej SnackBar byłby pod modalnym panelem.
+- 2026-11-24 · „Zmień termin” i „Powiedz AI” w widoku kafelka dojdą, gdy będą terminy pozycji (etap 1) i chat (etap 2) · na danych przykładowych nie ma czego zmieniać.

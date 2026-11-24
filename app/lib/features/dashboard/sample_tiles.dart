@@ -146,6 +146,71 @@ class SampleBlockData extends Notifier<Map<String, List<BlockData?>>> {
     }
     state = {...state, tileId: blocks};
   }
+
+  /// Entries of all list blocks of a tile, with their block index.
+  List<(int, ListEntry)> entriesOf(String tileId) => [
+    for (final (i, d) in (state[tileId] ?? const <BlockData?>[]).indexed)
+      if (d is EntriesData)
+        for (final e in d.entries) (i, e),
+  ];
+
+  void _editEntries(
+    String tileId,
+    int blockIndex,
+    List<ListEntry> Function(List<ListEntry>) f,
+  ) {
+    final blocks = [...?state[tileId]];
+    final data = blocks[blockIndex];
+    if (data is! EntriesData) return;
+    blocks[blockIndex] = EntriesData(f([...data.entries]));
+    state = {...state, tileId: blocks};
+  }
+
+  void rename(String tileId, int blockIndex, String entryId, String label) =>
+      _editEntries(
+        tileId,
+        blockIndex,
+        (list) => [
+          for (final e in list)
+            e.id == entryId
+                ? ListEntry(id: e.id, label: label, done: e.done)
+                : e,
+        ],
+      );
+
+  /// Removes an entry; returns where it was so it can be restored.
+  (int, ListEntry)? remove(String tileId, int blockIndex, String entryId) {
+    final data = state[tileId]?[blockIndex];
+    if (data is! EntriesData) return null;
+    final at = data.entries.indexWhere((e) => e.id == entryId);
+    if (at < 0) return null;
+    final entry = data.entries[at];
+    _editEntries(tileId, blockIndex, (list) => list..removeAt(at));
+    return (at, entry);
+  }
+
+  void insert(String tileId, int blockIndex, int at, ListEntry entry) =>
+      _editEntries(
+        tileId,
+        blockIndex,
+        (list) => list..insert(at.clamp(0, list.length), entry),
+      );
+
+  /// First list block of a tile, or null if it has none.
+  int? listBlockOf(String tileId) {
+    final i = (state[tileId] ?? const <BlockData?>[]).indexWhere(
+      (d) => d is EntriesData,
+    );
+    return i < 0 ? null : i;
+  }
+
+  void move(String fromTile, int blockIndex, String entryId, String toTile) {
+    final target = listBlockOf(toTile);
+    if (target == null) return;
+    final removed = remove(fromTile, blockIndex, entryId);
+    if (removed == null) return;
+    _editEntries(toTile, target, (list) => list..add(removed.$2));
+  }
 }
 
 final sampleBlockDataProvider =

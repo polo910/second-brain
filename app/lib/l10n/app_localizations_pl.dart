@@ -72,4 +72,88 @@ class AppLocalizationsPl extends AppLocalizations {
     );
     return '$title za $_temp0';
   }
+
+  @override
+  String tileDone(int count) {
+    return 'Ukończone ($count)';
+  }
+
+  @override
+  String get tileEmpty => 'Na razie nic tu nie ma.';
+
+  @override
+  String get tileRename => 'Zmień nazwę';
+
+  @override
+  String get tileTint => 'Odcień';
+
+  @override
+  String get tileSize => 'Rozmiar';
+
+  @override
+  String get tileSizeSmall => 'Mały';
+
+  @override
+  String get tileSizeMedium => 'Średni';
+
+  @override
+  String get tileSizeLarge => 'Duży';
+
+  @override
+  String get tileMoveUp => 'Przesuń wyżej';
+
+  @override
+  String get tileMoveDown => 'Przesuń niżej';
+
+  @override
+  String get tileHide => 'Schowaj kafelek';
+
+  @override
+  String get entryRename => 'Zmień nazwę';
+
+  @override
+  String get entryMove => 'Przenieś do innego kafelka';
+
+  @override
+  String get entryDelete => 'Usuń';
+
+  @override
+  String entryDeleted(String label) {
+    return 'Usunięto: $label';
+  }
+
+  @override
+  String tileHidden(String title) {
+    return 'Schowano: $title';
+  }
+
+  @override
+  String get undo => 'Cofnij';
+
+  @override
+  String get save => 'Zapisz';
+
+  @override
+  String get cancel => 'Anuluj';
+
+  @override
+  String get nameLabel => 'Nazwa';
+
+  @override
+  String get tintBlush => 'róż';
+
+  @override
+  String get tintLavender => 'lawenda';
+
+  @override
+  String get tintSky => 'błękit';
+
+  @override
+  String get tintSand => 'piasek';
+
+  @override
+  String get tintMint => 'mięta';
+
+  @override
+  String get tintCloud => 'chmurka';
 }

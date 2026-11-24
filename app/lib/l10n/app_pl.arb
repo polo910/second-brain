@@ -98,5 +98,52 @@
         "type": "int"
       }
     }
-  }
+  },
+  "tileDone": "Ukończone ({count})",
+  "@tileDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tileEmpty": "Na razie nic tu nie ma.",
+  "tileRename": "Zmień nazwę",
+  "tileTint": "Odcień",
+  "tileSize": "Rozmiar",
+  "tileSizeSmall": "Mały",
+  "tileSizeMedium": "Średni",
+  "tileSizeLarge": "Duży",
+  "tileMoveUp": "Przesuń wyżej",
+  "tileMoveDown": "Przesuń niżej",
+  "tileHide": "Schowaj kafelek",
+  "entryRename": "Zmień nazwę",
+  "entryMove": "Przenieś do innego kafelka",
+  "entryDelete": "Usuń",
+  "entryDeleted": "Usunięto: {label}",
+  "@entryDeleted": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "tileHidden": "Schowano: {title}",
+  "@tileHidden": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "undo": "Cofnij",
+  "save": "Zapisz",
+  "cancel": "Anuluj",
+  "nameLabel": "Nazwa",
+  "tintBlush": "róż",
+  "tintLavender": "lawenda",
+  "tintSky": "błękit",
+  "tintSand": "piasek",
+  "tintMint": "mięta",
+  "tintCloud": "chmurka"
 }

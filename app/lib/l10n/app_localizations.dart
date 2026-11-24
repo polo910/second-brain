@@ -177,6 +177,162 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'{title} za {days, plural, one{1 dzień} other{{days} dni}}'**
   String countdownInDays(String title, int days);
+
+  /// No description provided for @tileDone.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ukończone ({count})'**
+  String tileDone(int count);
+
+  /// No description provided for @tileEmpty.
+  ///
+  /// In pl, this message translates to:
+  /// **'Na razie nic tu nie ma.'**
+  String get tileEmpty;
+
+  /// No description provided for @tileRename.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zmień nazwę'**
+  String get tileRename;
+
+  /// No description provided for @tileTint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odcień'**
+  String get tileTint;
+
+  /// No description provided for @tileSize.
+  ///
+  /// In pl, this message translates to:
+  /// **'Rozmiar'**
+  String get tileSize;
+
+  /// No description provided for @tileSizeSmall.
+  ///
+  /// In pl, this message translates to:
+  /// **'Mały'**
+  String get tileSizeSmall;
+
+  /// No description provided for @tileSizeMedium.
+  ///
+  /// In pl, this message translates to:
+  /// **'Średni'**
+  String get tileSizeMedium;
+
+  /// No description provided for @tileSizeLarge.
+  ///
+  /// In pl, this message translates to:
+  /// **'Duży'**
+  String get tileSizeLarge;
+
+  /// No description provided for @tileMoveUp.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przesuń wyżej'**
+  String get tileMoveUp;
+
+  /// No description provided for @tileMoveDown.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przesuń niżej'**
+  String get tileMoveDown;
+
+  /// No description provided for @tileHide.
+  ///
+  /// In pl, this message translates to:
+  /// **'Schowaj kafelek'**
+  String get tileHide;
+
+  /// No description provided for @entryRename.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zmień nazwę'**
+  String get entryRename;
+
+  /// No description provided for @entryMove.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przenieś do innego kafelka'**
+  String get entryMove;
+
+  /// No description provided for @entryDelete.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń'**
+  String get entryDelete;
+
+  /// No description provided for @entryDeleted.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunięto: {label}'**
+  String entryDeleted(String label);
+
+  /// No description provided for @tileHidden.
+  ///
+  /// In pl, this message translates to:
+  /// **'Schowano: {title}'**
+  String tileHidden(String title);
+
+  /// No description provided for @undo.
+  ///
+  /// In pl, this message translates to:
+  /// **'Cofnij'**
+  String get undo;
+
+  /// No description provided for @save.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisz'**
+  String get save;
+
+  /// No description provided for @cancel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Anuluj'**
+  String get cancel;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nazwa'**
+  String get nameLabel;
+
+  /// No description provided for @tintBlush.
+  ///
+  /// In pl, this message translates to:
+  /// **'róż'**
+  String get tintBlush;
+
+  /// No description provided for @tintLavender.
+  ///
+  /// In pl, this message translates to:
+  /// **'lawenda'**
+  String get tintLavender;
+
+  /// No description provided for @tintSky.
+  ///
+  /// In pl, this message translates to:
+  /// **'błękit'**
+  String get tintSky;
+
+  /// No description provided for @tintSand.
+  ///
+  /// In pl, this message translates to:
+  /// **'piasek'**
+  String get tintSand;
+
+  /// No description provided for @tintMint.
+  ///
+  /// In pl, this message translates to:
+  /// **'mięta'**
+  String get tintMint;
+
+  /// No description provided for @tintCloud.
+  ///
+  /// In pl, this message translates to:
+  /// **'chmurka'**
+  String get tintCloud;
 }
 
 class _AppLocalizationsDelegate

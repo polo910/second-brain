@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/tile.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
 import '../../tiles/block_data.dart';
 import '../../tiles/blocks.dart';
 import '../../tiles/icons.dart';
@@ -13,6 +14,7 @@ import '../../tiles/soft_body.dart';
 import '../../tiles/soft_body_simulator.dart';
 import '../../tiles/soft_tile.dart';
 import '../../tiles/tile_card.dart';
+import '../tile_detail/tile_detail_sheet.dart';
 import 'grid_layout.dart';
 import 'reorder.dart';
 import 'sample_tiles.dart';
@@ -29,6 +31,31 @@ class DashboardTiles extends Notifier<List<Tile>> {
   /// is wired in task 1.9).
   void reorder(List<String> ids, String movedId) =>
       state = applyReorder(state, ids, movedId);
+
+  void _update(String id, Tile Function(Tile) f) =>
+      state = [for (final t in state) t.id == id ? f(t) : t];
+
+  void rename(String id, String title) =>
+      _update(id, (t) => t.copyWith(title: title));
+
+  void setTint(String id, TileTint tint) =>
+      _update(id, (t) => t.copyWith(tint: tint));
+
+  void setSize(String id, TileSize size) =>
+      _update(id, (t) => t.copyWith(size: size));
+
+  void setTileState(String id, TileState value) =>
+      _update(id, (t) => t.copyWith(state: value));
+
+  /// Moves a draggable tile one place up (-1) or down (+1); the button
+  /// alternative to dragging (spec 4.6, WCAG 2.5.7).
+  void moveBy(String id, int delta) {
+    final order = draggableOrder(state);
+    final i = order.indexOf(id);
+    final j = i + delta;
+    if (i < 0 || j < 0 || j >= order.length) return;
+    reorder(moveTo(order, id, j), id);
+  }
 }
 
 final dashboardTilesProvider = NotifierProvider<DashboardTiles, List<Tile>>(
@@ -309,6 +336,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                               appear: _isNew(p.tile.id),
                               onPress: (local) => press(p.tile.id, local),
                               onRelease: () => release(p.tile.id),
+                              onTap: () => openTileDetail(context, p.tile.id),
                               children: _blocks(ref, p, data, now),
                             ),
                           ),
