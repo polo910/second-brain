@@ -489,6 +489,102 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Wyloguj się'**
   String get settingsSignOut;
+
+  /// No description provided for @consentTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zanim porozmawiamy'**
+  String get consentTitle;
+
+  /// No description provided for @consentIntro.
+  ///
+  /// In pl, this message translates to:
+  /// **'Rozmowę i szybkie wrzucanie obsługuje zewnętrzny model sztucznej inteligencji. Żeby to działało, musimy mu wysyłać część Twoich danych.'**
+  String get consentIntro;
+
+  /// No description provided for @consentWhatTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Co wysyłamy'**
+  String get consentWhatTitle;
+
+  /// No description provided for @consentWhat.
+  ///
+  /// In pl, this message translates to:
+  /// **'Twoje wiadomości, wpisy z pola „Wrzuć coś…”, zdjęcia, które dodasz, oraz krótki opis Twoich kafelków, rutyn i zapamiętanych faktów.'**
+  String get consentWhat;
+
+  /// No description provided for @consentWhoTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Do kogo'**
+  String get consentWhoTitle;
+
+  /// No description provided for @consentWho.
+  ///
+  /// In pl, this message translates to:
+  /// **'Do dostawcy modelu: {provider}. Dane nie służą do trenowania modelu.'**
+  String consentWho(String provider);
+
+  /// No description provided for @consentWhyTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Po co'**
+  String get consentWhyTitle;
+
+  /// No description provided for @consentWhy.
+  ///
+  /// In pl, this message translates to:
+  /// **'Żeby zrozumieć, co mówisz, zapisać to we właściwym miejscu i napisać krótkie teksty na kafelkach.'**
+  String get consentWhy;
+
+  /// No description provided for @consentHealth.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jeśli sam(a) wpiszesz coś o zdrowiu (np. „weź leki”), to też trafi do modelu. Nie pytamy o diagnozy ani leki.'**
+  String get consentHealth;
+
+  /// No description provided for @consentWithdraw.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zgodę możesz w każdej chwili wycofać w Ustawieniach. Bez niej rozmowa nie działa, ale pulpit tak.'**
+  String get consentWithdraw;
+
+  /// No description provided for @consentCheckbox.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zgadzam się na wysyłanie tych danych, także treści o zdrowiu, jeśli je podam.'**
+  String get consentCheckbox;
+
+  /// No description provided for @consentAccept.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dalej'**
+  String get consentAccept;
+
+  /// No description provided for @consentLater.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie teraz'**
+  String get consentLater;
+
+  /// No description provided for @settingsAiConsent.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zgoda na AI'**
+  String get settingsAiConsent;
+
+  /// No description provided for @settingsAiConsentOn.
+  ///
+  /// In pl, this message translates to:
+  /// **'Rozmowa z AI jest włączona'**
+  String get settingsAiConsentOn;
+
+  /// No description provided for @settingsAiConsentOff.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez zgody rozmowa z AI nie działa'**
+  String get settingsAiConsentOff;
 }
 
 class _AppLocalizationsDelegate

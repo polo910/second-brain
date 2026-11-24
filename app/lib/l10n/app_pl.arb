@@ -181,5 +181,28 @@
   "loginInvalidEmail": "To nie wygląda na adres e-mail.",
   "loginError": "Nie udało się zalogować. Spróbuj jeszcze raz.",
   "loginAdultNote": "Aplikacja jest dla osób dorosłych.",
-  "settingsSignOut": "Wyloguj się"
+  "settingsSignOut": "Wyloguj się",
+  "consentTitle": "Zanim porozmawiamy",
+  "consentIntro": "Rozmowę i szybkie wrzucanie obsługuje zewnętrzny model sztucznej inteligencji. Żeby to działało, musimy mu wysyłać część Twoich danych.",
+  "consentWhatTitle": "Co wysyłamy",
+  "consentWhat": "Twoje wiadomości, wpisy z pola „Wrzuć coś…”, zdjęcia, które dodasz, oraz krótki opis Twoich kafelków, rutyn i zapamiętanych faktów.",
+  "consentWhoTitle": "Do kogo",
+  "consentWho": "Do dostawcy modelu: {provider}. Dane nie służą do trenowania modelu.",
+  "@consentWho": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "consentWhyTitle": "Po co",
+  "consentWhy": "Żeby zrozumieć, co mówisz, zapisać to we właściwym miejscu i napisać krótkie teksty na kafelkach.",
+  "consentHealth": "Jeśli sam(a) wpiszesz coś o zdrowiu (np. „weź leki”), to też trafi do modelu. Nie pytamy o diagnozy ani leki.",
+  "consentWithdraw": "Zgodę możesz w każdej chwili wycofać w Ustawieniach. Bez niej rozmowa nie działa, ale pulpit tak.",
+  "consentCheckbox": "Zgadzam się na wysyłanie tych danych, także treści o zdrowiu, jeśli je podam.",
+  "consentAccept": "Dalej",
+  "consentLater": "Nie teraz",
+  "settingsAiConsent": "Zgoda na AI",
+  "settingsAiConsentOn": "Rozmowa z AI jest włączona",
+  "settingsAiConsentOff": "Bez zgody rozmowa z AI nie działa"
 }

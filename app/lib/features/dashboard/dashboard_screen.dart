@@ -18,6 +18,7 @@ import '../../tiles/soft_body_simulator.dart';
 import '../../tiles/soft_tile.dart';
 import '../../tiles/tile_card.dart';
 import '../../tiles/tile_semantics.dart';
+import '../onboarding/ai_consent.dart';
 import '../settings/motion.dart';
 import '../settings/settings_screen.dart';
 import '../tile_detail/tile_detail_sheet.dart';
@@ -435,7 +436,10 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: const ChatButton(),
+      floatingActionButton: ChatButton(
+        // Chat screen comes in task 2.12; consent is asked first (spec 12).
+        onPressed: () => ensureAiConsent(context, ref),
+      ),
     );
   }
 }

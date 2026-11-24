@@ -6,6 +6,7 @@ import '../../data/local_db.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import '../onboarding/ai_consent.dart';
 import 'motion.dart';
 
 String themeName(AppLocalizations l10n, AppThemeId id) => switch (id) {
@@ -64,6 +65,20 @@ class SettingsScreen extends ConsumerWidget {
             ),
             value: ref.watch(reduceMotionSettingProvider),
             onChanged: ref.read(reduceMotionSettingProvider.notifier).set,
+          ),
+          const Divider(),
+          SwitchListTile(
+            title: Text(l10n.settingsAiConsent, style: textTheme.bodyMedium),
+            subtitle: Text(
+              ref.watch(aiConsentProvider) != null
+                  ? l10n.settingsAiConsentOn
+                  : l10n.settingsAiConsentOff,
+              style: textTheme.bodySmall,
+            ),
+            value: ref.watch(aiConsentProvider) != null,
+            onChanged: (on) => on
+                ? ensureAiConsent(context, ref)
+                : ref.read(aiConsentProvider.notifier).withdraw(),
           ),
           if (ref.watch(authServiceProvider) case final auth?) ...[
             const Divider(),

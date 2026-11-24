@@ -384,6 +384,9 @@ class LocalDb extends _$LocalDb {
     await enqueue(table, id, 'delete', {});
   });
 
+  /// The signed-in user's profile row (null until the first sync).
+  Stream<Profile?> watchProfile() => select(profiles).watchSingleOrNull();
+
   /// Data the block values are computed from (spec 4.2).
   Future<SourceSnapshot> sourceSnapshot() async {
     final profile = await select(profiles).getSingleOrNull();

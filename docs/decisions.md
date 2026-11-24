@@ -49,3 +49,5 @@
 - 2026-11-24 · Lista „Na dziś”: najpierw zadania bez godziny, potem z godziną (rosnąco), na końcu rutyny wg pory dnia · prosta „kolejność dnia”; do oceny na telefonie.
 - 2026-11-24 · Rutyny „na dziś” w apce liczone z `next_due_on` od backendu (fixed: równe dziś; interval: dziś lub wcześniej; quota: do wyrobienia liczby w tygodniu od poniedziałku), bez własnego silnika RRULE · pełne liczenie wystąpień (lib/schedule, wspólne wektory testowe) dojdzie z planerem powiadomień.
 - 2026-11-24 · Odznaczenie rutyny usuwa log twardo (operacja `delete` w outbox) · `routine_logs` nie ma `deleted_at` (uwaga w Blokerach).
+- 2026-11-24 · Na ekranie zgody dostawca „Anthropic (Claude)”, wersja tekstu `2026-11-v1` · wybór dostawcy to otwarte pytanie z 13; przy zmianie dostawcy lub treści podbić wersję, wtedy apka zapyta ponownie. Treść zgody do konsultacji prawnej przed premierą (12).
+- 2026-11-24 · Jedno pole zgody obejmuje też treści o zdrowiu podane przez użytkownika · 12 wymaga wyraźnej zgody na takie treści; osobne drugie pole byłoby myląco opcjonalne, bo bez niego model i tak by je dostawał.

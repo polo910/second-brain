@@ -238,4 +238,60 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get settingsSignOut => 'Wyloguj się';
+
+  @override
+  String get consentTitle => 'Zanim porozmawiamy';
+
+  @override
+  String get consentIntro =>
+      'Rozmowę i szybkie wrzucanie obsługuje zewnętrzny model sztucznej inteligencji. Żeby to działało, musimy mu wysyłać część Twoich danych.';
+
+  @override
+  String get consentWhatTitle => 'Co wysyłamy';
+
+  @override
+  String get consentWhat =>
+      'Twoje wiadomości, wpisy z pola „Wrzuć coś…”, zdjęcia, które dodasz, oraz krótki opis Twoich kafelków, rutyn i zapamiętanych faktów.';
+
+  @override
+  String get consentWhoTitle => 'Do kogo';
+
+  @override
+  String consentWho(String provider) {
+    return 'Do dostawcy modelu: $provider. Dane nie służą do trenowania modelu.';
+  }
+
+  @override
+  String get consentWhyTitle => 'Po co';
+
+  @override
+  String get consentWhy =>
+      'Żeby zrozumieć, co mówisz, zapisać to we właściwym miejscu i napisać krótkie teksty na kafelkach.';
+
+  @override
+  String get consentHealth =>
+      'Jeśli sam(a) wpiszesz coś o zdrowiu (np. „weź leki”), to też trafi do modelu. Nie pytamy o diagnozy ani leki.';
+
+  @override
+  String get consentWithdraw =>
+      'Zgodę możesz w każdej chwili wycofać w Ustawieniach. Bez niej rozmowa nie działa, ale pulpit tak.';
+
+  @override
+  String get consentCheckbox =>
+      'Zgadzam się na wysyłanie tych danych, także treści o zdrowiu, jeśli je podam.';
+
+  @override
+  String get consentAccept => 'Dalej';
+
+  @override
+  String get consentLater => 'Nie teraz';
+
+  @override
+  String get settingsAiConsent => 'Zgoda na AI';
+
+  @override
+  String get settingsAiConsentOn => 'Rozmowa z AI jest włączona';
+
+  @override
+  String get settingsAiConsentOff => 'Bez zgody rozmowa z AI nie działa';
 }
