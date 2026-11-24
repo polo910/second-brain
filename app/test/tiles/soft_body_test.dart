@@ -1,0 +1,128 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:second_brain/tiles/soft_body.dart';
+
+SoftBody body() => SoftBody(size: const Size(178, 160), radius: 22);
+
+/// Runs at 60 fps until rest or [maxSeconds]; returns elapsed seconds.
+double runUntilRest(SoftBody b, {double maxSeconds = 3}) {
+  var t = 0.0;
+  while (!b.isAtRest && t < maxSeconds) {
+    b.advance(1 / 60);
+    t += 1 / 60;
+  }
+  return t;
+}
+
+void main() {
+  test('32 points on the outline, normals point outward', () {
+    final b = body();
+    expect(b.rest, hasLength(32));
+    final center = const Offset(89, 80);
+    for (var i = 0; i < 32; i++) {
+      final p = b.rest[i];
+      expect(p.dx, inInclusiveRange(-1e-6, 178 + 1e-6));
+      expect(p.dy, inInclusiveRange(-1e-6, 160 + 1e-6));
+      expect(b.normals[i].distance, closeTo(1, 1e-9));
+      final toPoint = p - center;
+      expect(
+        toPoint.dx * b.normals[i].dx + toPoint.dy * b.normals[i].dy,
+        greaterThan(0),
+      );
+    }
+    // Evenly spaced: neighbor distances are similar.
+    final gaps = [
+      for (var i = 0; i < 32; i++) (b.rest[(i + 1) % 32] - b.rest[i]).distance,
+    ];
+    expect(gaps.reduce(math.max) / gaps.reduce(math.min), lessThan(1.15));
+  });
+
+  test('damping follows c = 2·ζ·√k', () {
+    expect(
+      const SoftBodyParams().damping,
+      closeTo(2 * 0.45 * math.sqrt(320), 1e-9),
+    );
+  });
+
+  test('starts at rest and does not step', () {
+    final b = body();
+    expect(b.isAtRest, isTrue);
+    expect(b.advance(1 / 60), 0);
+  });
+
+  test('press then release returns to rest within ~0.6 s', () {
+    final b = body();
+    b.press(const Offset(89, 0));
+    for (var i = 0; i < 30; i++) {
+      b.advance(1 / 60);
+    }
+    final dented = b.offsets.map((o) => o.distance).reduce(math.max);
+    expect(dented, greaterThan(3)); // ~3.5% of 160 px
+    expect(b.isAtRest, isFalse, reason: 'held while pressed');
+
+    b.release();
+    final t = runUntilRest(b);
+    expect(b.isAtRest, isTrue);
+    expect(t, lessThan(0.8));
+    expect(b.offsets.every((o) => o == Offset.zero), isTrue);
+  });
+
+  test('uniform release: overshoots ~20% and ~4%, two visible bounces', () {
+    final b = body();
+    b.displaceAll(10);
+    final r = <double>[];
+    while (!b.isAtRest) {
+      b.advance(1 / 120);
+      r.add(
+        b.offsets[0].dy * b.normals[0].dy + b.offsets[0].dx * b.normals[0].dx,
+      );
+    }
+    // Extremes after the start, by sign changes.
+    final extremes = <double>[];
+    for (var i = 1; i < r.length - 1; i++) {
+      if ((r[i] - r[i - 1]) * (r[i + 1] - r[i]) < 0) extremes.add(r[i]);
+    }
+    expect(extremes[0], closeTo(-2.05, 0.3)); // ~20% of 10 px
+    expect(extremes[1], closeTo(0.42, 0.15)); // ~4%
+    final visible = extremes.where((e) => e.abs() >= 0.2).length;
+    expect(visible, 2);
+  });
+
+  test('offsets never exceed 7% of the shorter side', () {
+    final b = body();
+    b.kick(const Offset(89, 0), const Offset(0, -5000));
+    var maxSeen = 0.0;
+    for (var i = 0; i < 120; i++) {
+      b.advance(1 / 60);
+      for (final o in b.offsets) {
+        maxSeen = math.max(maxSeen, o.distance);
+      }
+    }
+    expect(maxSeen, lessThanOrEqualTo(0.07 * 160 + 1e-9));
+  });
+
+  test('no explosion with a huge frame time', () {
+    final b = body();
+    b.kick(const Offset(0, 80), const Offset(-800, 0));
+    expect(b.advance(1.0), SoftBody.maxStepsPerFrame);
+    for (var i = 0; i < 50; i++) {
+      b.advance(0.5);
+    }
+    for (var i = 0; i < 32; i++) {
+      expect(b.offsets[i].dx.isFinite && b.offsets[i].dy.isFinite, isTrue);
+      expect(b.offsets[i].distance, lessThanOrEqualTo(b.maxDeform + 1e-9));
+    }
+    expect(runUntilRest(b), lessThan(1.5));
+  });
+
+  test('a dent spreads to neighbors', () {
+    final b = body();
+    b.kick(b.rest[0], const Offset(0, 300), reach: 1);
+    b.advance(4 / 120);
+    expect(b.offsets[0].distance, greaterThan(0));
+    expect(b.offsets[1].distance, greaterThan(0));
+    expect(b.offsets[16].distance, 0);
+  });
+}

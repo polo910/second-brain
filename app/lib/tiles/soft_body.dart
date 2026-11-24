@@ -1,0 +1,267 @@
+import 'dart:math' as math;
+import 'dart:ui' show Offset, Size;
+
+/// Soft body tuning (spec 5.2). Mass of a point is 1.
+class SoftBodyParams {
+  const SoftBodyParams({
+    this.stiffness = 320,
+    this.dampingRatio = 0.45,
+    this.neighborFactor = 0.35,
+    this.maxDeformFraction = 0.07,
+    this.restOffset = 0.2,
+    this.restVelocity = 0.5,
+  });
+
+  /// k, 1/s², pull of each point back to its rest position.
+  final double stiffness;
+
+  /// ζ; spring damping c = 2·ζ·√k.
+  final double dampingRatio;
+
+  /// Neighbor spring stiffness as a fraction of k.
+  final double neighborFactor;
+
+  /// Hard limit of a point's offset, as a fraction of the shorter side.
+  final double maxDeformFraction;
+
+  /// Simulation sleeps when every offset < this (px)…
+  final double restOffset;
+
+  /// …and every speed < this (px/s).
+  final double restVelocity;
+
+  double get damping => 2 * dampingRatio * math.sqrt(stiffness);
+}
+
+/// Ring of points on a rounded rectangle outline (spec 5.2).
+/// Each point has a rest position and an offset pulled back to [targets]
+/// (zero unless pressed) by a damped spring; neighbors are coupled by
+/// springs so a dent spreads smoothly. Pure logic, no Flutter widgets.
+class SoftBody {
+  SoftBody({
+    required this.size,
+    required this.radius,
+    this.count = 32,
+    this.params = const SoftBodyParams(),
+  }) {
+    final ring = _ring(size, radius, count);
+    rest = [for (final r in ring) r.$1];
+    normals = [for (final r in ring) r.$2];
+    offsets = List.filled(count, Offset.zero);
+    velocities = List.filled(count, Offset.zero);
+    targets = List.filled(count, Offset.zero);
+  }
+
+  /// Fixed simulation step.
+  static const stepDt = 1 / 120;
+
+  /// At most this many steps per frame; extra time is dropped.
+  static const maxStepsPerFrame = 4;
+
+  final Size size;
+  final double radius;
+  final int count;
+  final SoftBodyParams params;
+
+  late final List<Offset> rest;
+
+  /// Outward unit normals at the rest points.
+  late final List<Offset> normals;
+  late List<Offset> offsets;
+  late List<Offset> velocities;
+
+  /// Where each offset is pulled to (non-zero while pressed).
+  late List<Offset> targets;
+
+  double _accumulator = 0;
+  bool _resting = true;
+
+  double get maxDeform => params.maxDeformFraction * size.shortestSide;
+
+  /// Current outline points.
+  List<Offset> get points => [
+    for (var i = 0; i < count; i++) rest[i] + offsets[i],
+  ];
+
+  bool get isAtRest => _resting;
+
+  /// Advances by a frame of [frameDt] seconds in fixed steps.
+  /// Returns the number of steps taken.
+  int advance(double frameDt) {
+    if (_resting) return 0;
+    _accumulator += frameDt;
+    var steps = 0;
+    while (_accumulator >= stepDt && steps < maxStepsPerFrame) {
+      step();
+      _accumulator -= stepDt;
+      steps++;
+    }
+    if (steps == maxStepsPerFrame) _accumulator = 0;
+    _checkRest();
+    return steps;
+  }
+
+  /// One semi-implicit Euler step.
+  void step() {
+    final k = params.stiffness;
+    final c = params.damping;
+    final kn = params.neighborFactor * k;
+    final limit = maxDeform;
+    final next = List<Offset>.filled(count, Offset.zero);
+    for (var i = 0; i < count; i++) {
+      final prev = offsets[(i - 1 + count) % count];
+      final after = offsets[(i + 1) % count];
+      final off = offsets[i];
+      final accel =
+          (targets[i] - off) * k -
+          velocities[i] * c +
+          (prev + after - off * 2) * kn;
+      velocities[i] += accel * stepDt;
+      next[i] = off + velocities[i] * stepDt;
+    }
+    for (var i = 0; i < count; i++) {
+      var off = next[i];
+      final d = off.distance;
+      if (d > limit) {
+        final dir = off / d;
+        off = dir * limit;
+        final outward = velocities[i].dx * dir.dx + velocities[i].dy * dir.dy;
+        if (outward > 0) velocities[i] -= dir * outward;
+      }
+      offsets[i] = off;
+    }
+    _resting = false;
+  }
+
+  void _checkRest() {
+    final anyTarget = targets.any((t) => t != Offset.zero);
+    if (anyTarget) return;
+    for (var i = 0; i < count; i++) {
+      if (offsets[i].distance >= params.restOffset ||
+          velocities[i].distance >= params.restVelocity) {
+        return;
+      }
+    }
+    offsets = List.filled(count, Offset.zero);
+    velocities = List.filled(count, Offset.zero);
+    _accumulator = 0;
+    _resting = true;
+  }
+
+  void _wake() => _resting = false;
+
+  /// Press at [at] (local coordinates): points within 40% of the width
+  /// bend inward by [depthFraction] of the shorter side, with a smooth
+  /// falloff. They stay there until [release].
+  void press(Offset at, {double depthFraction = 0.035}) {
+    final reach = 0.4 * size.width;
+    final depth = depthFraction * size.shortestSide;
+    for (var i = 0; i < count; i++) {
+      final dist = (rest[i] - at).distance;
+      final f = dist >= reach
+          ? 0.0
+          : 0.5 + 0.5 * math.cos(math.pi * dist / reach);
+      targets[i] = -normals[i] * (depth * f);
+    }
+    _wake();
+  }
+
+  /// Lets go: offsets spring back to rest with 1–2 small overshoots.
+  void release() {
+    targets = List.filled(count, Offset.zero);
+    _wake();
+  }
+
+  /// Adds velocity [impulse] (px/s) to points near [at] within [reach] px,
+  /// with a smooth falloff. Used for drag inertia and collisions.
+  void kick(Offset at, Offset impulse, {double? reach}) {
+    final r = reach ?? 0.4 * size.width;
+    for (var i = 0; i < count; i++) {
+      final dist = (rest[i] - at).distance;
+      if (dist >= r) continue;
+      final f = 0.5 + 0.5 * math.cos(math.pi * dist / r);
+      velocities[i] += impulse * f;
+    }
+    _wake();
+  }
+
+  /// Sets every offset directly (tests and appear/attention effects).
+  void displaceAll(double outward) {
+    for (var i = 0; i < count; i++) {
+      offsets[i] = normals[i] * outward;
+    }
+    _wake();
+  }
+}
+
+/// [count] points evenly spaced by arc length around a rounded rectangle,
+/// clockwise from the top center, with outward normals.
+List<(Offset, Offset)> _ring(Size size, double radius, int count) {
+  final w = size.width;
+  final h = size.height;
+  final r = math.min(radius, size.shortestSide / 2);
+  final straightX = w - 2 * r;
+  final straightY = h - 2 * r;
+  final arc = math.pi * r / 2;
+  final perimeter = 2 * straightX + 2 * straightY + 4 * arc;
+
+  // Segments clockwise from the top center.
+  (Offset, Offset) at(double s) {
+    s %= perimeter;
+    final segments = <double>[
+      straightX / 2,
+      arc,
+      straightY,
+      arc,
+      straightX,
+      arc,
+      straightY,
+      arc,
+      straightX / 2,
+    ];
+    var i = 0;
+    while (i < segments.length - 1 && s > segments[i]) {
+      s -= segments[i];
+      i++;
+    }
+    Offset corner(Offset c, double startAngle) {
+      final a = startAngle + s / r;
+      final n = Offset(math.cos(a), math.sin(a));
+      return c + n * r;
+    }
+
+    Offset cornerNormal(double startAngle) {
+      final a = startAngle + s / r;
+      return Offset(math.cos(a), math.sin(a));
+    }
+
+    switch (i) {
+      case 0:
+        return (Offset(w / 2 + s, 0), const Offset(0, -1));
+      case 1:
+        return (
+          corner(Offset(w - r, r), -math.pi / 2),
+          cornerNormal(-math.pi / 2),
+        );
+      case 2:
+        return (Offset(w, r + s), const Offset(1, 0));
+      case 3:
+        return (corner(Offset(w - r, h - r), 0), cornerNormal(0));
+      case 4:
+        return (Offset(w - r - s, h), const Offset(0, 1));
+      case 5:
+        return (
+          corner(Offset(r, h - r), math.pi / 2),
+          cornerNormal(math.pi / 2),
+        );
+      case 6:
+        return (Offset(0, h - r - s), const Offset(-1, 0));
+      case 7:
+        return (corner(Offset(r, r), math.pi), cornerNormal(math.pi));
+      default:
+        return (Offset(r + s, 0), const Offset(0, -1));
+    }
+  }
+
+  return [for (var i = 0; i < count; i++) at(perimeter * i / count)];
+}
