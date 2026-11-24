@@ -1,0 +1,58 @@
+import 'dart:ui' show Color;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:second_brain/theme/tokens.dart';
+
+void main() {
+  const minTextContrast = 4.5; // WCAG 2.2 AA, normal text
+
+  group('contrastRatio', () {
+    test('black on white is 21:1', () {
+      expect(
+        contrastRatio(const Color(0xFF000000), const Color(0xFFFFFFFF)),
+        closeTo(21, 0.001),
+      );
+    });
+
+    test('same color is 1:1', () {
+      expect(
+        contrastRatio(const Color(0xFF777777), const Color(0xFF777777)),
+        closeTo(1, 0.001),
+      );
+    });
+  });
+
+  test('every theme defines all tile tints', () {
+    expect(themeTokens.keys, unorderedEquals(AppThemeId.values));
+    for (final tokens in themeTokens.values) {
+      expect(tokens.tints.keys, unorderedEquals(TileTint.values));
+    }
+  });
+
+  for (final entry in themeTokens.entries) {
+    final name = entry.key.name;
+    final t = entry.value;
+
+    test('$name: text and textMuted reach 4.5:1 on every background', () {
+      for (final fg in [t.text, t.textMuted]) {
+        for (final bg in t.textBackgrounds) {
+          final ratio = contrastRatio(fg, bg);
+          expect(
+            ratio,
+            greaterThanOrEqualTo(minTextContrast),
+            reason: '$name: ${_hex(fg)} on ${_hex(bg)} is '
+                '${ratio.toStringAsFixed(2)}:1',
+          );
+        }
+      }
+    });
+
+    test('$name: onAccent on accent reaches 4.5:1', () {
+      expect(contrastRatio(t.onAccent, t.accent),
+          greaterThanOrEqualTo(minTextContrast));
+    });
+  }
+}
+
+String _hex(Color c) =>
+    '#${c.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
