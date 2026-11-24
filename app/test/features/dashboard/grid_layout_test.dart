@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:second_brain/features/dashboard/grid_layout.dart';
 import 'package:second_brain/theme/tokens.dart';
-import 'package:second_brain/tiles/tile.dart';
+import 'package:second_brain/data/tile.dart';
 
 Tile tile(
   String id, {

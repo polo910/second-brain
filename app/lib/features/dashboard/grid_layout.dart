@@ -1,6 +1,6 @@
 import 'dart:ui' show Rect;
 
-import '../../tiles/tile.dart';
+import '../../data/tile.dart';
 
 /// Dashboard grid (spec 4.5): 2 columns, 12 pt gaps, 16 pt screen margin.
 const gridMargin = 16.0;

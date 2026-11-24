@@ -1,0 +1,15 @@
+{
+  "@@locale": "pl",
+  "greetingMorning": "Dzień dobry",
+  "@greetingMorning": { "description": "Dashboard greeting, 4:00–11:59" },
+  "greetingAfternoon": "Cześć",
+  "@greetingAfternoon": { "description": "Dashboard greeting, 12:00–17:59" },
+  "greetingEvening": "Dobry wieczór",
+  "@greetingEvening": { "description": "Dashboard greeting, 18:00–21:59" },
+  "greetingNight": "Spokojnej nocy",
+  "@greetingNight": { "description": "Dashboard greeting, 22:00–3:59" },
+  "quickAddHint": "Wrzuć coś…",
+  "@quickAddHint": { "description": "Hint of the quick-add field on the dashboard" },
+  "chatButton": "Rozmowa",
+  "@chatButton": { "description": "Floating button that opens the chat" }
+}

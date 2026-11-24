@@ -8,3 +8,9 @@
 - 2026-11-24 · Animację motywu robi `MaterialApp` (themeAnimationDuration 400 ms), tokeny jako `ThemeExtension` · najprostsza droga, bez własnego animatora; `ColorScheme.error` = `gentle`, bo czerwień nie występuje w UI.
 - 2026-11-24 · Model kafelka bez generatora kodu (ręczne fromJson/toJson); `Block` jako jedna płaska klasa; nieznany typ klocka pomijany, błędne pola kafelka rzucają FormatException · prościej niż freezed/json_serializable; stara apka przetrwa nowe klocki.
 - 2026-11-24 · Kafelki small łączą się w pary tylko w obrębie swojej grupy (przypięte góra / zwykłe / uśpione / przypięte dół) · inaczej para mogłaby wyciągnąć kafelek „Bare minimum” z dołu albo uśpiony kafelek przed aktywne.
+- 2026-11-24 · Ikony Phosphor jako własny plik czcionki (`assets/fonts/Phosphor-Bold.ttf`, MIT) + stałe `IconData` w `icons.dart`, bez pakietu `phosphor_flutter` · pakiet 2.1.0 nie kompiluje się na Flutter 3.50 (`IconData` jest final); wariant Bold zamiast Duotone, bo Duotone wymaga dwóch warstw.
+- 2026-11-24 · Nunito w `assets/fonts` (4 grubości 400–700, OFL), nie przez google_fonts · działa offline i w testach golden.
+- 2026-11-24 · „tintShadow = jasność −35%” liczone jako −0,35 lightness w HSL; góra gradientu +0,04 · najprostsza interpretacja specyfikacji.
+- 2026-11-24 · Ciemny motyw: zamiast cieni jedna poświata `tint` +0,15 lightness, 22% krycia, blur 14 · spec mówi tylko „delikatna poświata krawędzi”.
+- 2026-11-24 · Powitanie: 4–12 „Dzień dobry”, 12–18 „Cześć”, 18–22 „Dobry wieczór”, 22–4 „Spokojnej nocy” · spec mówi tylko „zależne od pory dnia”; granica 4:00 jak `day_rollover`.
+- 2026-11-24 · Lista ikon ma 70 nazw (snake_case nazw Phosphor) + aliasy `dumbbell`/`gym`→`barbell`, `fridge`→`snowflake` · spec mówi „ok. 60”; `dumbbell` jest w przykładzie z 4.2, a Phosphor go nie ma.

@@ -80,6 +80,38 @@ class AppColors extends ThemeExtension<AppColors> {
   }
 }
 
+const appFontFamily = 'Nunito';
+
+/// Typography (spec 5.1): tile title 17, status 15, small 13.
+/// Headings 600–700, body 400–500.
+TextTheme appTextTheme(ThemeTokens t) => TextTheme(
+  headlineSmall: TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    color: t.text,
+  ),
+  titleMedium: TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    color: t.text,
+  ),
+  bodyMedium: TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    color: t.text,
+  ),
+  bodySmall: TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    color: t.textMuted,
+  ),
+  labelLarge: TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    color: t.text,
+  ),
+);
+
 ThemeData buildTheme(ThemeTokens t) {
   final scheme = ColorScheme(
     brightness: t.isDark ? Brightness.dark : Brightness.light,
@@ -95,6 +127,8 @@ ThemeData buildTheme(ThemeTokens t) {
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: t.bg,
+    fontFamily: appFontFamily,
+    textTheme: appTextTheme(t),
     extensions: [AppColors(t)],
   );
 }
