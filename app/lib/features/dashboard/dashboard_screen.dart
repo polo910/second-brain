@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/local_db.dart';
+import '../../data/sync.dart';
 import '../../data/tile.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
@@ -48,7 +49,11 @@ class DashboardTiles extends Notifier<List<Tile>> {
       for (final t in next)
         if (!identical(before[t.id], t)) t,
     ];
-    if (changed.isNotEmpty) _db?.saveTiles(changed);
+    final db = _db;
+    if (changed.isEmpty || db == null) return;
+    db
+        .saveTiles(changed, previous: before)
+        .then((_) => ref.read(syncServiceProvider)?.syncNow());
   }
 
   void reorder(List<String> ids, String movedId) =>
@@ -121,8 +126,23 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   /// Last computed layout (for finding neighbors of a touched tile).
   GridLayout? layout;
 
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Catch up with the server on start and whenever the app comes back.
+    _lifecycle = AppLifecycleListener(onResume: _sync);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+  }
+
+  void _sync() {
+    if (mounted) ref.read(syncServiceProvider)?.syncNow();
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
     simulator.dispose();
     super.dispose();
   }

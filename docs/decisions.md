@@ -41,3 +41,6 @@
 - 2026-11-24 · Lokalna baza tylko dla zalogowanego konta (czyszczona przy wylogowaniu); tryb demo bez bazy, na danych przykładowych w pamięci · prościej niż filtrowanie po user_id w każdym zapytaniu; demo pozwala oglądać UI bez backendu.
 - 2026-11-24 · Wygenerowany `local_db.g.dart` jest w repozytorium · apka buduje się bez uruchamiania build_runnera.
 - 2026-11-24 · Drift: daty jako tekst ISO, klucze JSON = nazwy kolumn SQL (`build.yaml`); klasa wiersza kafelka to `TileRow` · zgodność z wierszami z Supabase przy synchronizacji, bez konfliktu z modelem `Tile`.
+- 2026-11-24 · Kolejka `outbox` ma dwie operacje: `upsert` (cały nowy wiersz) i `patch` (tylko zmienione kolumny, update po id); obie idempotentne · pełny upsert z apki nadpisywałby teksty kafelka zapisane w międzyczasie przez AI (4.2 wymaga, żeby te zmiany się nie nadpisywały).
+- 2026-11-24 · Pobieranie zmian z warunkiem `>=` kursora (nie `>`), kursor = ostatni `updated_at` z paczki · przy równych znacznikach czasu nic nie ginie, a powtórne zastosowanie wiersza jest nieszkodliwe.
+- 2026-11-24 · Synchronizacja wyzwalana: start pulpitu, powrót apki na pierwszy plan, każda lokalna zmiana; bez osobnego timera · najprościej; Realtime (1.8) dojdzie jako czwarty wyzwalacz.

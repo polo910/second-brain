@@ -196,8 +196,33 @@ class PantryItems extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Local changes waiting to be sent (spec 8.6). `upsert` carries a whole
+/// new row; `patch` only the changed columns of an existing row, so the
+/// app never overwrites fields the AI changed meanwhile (4.2).
+@DataClassName('OutboxEntry')
+class Outbox extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get target => text().named('table_name')();
+  TextColumn get rowId => text()();
+  TextColumn get op => text()(); // upsert | patch
+  TextColumn get payload => text()();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// Last pulled change per table.
+class SyncCursors extends Table {
+  TextColumn get target => text().named('table_name')();
+  TextColumn get lastChange => text()();
+
+  @override
+  Set<Column> get primaryKey => {target};
+}
+
 @DriftDatabase(
   tables: [
+    Outbox,
+    SyncCursors,
     Profiles,
     Tiles,
     Items,
@@ -216,7 +241,119 @@ class LocalDb extends _$LocalDb {
   factory LocalDb.open() => LocalDb(driftDatabase(name: 'second_brain'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(outbox);
+        await m.createTable(syncCursors);
+      }
+    },
+  );
+
+  // ---- Outbox ----
+
+  Future<void> enqueue(
+    String table,
+    String rowId,
+    String op,
+    Map<String, dynamic> payload,
+  ) => into(outbox).insert(
+    OutboxCompanion.insert(
+      target: table,
+      rowId: rowId,
+      op: op,
+      payload: jsonEncode(payload),
+    ),
+  );
+
+  Future<List<OutboxEntry>> pendingOutbox() =>
+      (select(outbox)..orderBy([(o) => OrderingTerm.asc(o.id)])).get();
+
+  Future<void> removeFromOutbox(int id) =>
+      (delete(outbox)..where((o) => o.id.equals(id))).go();
+
+  Future<void> markAttempt(int id) => customUpdate(
+    'UPDATE outbox SET attempts = attempts + 1 WHERE id = ?',
+    variables: [Variable.withInt(id)],
+    updates: {outbox},
+  );
+
+  // ---- Pull ----
+
+  Future<String?> cursor(String table) async => (await (select(
+    syncCursors,
+  )..where((c) => c.target.equals(table))).getSingleOrNull())?.lastChange;
+
+  Future<void> setCursor(String table, String value) => into(syncCursors)
+      .insertOnConflictUpdate(
+        SyncCursorsCompanion.insert(target: table, lastChange: value),
+      );
+
+  /// Applies rows from the server. Newer `updated_at` wins (8.6): a row
+  /// is skipped when the local copy changed later. Returns rows applied.
+  Future<int> applyRemoteRows(
+    String table,
+    List<Map<String, dynamic>> rows,
+  ) async {
+    final info = allTables.firstWhere((t) => t.actualTableName == table);
+    final columns = {for (final c in info.$columns) c.name};
+    final hasUpdatedAt = columns.contains('updated_at');
+    var applied = 0;
+    await transaction(() async {
+      for (final row in rows) {
+        final id = row['id'] as String;
+        if (hasUpdatedAt && row['updated_at'] != null) {
+          final local = await customSelect(
+            'SELECT updated_at FROM "$table" WHERE id = ?',
+            variables: [Variable.withString(id)],
+          ).getSingleOrNull();
+          final localAt = local?.read<String?>('updated_at');
+          if (localAt != null &&
+              DateTime.parse(localAt)
+                  .isAfter(DateTime.parse(row['updated_at'] as String))) {
+            continue;
+          }
+        }
+        final names = [
+          for (final k in row.keys)
+            if (columns.contains(k)) k,
+        ];
+        final values = [for (final k in names) _sqlValue(row[k])];
+        final quoted = names.map((n) => '"$n"').join(', ');
+        final marks = List.filled(names.length, '?').join(', ');
+        final sets = [
+          for (final n in names)
+            if (n != 'id') '"$n" = excluded."$n"',
+        ].join(', ');
+        await customInsert(
+          'INSERT INTO "$table" ($quoted) VALUES ($marks) '
+          'ON CONFLICT(id) DO UPDATE SET $sets',
+          variables: [for (final v in values) Variable(v)],
+          updates: {info},
+        );
+        applied++;
+      }
+    });
+    return applied;
+  }
+
+  /// Soft delete (8.6): sets `deleted_at` locally and queues the change.
+  Future<void> softDelete(String table, String id) => transaction(() async {
+    final now = DateTime.now().toUtc().toIso8601String();
+    await customUpdate(
+      'UPDATE "$table" SET deleted_at = ?, updated_at = ? WHERE id = ?',
+      variables: [
+        Variable.withString(now),
+        Variable.withString(now),
+        Variable.withString(id),
+      ],
+      updates: {allTables.firstWhere((t) => t.actualTableName == table)},
+    );
+    await enqueue(table, id, 'patch', {'deleted_at': now});
+  });
 
   /// All tiles as models (the dashboard hides archived ones itself, so
   /// "Cofnij" after hiding still finds the tile).
@@ -229,18 +366,51 @@ class LocalDb extends _$LocalDb {
     for (final r in await select(tiles).get()) tileFromRow(r),
   ];
 
-  /// Inserts or replaces tiles (by id) in one transaction.
-  Future<void> saveTiles(Iterable<model.Tile> list) => batch((b) {
-    b.insertAllOnConflictUpdate(tiles, [for (final t in list) tileToRow(t)]);
+  /// Saves tiles locally and queues them for the server in one
+  /// transaction. With [previous], only changed columns are sent (patch);
+  /// tiles not in [previous] are sent whole (upsert).
+  Future<void> saveTiles(
+    Iterable<model.Tile> list, {
+    Map<String, model.Tile>? previous,
+  }) => transaction(() async {
+    await batch((b) {
+      b.insertAllOnConflictUpdate(tiles, [for (final t in list) tileToRow(t)]);
+    });
+    if (previous == null) return;
+    for (final t in list) {
+      final old = previous[t.id];
+      if (old == null) {
+        await enqueue('tiles', t.id, 'upsert', t.toJson());
+      } else {
+        final patch = jsonPatch(old.toJson(), t.toJson());
+        if (patch.isNotEmpty) await enqueue('tiles', t.id, 'patch', patch);
+      }
+    }
   });
 
-  /// Removes everything (sign-out).
+  /// Removes everything, including unsent changes (sign-out).
   Future<void> clearAll() => transaction(() async {
     for (final t in allTables) {
       await delete(t).go();
     }
   });
 }
+
+Object? _sqlValue(Object? v) => switch (v) {
+  null => null,
+  bool b => b ? 1 : 0,
+  Map() || List() => jsonEncode(v),
+  _ => v,
+};
+
+/// Keys of [after] whose values differ from [before] (deep, via JSON).
+Map<String, dynamic> jsonPatch(
+  Map<String, dynamic> before,
+  Map<String, dynamic> after,
+) => {
+  for (final e in after.entries)
+    if (jsonEncode(before[e.key]) != jsonEncode(e.value)) e.key: e.value,
+};
 
 model.Tile tileFromRow(TileRow r) => model.Tile.fromJson({
   'id': r.id,
