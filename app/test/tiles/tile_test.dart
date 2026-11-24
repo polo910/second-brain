@@ -75,8 +75,10 @@ void main() {
     final json = Tile.fromJson(example()).toJson();
     final expected = example();
     for (final field in ['status_valid_until', 'generated_at']) {
-      expect(DateTime.parse(json[field] as String),
-          DateTime.parse(expected[field] as String));
+      expect(
+        DateTime.parse(json[field] as String),
+        DateTime.parse(expected[field] as String),
+      );
       json.remove(field);
       expected.remove(field);
     }
