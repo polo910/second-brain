@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: **0 — Szkielet i wygląd** (specyfikacja, sekcja 13)
+Bieżący etap: **1 — Backend i dane** (specyfikacja, sekcja 13)
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -18,7 +18,7 @@ Bieżący etap: **0 — Szkielet i wygląd** (specyfikacja, sekcja 13)
 - [x] 0.12 Widok kafelka (panel od dołu): lista, menu pozycji, „Przesuń wyżej/niżej”, zmiana tytułu/odcienia/rozmiaru. Spec: 4.6
 - [x] 0.13 „Ogranicz ruch” (systemowe + w ustawieniach): bez fizyki, tylko przejścia przezroczystości. Spec: 5.3
 - [x] 0.14 Dostępność: etykiety Semantics kafelków i klocków, pola dotyku 48 pt, skalowanie tekstu do 200%. Testy semantyki. Spec: 5.4
-- [ ] 0.15 Podsumowanie etapu w dzienniku: lista rzeczy do obejrzenia na telefonie (płynność 60 fps w trybie profile, wygląd motywów, „feel” sprężyny).
+- [x] 0.15 Podsumowanie etapu w dzienniku: lista rzeczy do obejrzenia na telefonie (płynność 60 fps w trybie profile, wygląd motywów, „feel” sprężyny).
 
 ## Etap 1 — Backend i dane
 
@@ -57,3 +57,4 @@ Rozbij na zadania po skończeniu etapu 1 (zasady w `CLAUDE.md`). Spec: 10, 11, 1
 - 2026-11-24 · 0.12 gotowe: `features/tile_detail/tile_detail_sheet.dart` — panel od dołu po dotknięciu kafelka: wszystkie pozycje (ukończone zwinięte w „Ukończone (n)”), dotknięcie odhacza, przesunięcie w lewo usuwa z paskiem „Cofnij” na 6 s, przytrzymanie: zmień nazwę / przenieś do innego kafelka / usuń; nagłówek: zmiana tytułu, odcienia (kółka 48 pt z etykietami), rozmiaru, „Przesuń wyżej/niżej”, „Schowaj kafelek” z „Cofnij” na pulpicie. Wszystko lokalnie na danych przykładowych. Bez „zmień termin” (pozycje nie mają jeszcze terminów), bez „Powiedz AI” (chat w etapie 2) i bez wykresu (klocek chart później). Na telefonie: wysokość panelu, wygoda gestów (przesunięcie vs przewijanie), czytelność paska Cofnij.
 - 2026-11-24 · 0.13 gotowe: „Ogranicz ruch” = systemowe `disableAnimations` albo przełącznik w nowym ekranie Ustawienia (zębatka obok powitania; tam też wybór motywu z „Według systemu”). Przy włączonym: brak fizyki obrysu, skali, pulsowania i oddychania, kafelek pojawia się przez 200 ms fade, przestawianie bez animacji; kropka attention zostaje. Ustawienia na razie tylko w pamięci. Na telefonie: włączyć systemowe „ogranicz ruch” i sprawdzić, że nic się nie gniecie; obejrzeć ekran Ustawień i przełączanie motywów.
 - 2026-11-24 · 0.14 gotowe: etykieta kafelka dla czytnika (`tile_semantics.dart`: tytuł, „Do sprawdzenia”, status, liczby, następne, odliczanie), wiersze checklisty i chipy jako osobne kontrolki z zaznaczeniem, `FitColumn` pokazuje tylko bloki/wiersze mieszczące się w całości (bez uciętych wierszy), przy większej czcionce kafelki rosną w pionie (skala tekstu 1–2 × wysokość), tytuł do 2 linii; testy: etykiety, wytyczne Fluttera dla pól dotyku 48 pt i etykiet, 200% bez przepełnień, kontrast tekstu na chipach i „Następne”. Na telefonie: VoiceOver/TalkBack na pulpicie i w panelu kafelka, systemowa czcionka 200%.
+- 2026-11-24 · 0.15 Etap 0 zamknięty. Do obejrzenia na telefonie (`flutter run --profile` na fizycznym urządzeniu, nie debug): (1) płynność 60 fps przy dotyku, przeciąganiu i kilku kafelkach naraz (DevTools → Performance), zwłaszcza koszt cieni z blur; (2) „feel” sprężyny: wgniecenie 3–4%, 1–2 drgnięcia po puszczeniu, brak galarety — parametry w `SoftBodyParams` (k 320, ζ 0,45) i siła przeciągania 0,004; (3) 5 motywów i przejście 400 ms (Ustawienia → Motyw), poświata w Ciemnym, „Według systemu”; (4) nudge i urgent — czy nie męczą; (5) przytrzymanie 400 ms i „wpadanie” na miejsce (easeOutBack); (6) panel kafelka: gesty, pasek Cofnij; (7) czcionka systemowa 200% i VoiceOver/TalkBack; (8) „ogranicz ruch”. Goldeny generowane na Linuksie — na macOS mogą się minimalnie różnić (wtedy `flutter test --update-goldens`).
