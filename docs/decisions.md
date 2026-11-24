@@ -44,3 +44,4 @@
 - 2026-11-24 · Kolejka `outbox` ma dwie operacje: `upsert` (cały nowy wiersz) i `patch` (tylko zmienione kolumny, update po id); obie idempotentne · pełny upsert z apki nadpisywałby teksty kafelka zapisane w międzyczasie przez AI (4.2 wymaga, żeby te zmiany się nie nadpisywały).
 - 2026-11-24 · Pobieranie zmian z warunkiem `>=` kursora (nie `>`), kursor = ostatni `updated_at` z paczki · przy równych znacznikach czasu nic nie ginie, a powtórne zastosowanie wiersza jest nieszkodliwe.
 - 2026-11-24 · Synchronizacja wyzwalana: start pulpitu, powrót apki na pierwszy plan, każda lokalna zmiana; bez osobnego timera · najprościej; Realtime (1.8) dojdzie jako czwarty wyzwalacz.
+- 2026-11-24 · Powiadomienie Realtime nie wpisuje rekordu wprost, tylko uruchamia zwykły pull (z debounce 400 ms) · jedna ścieżka zapisu z regułą „nowszy updated_at wygrywa”, bez dublowania konwersji typów.

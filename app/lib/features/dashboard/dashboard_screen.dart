@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/local_db.dart';
+import '../../data/realtime.dart';
 import '../../data/sync.dart';
 import '../../data/tile.dart';
 import '../../l10n/app_localizations.dart';
@@ -324,6 +325,8 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final tiles = ref.watch(dashboardTilesProvider);
     final now = ref.watch(clockProvider)();
     reduceMotion = reduceMotionOf(context, ref);
+    // Keeps the Realtime subscription alive while the dashboard is shown.
+    ref.watch(realtimeSyncProvider);
 
     return Scaffold(
       body: SafeArea(

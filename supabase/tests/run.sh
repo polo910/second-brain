@@ -25,7 +25,7 @@ cleanup() {
 trap cleanup EXIT
 
 as_pg "$pgbin/initdb" -D "$work/data" -U postgres -A trust >/dev/null
-as_pg "$pgbin/pg_ctl" -D "$work/data" -o "-p $port -k $work -c listen_addresses=''" \
+as_pg "$pgbin/pg_ctl" -D "$work/data" -o "-p $port -k $work -c listen_addresses='' -c wal_level=logical" \
   -l "$work/log" -w start >/dev/null
 
 psql_run() {
