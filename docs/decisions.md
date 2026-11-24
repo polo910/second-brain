@@ -30,3 +30,6 @@
 - 2026-11-24 · Przy większej czcionce wysokość wszystkich kafelków rośnie razem ze skalą tekstu (1–2×), a co się nie mieści, jest ukryte w całości (`FitColumn`) · prościej niż mierzenie treści każdego kafelka; brak uciętych wierszy pomaga też czytnikom ekranu.
 - 2026-11-24 · Kontrast tekstu sprawdzany dokładnie z tokenów (także tła chipów i „Następne” jako mieszanka surface + tint), bez `textContrastGuideline` · ta wytyczna próbkuje piksele i myli dwa jasne tła z tekstem.
 - 2026-11-24 · Przeciąganie kafelka wyłączone z semantyki; dla czytnika jest „Przesuń wyżej / niżej” w widoku kafelka · zgodnie z 5.4 i WCAG 2.5.7.
+- 2026-11-24 · Testy bazy na zwykłym Postgresie (16) z małym shimem Supabase (`supabase/tests/setup/supabase_shim.sql`: schemat auth, role anon/authenticated/service_role, `auth.uid()` z JWT), uruchamiane `supabase/tests/run.sh`; testy jako zwykły SQL z `raise exception`, bez pgTAP · w środowisku nocnym nie ma Dockera (`supabase start`/`supabase test db` nie ruszą), a pgTAP nie jest zainstalowany; lokalny Supabase używa PG 17, więc warto raz puścić migracje przez `supabase db reset`.
+- 2026-11-24 · Supabase CLI przez `npx supabase@3.3.0`, bez instalacji globalnej · zgodnie z zasadą „nic globalnie”.
+- 2026-11-24 · Schemat z 9.2 podzielony na trzy migracje: tabele, RLS+indeksy, wyzwalacze · odpowiada zadaniom 1.1–1.3 i łatwiej je przeglądać.
