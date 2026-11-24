@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: **1 — Backend i dane** (specyfikacja, sekcja 13)
+Bieżący etap: **2 — Chat i AI** (specyfikacja, sekcja 13)
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -33,9 +33,29 @@ Bieżący etap: **1 — Backend i dane** (specyfikacja, sekcja 13)
 - [x] 1.9 RPC `reorder_tiles(ids[])` i podłączenie przeciągania do bazy. Spec: 4.5
 - [x] 1.10 Klocki liczone z prawdziwych źródeł (`today`, `items`, `routines`, `events`) + definicja doby z `day_rollover`. Spec: 4.2
 
-## Etapy 2–3
+## Etap 2 — Chat i AI (rdzeń MVP)
 
-Rozbij na zadania po skończeniu etapu 1 (zasady w `CLAUDE.md`). Spec: 10, 11, 12, 13.
+- [ ] 2.1 Ekran zgody na AI w apce (prostym językiem, niezaznaczona zgoda), zapis `ai_consent_at`/`ai_consent_version` w profilu, wycofanie w Ustawieniach. Test widgetu. Spec: 12
+- [ ] 2.2 Szkielet Edge Functions (`supabase/functions`, Deno): `_shared/auth.ts` (klient z JWT użytkownika, klient sekretny), wspólne błędy (`rate_limited`, `consent_required`, `llm_unavailable`, `invalid_input`), testy Deno. Spec: 8.2, 8.5
+- [ ] 2.3 `_shared/llm_provider.ts`: `chatWithTools` (strumieniowo) i `generateStructured`, neutralny format narzędzi, adapter Anthropic (input_schema, strict), dostawca testowy, zapis zużycia do `ai_usage`, wybór poziomu modelu. Testy. Spec: 10.1
+- [ ] 2.4 `_shared/schedule.ts` + wspólny plik wektorów (`schedule_vectors.json`): podzbiór RRULE (walidacja, następne wystąpienie w strefie użytkownika), interval, quota; DST 28.03 i 31.10.2027, 29 lutego, przełom roku. Spec: 9.1
+- [ ] 2.5 `_shared/tools.ts` cz. 1: definicje narzędzi z 10.2 (bez `update_pantry`, `log_metric`) we wspólnym podzbiorze JSON Schema + test zgodności (additionalProperties false, wszystkie pola w required). Spec: 10.2
+- [ ] 2.6 `tools.ts` cz. 2: walidacja argumentów (długości, daty, enumy, przynależność id) i wykonanie `create_tile`, `update_tile`, `add_items`, `complete_items`, `update_item` + dopasowanie `tile_hint` (normalizacja, trigram ≥ 0,5, szablony kafelków). Testy na bazie. Spec: 10.2
+- [ ] 2.7 `tools.ts` cz. 3: `create_routine` (z `next_due_on`), `update_routine`, `log_routine`, `create_event` (+ `reminders`), `remember_fact` (filtr zdrowia), `forget_fact`, `update_profile`, `search`, `get_day_overview`. Testy. Spec: 10.2, 12
+- [ ] 2.8 Potwierdzenia: `archive_tile` i `delete_records` > 5 rekordów → jednorazowy token, zdarzenie `confirm`, wykonanie dopiero po `confirm.accept`. Testy. Spec: 10.2, 8.5
+- [ ] 2.9 `_shared/context.ts` i `prompts.ts`: kontekst (profil, kafelki jednolinijkowo, rutyny, fakty, 20 ostatnich wiadomości), prompt systemowy ze stałym prefiksem do cache. Testy. Spec: 10.3
+- [ ] 2.10 Funkcja `chat`: pętla narzędzi (6 obrotów, 12 wywołań), SSE (`delta`, `tool`, `confirm`, `changes`, `done`, `error`), idempotencja `client_msg_id`, zgoda, limity z `ai_usage`. Testy z dostawcą testowym. Spec: 8.3, 8.5, 10.2, 12
+- [ ] 2.11 Funkcja `quick_add`: jeden obrót taniego modelu, do 3 narzędzi, po 8 s lub błędzie zapis jako `inbox`; odpowiedź `saved[]`, `undo_ids[]`, `fallback`. Testy. Spec: 8.2, 8.5
+- [ ] 2.12 Apka: ekran chatu (klient SSE, strumieniowanie, wskaźnik „zapisuję…”, przyciski potwierdzenia, podpis „Asystent AI”, komunikat offline), przycisk „Rozmowa”. Testy widgetu. Spec: 5.3, 8.5, 8.6, 12
+- [ ] 2.13 Apka: „Wrzuć coś…” → `quick_add` (offline: lokalny `inbox` + outbox), pasek „Dodano do: … · Cofnij” na 6 s. Testy. Spec: 4.6, 8.2
+- [ ] 2.14 Onboarding w rozmowie (tryb `onboarding`, `onboarded_at`). Testy. Spec: 10.6
+- [ ] 2.15 Funkcja `refresh_tiles`: structured output, `status_valid_until`, `suggested_rank`, `refresh_after`, partie po 20. Testy. Spec: 10.4, 8.2
+- [ ] 2.16 `/evals`: 30–50 wypowiedzi z oczekiwanymi narzędziami i argumentami + runner (z prawdziwym modelem uruchamiany ręcznie, w testach sprawdzany format). Spec: 13
+- [ ] 2.17 Podsumowanie etapu w dzienniku: co sprawdzić ręcznie z prawdziwym modelem i kluczem.
+
+## Etap 3
+
+Rozbij na zadania po skończeniu etapu 2 (zasady w `CLAUDE.md`). Spec: 11, 12, 13.
 
 ## Blokery
 
