@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs database tests on a throwaway local Postgres (no Docker needed):
-# fresh cluster → Supabase shim → all migrations → every tests/*_test.sql.
+# fresh cluster → Supabase shim → all migrations → every tests/*_test.sql,
+# then the Edge Function tests (tests/functions/*_test.ts) with Deno.
 # Usage: supabase/tests/run.sh
 set -euo pipefail
 
@@ -48,4 +49,16 @@ for t in "$here"/*_test.sql; do
     failed=1
   fi
 done
+# Edge Function tests (Deno via npx, nothing installed globally).
+deno_cmd=(npx -y deno@2.9.6)
+if command -v deno >/dev/null 2>&1; then deno_cmd=(deno); fi
+if (cd "$root/functions" && "${deno_cmd[@]}" test --quiet --config deno.json \
+      --allow-env --allow-net=localhost "$here/functions/") >"$work/deno" 2>&1; then
+  echo "ok   functions ($(grep -Eo '[0-9]+ passed' "$work/deno" | tail -1))"
+else
+  echo "FAIL functions"
+  grep -v 'npm notice' "$work/deno"
+  failed=1
+fi
+
 exit $failed

@@ -51,3 +51,6 @@
 - 2026-11-24 · Odznaczenie rutyny usuwa log twardo (operacja `delete` w outbox) · `routine_logs` nie ma `deleted_at` (uwaga w Blokerach).
 - 2026-11-24 · Na ekranie zgody dostawca „Anthropic (Claude)”, wersja tekstu `2026-11-v1` · wybór dostawcy to otwarte pytanie z 13; przy zmianie dostawcy lub treści podbić wersję, wtedy apka zapyta ponownie. Treść zgody do konsultacji prawnej przed premierą (12).
 - 2026-11-24 · Jedno pole zgody obejmuje też treści o zdrowiu podane przez użytkownika · 12 wymaga wyraźnej zgody na takie treści; osobne drugie pole byłoby myląco opcjonalne, bo bez niego model i tak by je dostawał.
+- 2026-11-24 · Testy Edge Functions w `supabase/tests/functions/*_test.ts`, Deno przez `npx deno@2.9.6`, uruchamiane razem z testami SQL w `run.sh` · jedna komenda na wszystkie testy backendu, bez instalacji globalnej.
+- 2026-11-24 · Klucze w funkcjach z env `SB_PUBLISHABLE_KEY` / `SB_SECRET_KEY`, z zapasowym `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` · spec każe używać nowych kluczy (8.1), a środowisko funkcji wciąż wystawia stare nazwy; nowe trzeba ustawić jako sekrety.
+- 2026-11-24 · Dodatkowy kod błędu `unauthorized` (401) obok czterech z 8.5 · brak/zły JWT lub klucz sekretny to inny przypadek niż `invalid_input`; app traktuje go jak wylogowanie.
