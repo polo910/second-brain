@@ -13,14 +13,23 @@ class ProgressData extends BlockData {
   int get percent => (fraction * 100).round();
 }
 
+/// Where a list entry comes from, so a tap knows what to change.
+enum EntrySource { sample, item, routine, event }
+
 class ListEntry {
-  const ListEntry({required this.id, required this.label, this.done = false});
+  const ListEntry({
+    required this.id,
+    required this.label,
+    this.done = false,
+    this.source = EntrySource.sample,
+  });
   final String id;
   final String label;
   final bool done;
+  final EntrySource source;
 
   ListEntry copyWith({bool? done}) =>
-      ListEntry(id: id, label: label, done: done ?? this.done);
+      ListEntry(id: id, label: label, done: done ?? this.done, source: source);
 }
 
 /// Data for `checklist` and `chips`.

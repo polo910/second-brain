@@ -62,7 +62,7 @@ Widget? block(
   size: size,
   now: now,
   data: data,
-  onToggle: onToggle,
+  onToggle: onToggle == null ? null : (e) => onToggle(e.id),
 );
 
 void main() {

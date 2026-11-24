@@ -52,6 +52,12 @@ class FakeRemote implements RemoteStore {
   final rpcCalls = <(String, Map<String, dynamic>)>[];
 
   @override
+  Future<void> delete(String table, String id) async {
+    _check();
+    _t(table).remove(id);
+  }
+
+  @override
   Future<void> rpc(String function, Map<String, dynamic> args) async {
     _check();
     rpcCalls.add((function, args));

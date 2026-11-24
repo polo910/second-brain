@@ -1,0 +1,251 @@
+import '../tiles/block_data.dart';
+import 'local_db.dart';
+import 'tile.dart' as model;
+
+/// The user's day starts at `day_rollover` (default 04:00), not at
+/// midnight (spec 4.2): at 00:30 it is still the previous day.
+DateTime userDay(DateTime now, String rollover) {
+  final parts = rollover.split(':');
+  final shifted = now.subtract(
+    Duration(
+      hours: int.parse(parts[0]),
+      minutes: parts.length > 1 ? int.parse(parts[1]) : 0,
+    ),
+  );
+  return DateTime(shifted.year, shifted.month, shifted.day);
+}
+
+String isoDay(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';
+
+DateTime parseDay(String s) {
+  final p = s.split('-').map(int.parse).toList();
+  return DateTime(p[0], p[1], p[2]);
+}
+
+/// Everything block values are computed from, read once from the local db.
+class SourceSnapshot {
+  const SourceSnapshot({
+    this.items = const [],
+    this.routines = const [],
+    this.logs = const [],
+    this.events = const [],
+    this.rollover = '04:00',
+  });
+
+  final List<Item> items;
+  final List<Routine> routines;
+  final List<RoutineLog> logs;
+  final List<Event> events;
+  final String rollover;
+}
+
+/// Computes block values from local data (spec 4.2, "Źródła danych").
+class BlockSources {
+  BlockSources(this.snap, DateTime now)
+    : now = now,
+      today = userDay(now, snap.rollover);
+
+  final SourceSnapshot snap;
+  final DateTime now;
+  final DateTime today;
+
+  String get _today => isoDay(today);
+
+  /// Values for every tile, aligned with each tile's blocks.
+  Map<String, List<BlockData?>> forTiles(Iterable<model.Tile> tiles) => {
+    for (final t in tiles) t.id: [for (final b in t.blocks) forBlock(t, b)],
+  };
+
+  BlockData? forBlock(model.Tile tile, model.Block block) {
+    final source = block.source;
+    if (source == null) return null;
+    switch (block.type) {
+      case model.BlockType.progress:
+        final entries = this.entries(tile, source);
+        if (entries == null) return null;
+        return ProgressData(
+          done: entries.where((e) => e.done).length,
+          total: entries.length,
+        );
+      case model.BlockType.checklist:
+      case model.BlockType.chips:
+        final entries = this.entries(tile, source);
+        return entries == null ? null : EntriesData(entries);
+      case model.BlockType.countdown:
+        return countdown(tile, source);
+      default:
+        return null; // chart, stat, slider: later stages
+    }
+  }
+
+  /// List entries of a source, open first, in the order of the day.
+  List<ListEntry>? entries(model.Tile tile, model.Source source) {
+    switch (source.kind) {
+      case model.SourceKind.today:
+        return [...todayItems(), ...routineEntries(dueToday())];
+      case model.SourceKind.items:
+        return switch (source.scope) {
+          'tile' => _itemEntries(
+            _liveItems().where(
+              (i) =>
+                  i.tileId == tile.id &&
+                  _openOrDoneToday(i) &&
+                  _kindMatches(i, source),
+            ),
+          ),
+          'backlog' => _itemEntries(
+            _liveItems().where(
+              (i) =>
+                  i.kind == 'task' &&
+                  i.dueDate == null &&
+                  i.doneAt == null &&
+                  _kindMatches(i, source),
+            ),
+          ),
+          _ => todayItems(source.itemKind),
+        };
+      case model.SourceKind.routines:
+        final list = switch (source.scope) {
+          'tile' => _liveRoutines().where((r) => r.tileId == tile.id),
+          'bare_minimum' => _liveRoutines().where((r) => r.isBareMinimum),
+          _ => dueToday(),
+        };
+        return routineEntries(list);
+      case model.SourceKind.events:
+        final upcoming = upcomingEvents(tile, source);
+        return [
+          for (final (e, _) in upcoming)
+            ListEntry(id: e.id, label: e.title, source: EntrySource.event),
+        ];
+      default:
+        return null; // metric, pantry: later stages
+    }
+  }
+
+  // ---- items ----
+
+  Iterable<Item> _liveItems() => snap.items.where((i) => i.deletedAt == null);
+
+  bool _kindMatches(Item i, model.Source s) =>
+      s.itemKind == null || i.kind == s.itemKind;
+
+  bool _doneToday(Item i) =>
+      i.doneAt != null &&
+      !userDay(i.doneAt!.toLocal(), snap.rollover).isBefore(today);
+
+  bool _openOrDoneToday(Item i) => i.doneAt == null || _doneToday(i);
+
+  /// Tasks for today: due today or earlier and not done (they simply stay
+  /// on the list, never "overdue"), plus those done today.
+  List<ListEntry> todayItems([String? kind]) => _itemEntries(
+    _liveItems().where(
+      (i) =>
+          (kind == null ? i.kind == 'task' : i.kind == kind) &&
+          i.dueDate != null &&
+          i.dueDate!.compareTo(_today) <= 0 &&
+          _openOrDoneToday(i),
+    ),
+  );
+
+  List<ListEntry> _itemEntries(Iterable<Item> items) {
+    final list = [...items]
+      ..sort((a, b) {
+        final t = (a.dueTime ?? '').compareTo(b.dueTime ?? '');
+        return t != 0 ? t : a.createdAt.compareTo(b.createdAt);
+      });
+    return [
+      for (final i in list)
+        ListEntry(
+          id: i.id,
+          label: i.title,
+          done: i.doneAt != null,
+          source: EntrySource.item,
+        ),
+    ];
+  }
+
+  // ---- routines ----
+
+  Iterable<Routine> _liveRoutines() =>
+      snap.routines.where((r) => r.active && r.deletedAt == null);
+
+  bool loggedToday(Routine r) =>
+      snap.logs.any((l) => l.routineId == r.id && l.doneOn == _today);
+
+  /// Routines due in the current day. `next_due_on` is computed by the
+  /// backend: fixed ones are due on that day (missed ones lapse), interval
+  /// ones wait from that day on, quota ones until the week's count is met.
+  /// A routine checked today stays on the list as done.
+  List<Routine> dueToday() => [
+    for (final r in _liveRoutines())
+      if (loggedToday(r) || _isDue(r)) r,
+  ];
+
+  bool _isDue(Routine r) {
+    final next = r.nextDueOn;
+    return switch (r.scheduleKind) {
+      'fixed' => next == _today,
+      'interval' => next != null && next.compareTo(_today) <= 0,
+      'quota' => _logsThisWeek(r) < (r.quotaCount ?? 1),
+      _ => false,
+    };
+  }
+
+  int _logsThisWeek(Routine r) {
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    final from = isoDay(monday);
+    return snap.logs
+        .where((l) => l.routineId == r.id && l.doneOn.compareTo(from) >= 0)
+        .length;
+  }
+
+  List<ListEntry> routineEntries(Iterable<Routine> routines) {
+    final order = {'morning': 0, 'afternoon': 2, 'evening': 3};
+    int rank(Routine r) => order[r.timeOfDay] ?? 1;
+    final list = [...routines]..sort((a, b) => rank(a).compareTo(rank(b)));
+    return [
+      for (final r in list)
+        ListEntry(
+          id: r.id,
+          label: r.title,
+          done: loggedToday(r),
+          source: EntrySource.routine,
+        ),
+    ];
+  }
+
+  // ---- events ----
+
+  /// Next occurrence of an event on or after today. Yearly events repeat;
+  /// 29 February falls on 28 February in non-leap years (9.2).
+  DateTime? nextOccurrence(Event e) {
+    final d = parseDay(e.date);
+    if (!e.yearly) return d.isBefore(today) ? null : d;
+    DateTime inYear(int y) {
+      final leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+      final day = d.month == 2 && d.day == 29 && !leap ? 28 : d.day;
+      return DateTime(y, d.month, day);
+    }
+
+    final thisYear = inYear(today.year);
+    return thisYear.isBefore(today) ? inYear(today.year + 1) : thisYear;
+  }
+
+  List<(Event, DateTime)> upcomingEvents(model.Tile tile, model.Source source) {
+    final list = [
+      for (final e in snap.events)
+        if (e.deletedAt == null &&
+            (source.scope != 'tile' || e.tileId == tile.id))
+          if (nextOccurrence(e) case final day?) (e, day),
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
+    return list.take(source.limit ?? 5).toList();
+  }
+
+  CountdownData? countdown(model.Tile tile, model.Source source) {
+    final next = upcomingEvents(tile, source).firstOrNull;
+    if (next == null) return null;
+    return CountdownData(title: next.$1.title, date: next.$2);
+  }
+}

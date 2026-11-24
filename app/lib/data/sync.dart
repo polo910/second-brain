@@ -25,6 +25,9 @@ abstract class RemoteStore {
 
   /// Call a database function (e.g. `reorder_tiles`).
   Future<void> rpc(String function, Map<String, dynamic> args);
+
+  /// Delete a row by id (only `routine_logs`, which has no soft delete).
+  Future<void> delete(String table, String id);
 }
 
 class SupabaseRemoteStore implements RemoteStore {
@@ -53,6 +56,10 @@ class SupabaseRemoteStore implements RemoteStore {
   @override
   Future<void> rpc(String function, Map<String, dynamic> args) =>
       _client.rpc(function, params: args);
+
+  @override
+  Future<void> delete(String table, String id) =>
+      _client.from(table).delete().eq('id', id);
 }
 
 /// Tables copied to the phone and the column that orders their changes.
@@ -91,6 +98,8 @@ class SyncService {
             await remote.upsert(entry.target, payload);
           case 'rpc':
             await remote.rpc(entry.target, payload);
+          case 'delete':
+            await remote.delete(entry.target, entry.rowId);
           default:
             await remote.patch(entry.target, entry.rowId, payload);
         }

@@ -1,0 +1,174 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../data/block_sources.dart';
+import '../../data/local_db.dart';
+import '../../data/sync.dart';
+import '../../data/tile.dart';
+import '../../tiles/block_data.dart';
+import 'dashboard_screen.dart';
+import 'sample_tiles.dart';
+
+/// Block values computed from the local database, recomputed whenever
+/// items, routines, logs, events or the profile change (spec 4.2).
+final computedBlockValuesProvider =
+    StreamProvider<Map<String, List<BlockData?>>>((ref) async* {
+      final db = ref.watch(localDbProvider);
+      if (db == null) return;
+      final tiles = ref.watch(dashboardTilesProvider);
+      final clock = ref.watch(clockProvider);
+      Future<Map<String, List<BlockData?>>> compute() async =>
+          BlockSources(await db.sourceSnapshot(), clock()).forTiles(tiles);
+      yield await compute();
+      await for (final _ in db.watchSources()) {
+        yield await compute();
+      }
+    });
+
+/// Block values by tile id: sample data in demo mode, computed otherwise.
+final blockDataProvider = Provider<Map<String, List<BlockData?>>>((ref) {
+  if (ref.watch(localDbProvider) == null) {
+    return ref.watch(sampleBlockDataProvider);
+  }
+  return ref.watch(computedBlockValuesProvider).value ?? const {};
+});
+
+/// What tapping, deleting, renaming and moving a list entry does.
+/// Demo mode changes sample data; signed in it writes the local database
+/// and queues the change for the server (8.6).
+class EntryActions {
+  EntryActions(this.ref);
+  final Ref ref;
+
+  LocalDb? get _db => ref.read(localDbProvider);
+  SampleBlockData get _sample => ref.read(sampleBlockDataProvider.notifier);
+
+  void _sync() => ref.read(syncServiceProvider)?.syncNow();
+
+  static String? tableOf(ListEntry e) => switch (e.source) {
+    EntrySource.item => 'items',
+    EntrySource.routine => 'routines',
+    EntrySource.event => 'events',
+    EntrySource.sample => null,
+  };
+
+  /// Entries of all list blocks of a tile, with their block index.
+  List<(int, ListEntry)> entriesOf(String tileId) {
+    final data = ref.read(blockDataProvider)[tileId] ?? const [];
+    final seen = <String>{};
+    return [
+      for (final (i, d) in data.indexed)
+        if (d is EntriesData)
+          for (final e in d.entries)
+            if (seen.add(e.id)) (i, e),
+    ];
+  }
+
+  Future<void> toggle(String tileId, int blockIndex, ListEntry e) async {
+    final db = _db;
+    if (db == null || e.source == EntrySource.sample) {
+      _sample.toggle(tileId, blockIndex, e.id);
+      return;
+    }
+    switch (e.source) {
+      case EntrySource.item:
+        await db.patchRow('items', e.id, {
+          'done_at': e.done ? null : DateTime.now().toUtc().toIso8601String(),
+        });
+      case EntrySource.routine:
+        await _toggleRoutine(db, e);
+      default:
+        return; // events are not checkable
+    }
+    _sync();
+  }
+
+  /// Checking a routine logs it for the current user day; unchecking
+  /// removes that log.
+  Future<void> _toggleRoutine(LocalDb db, ListEntry e) async {
+    final snap = await db.sourceSnapshot();
+    final day = isoDay(userDay(ref.read(clockProvider)(), snap.rollover));
+    final log = snap.logs
+        .where((l) => l.routineId == e.id && l.doneOn == day)
+        .firstOrNull;
+    if (log != null) {
+      await db.deleteRow('routine_logs', log.id);
+      return;
+    }
+    final routine = snap.routines.firstWhere((r) => r.id == e.id);
+    await db.insertRow('routine_logs', {
+      'id': const Uuid().v4(),
+      'user_id': routine.userId,
+      'routine_id': routine.id,
+      'done_on': day,
+      'done_at': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
+  /// Deletes an entry (soft, 8.6); returns how to undo it.
+  Future<Future<void> Function()?> delete(
+    String tileId,
+    int blockIndex,
+    ListEntry e,
+  ) async {
+    final db = _db;
+    final table = tableOf(e);
+    if (db == null || table == null) {
+      final removed = _sample.remove(tileId, blockIndex, e.id);
+      if (removed == null) return null;
+      return () async =>
+          _sample.insert(tileId, blockIndex, removed.$1, removed.$2);
+    }
+    await db.softDelete(table, e.id);
+    _sync();
+    return () async {
+      await db.patchRow(table, e.id, {'deleted_at': null});
+      _sync();
+    };
+  }
+
+  Future<void> rename(
+    String tileId,
+    int blockIndex,
+    ListEntry e,
+    String label,
+  ) async {
+    final db = _db;
+    final table = tableOf(e);
+    if (db == null || table == null) {
+      _sample.rename(tileId, blockIndex, e.id, label);
+      return;
+    }
+    await db.patchRow(table, e.id, {'title': label});
+    _sync();
+  }
+
+  /// Tiles an entry can be moved to.
+  List<Tile> moveTargets(String fromTileId) => [
+    for (final t in ref.read(dashboardTilesProvider))
+      if (t.id != fromTileId &&
+          t.state != TileState.archived &&
+          t.blocks.any(
+            (b) => b.type == BlockType.checklist || b.type == BlockType.chips,
+          ))
+        t,
+  ];
+
+  Future<void> move(
+    String fromTile,
+    int blockIndex,
+    ListEntry e,
+    String toTile,
+  ) async {
+    final db = _db;
+    final table = tableOf(e);
+    if (db == null || table == null) {
+      _sample.move(fromTile, blockIndex, e.id, toTile);
+      return;
+    }
+    await db.patchRow(table, e.id, {'tile_id': toTile});
+    _sync();
+  }
+}
+
+final entryActionsProvider = Provider<EntryActions>(EntryActions.new);

@@ -46,7 +46,7 @@ Widget? buildBlock({
   required TileSize size,
   required DateTime now,
   BlockData? data,
-  void Function(String entryId)? onToggle,
+  void Function(ListEntry entry)? onToggle,
 }) {
   final widget = _buildBlock(
     tile: tile,
@@ -70,7 +70,7 @@ Widget? _buildBlock({
   required TileSize size,
   required DateTime now,
   BlockData? data,
-  void Function(String entryId)? onToggle,
+  void Function(ListEntry entry)? onToggle,
 }) {
   final maxVisible = block.maxVisible ?? defaultMaxVisible(size);
   switch (block.type) {
@@ -246,7 +246,7 @@ class ChecklistBlock extends StatelessWidget {
 
   final List<ListEntry> entries;
   final int maxVisible;
-  final void Function(String entryId)? onToggle;
+  final void Function(ListEntry entry)? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -255,7 +255,7 @@ class ChecklistBlock extends StatelessWidget {
     return FitColumn(
       children: [
         for (final e in visible)
-          ChecklistRow(entry: e, onTap: () => onToggle?.call(e.id)),
+          ChecklistRow(entry: e, onTap: () => onToggle?.call(e)),
         if (hidden > 0) MoreEntries(count: hidden),
       ],
     );
@@ -331,7 +331,7 @@ class ChipsBlock extends StatelessWidget {
 
   final List<ListEntry> entries;
   final int maxVisible;
-  final void Function(String entryId)? onToggle;
+  final void Function(ListEntry entry)? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -342,7 +342,7 @@ class ChipsBlock extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final e in visible)
-          TileChip(entry: e, onTap: () => onToggle?.call(e.id)),
+          TileChip(entry: e, onTap: () => onToggle?.call(e)),
         if (hidden > 0) MoreEntries(count: hidden),
       ],
     );

@@ -5,6 +5,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'auth_service.dart';
+import 'block_sources.dart';
 import 'tile.dart' as model;
 
 part 'local_db.g.dart';
@@ -205,7 +206,7 @@ class Outbox extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get target => text().named('table_name')();
   TextColumn get rowId => text()();
-  TextColumn get op => text()(); // upsert | patch | rpc
+  TextColumn get op => text()(); // upsert | patch | rpc | delete
   TextColumn get payload => text()();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -340,6 +341,71 @@ class LocalDb extends _$LocalDb {
     });
     return applied;
   }
+
+  /// Updates [columns] of one row locally and queues the same patch.
+  Future<void> patchRow(
+    String table,
+    String id,
+    Map<String, dynamic> columns,
+  ) => transaction(() async {
+    final info = allTables.firstWhere((t) => t.actualTableName == table);
+    final now = DateTime.now().toUtc().toIso8601String();
+    final local = {
+      ...columns,
+      if (info.$columns.any((c) => c.name == 'updated_at')) 'updated_at': now,
+    };
+    final sets = local.keys.map((k) => '"$k" = ?').join(', ');
+    await customUpdate(
+      'UPDATE "$table" SET $sets WHERE id = ?',
+      variables: [
+        for (final v in local.values) Variable(_sqlValue(v)),
+        Variable.withString(id),
+      ],
+      updates: {info},
+    );
+    await enqueue(table, id, 'patch', columns);
+  });
+
+  /// Inserts a new row locally and queues it whole.
+  Future<void> insertRow(String table, Map<String, dynamic> row) =>
+      transaction(() async {
+        await applyRemoteRows(table, [row]);
+        await enqueue(table, row['id'] as String, 'upsert', row);
+      });
+
+  /// Hard delete, only for `routine_logs`, which has no `deleted_at`
+  /// (see Blokery in PROGRESS.md).
+  Future<void> deleteRow(String table, String id) => transaction(() async {
+    await customUpdate(
+      'DELETE FROM "$table" WHERE id = ?',
+      variables: [Variable.withString(id)],
+      updates: {allTables.firstWhere((t) => t.actualTableName == table)},
+    );
+    await enqueue(table, id, 'delete', {});
+  });
+
+  /// Data the block values are computed from (spec 4.2).
+  Future<SourceSnapshot> sourceSnapshot() async {
+    final profile = await select(profiles).getSingleOrNull();
+    return SourceSnapshot(
+      items: await select(items).get(),
+      routines: await select(routines).get(),
+      logs: await select(routineLogs).get(),
+      events: await select(events).get(),
+      rollover: profile?.dayRollover ?? '04:00',
+    );
+  }
+
+  /// Fires whenever a table the block values depend on changes.
+  Stream<void> watchSources() => tableUpdates(
+    TableUpdateQuery.onAllTables([
+      items,
+      routines,
+      routineLogs,
+      events,
+      profiles,
+    ]),
+  );
 
   /// Soft delete (8.6): sets `deleted_at` locally and queues the change.
   Future<void> softDelete(String table, String id) => transaction(() async {

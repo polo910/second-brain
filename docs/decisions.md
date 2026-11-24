@@ -46,3 +46,6 @@
 - 2026-11-24 · Synchronizacja wyzwalana: start pulpitu, powrót apki na pierwszy plan, każda lokalna zmiana; bez osobnego timera · najprościej; Realtime (1.8) dojdzie jako czwarty wyzwalacz.
 - 2026-11-24 · Powiadomienie Realtime nie wpisuje rekordu wprost, tylko uruchamia zwykły pull (z debounce 400 ms) · jedna ścieżka zapisu z regułą „nowszy updated_at wygrywa”, bez dublowania konwersji typów.
 - 2026-11-24 · `reorder_tiles` przyjmuje samą listę id (jak w 4.5), a przesunięty kafelek wylicza serwer: ten, po którego usunięciu z obu list kolejności są równe; gdy żaden nie pasuje, nikt nie dostaje `user_positioned` · zgodność z sygnaturą ze specyfikacji; pojedyncze przeciągnięcie zawsze przesuwa jeden kafelek.
+- 2026-11-24 · Lista „Na dziś”: najpierw zadania bez godziny, potem z godziną (rosnąco), na końcu rutyny wg pory dnia · prosta „kolejność dnia”; do oceny na telefonie.
+- 2026-11-24 · Rutyny „na dziś” w apce liczone z `next_due_on` od backendu (fixed: równe dziś; interval: dziś lub wcześniej; quota: do wyrobienia liczby w tygodniu od poniedziałku), bez własnego silnika RRULE · pełne liczenie wystąpień (lib/schedule, wspólne wektory testowe) dojdzie z planerem powiadomień.
+- 2026-11-24 · Odznaczenie rutyny usuwa log twardo (operacja `delete` w outbox) · `routine_logs` nie ma `deleted_at` (uwaga w Blokerach).

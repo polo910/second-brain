@@ -10,7 +10,7 @@ import '../../tiles/blocks.dart';
 import '../../tiles/icons.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../dashboard/reorder.dart';
-import '../dashboard/sample_tiles.dart';
+import '../dashboard/block_values.dart';
 
 /// How long the undo bar stays (spec 4.6).
 const undoDuration = Duration(seconds: 6);
@@ -116,10 +116,8 @@ class TileDetailSheet extends ConsumerWidget {
     final tiles = ref.watch(dashboardTilesProvider);
     final tile = tiles.where((t) => t.id == tileId).firstOrNull;
     if (tile == null) return const SizedBox.shrink();
-    ref.watch(sampleBlockDataProvider);
-    final entries = ref
-        .read(sampleBlockDataProvider.notifier)
-        .entriesOf(tileId);
+    ref.watch(blockDataProvider);
+    final entries = ref.read(entryActionsProvider).entriesOf(tileId);
     final open = entries.where((e) => !e.$2.done).toList();
     final done = entries.where((e) => e.$2.done).toList();
 
@@ -379,24 +377,20 @@ class _EntryRow extends ConsumerWidget {
   final int blockIndex;
   final ListEntry entry;
 
-  SampleBlockData _data(WidgetRef ref) =>
-      ref.read(sampleBlockDataProvider.notifier);
+  EntryActions _actions(WidgetRef ref) => ref.read(entryActionsProvider);
 
-  void _delete(BuildContext context, WidgetRef ref) {
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
-    final removed = _data(ref).remove(tile.id, blockIndex, entry.id);
-    if (removed == null) return;
-    ScaffoldMessenger.of(context)
+    final messenger = ScaffoldMessenger.of(context);
+    final undo = await _actions(ref).delete(tile.id, blockIndex, entry);
+    if (undo == null) return;
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           duration: undoDuration,
           content: Text(l10n.entryDeleted(entry.label)),
-          action: SnackBarAction(
-            label: l10n.undo,
-            onPressed: () =>
-                _data(ref).insert(tile.id, blockIndex, removed.$1, removed.$2),
-          ),
+          action: SnackBarAction(label: l10n.undo, onPressed: undo),
         ),
       );
   }
@@ -430,16 +424,10 @@ class _EntryRow extends ConsumerWidget {
       case 'rename':
         final name = await askForName(context, entry.label);
         if (name != null) {
-          _data(ref).rename(tile.id, blockIndex, entry.id, name);
+          await _actions(ref).rename(tile.id, blockIndex, entry, name);
         }
       case 'move':
-        final targets = [
-          for (final t in ref.read(dashboardTilesProvider))
-            if (t.id != tile.id &&
-                t.state != TileState.archived &&
-                _data(ref).listBlockOf(t.id) != null)
-              t,
-        ];
+        final targets = _actions(ref).moveTargets(tile.id);
         final to = await showModalBottomSheet<String>(
           context: context,
           builder: (context) => SafeArea(
@@ -456,7 +444,9 @@ class _EntryRow extends ConsumerWidget {
             ),
           ),
         );
-        if (to != null) _data(ref).move(tile.id, blockIndex, entry.id, to);
+        if (to != null) {
+          await _actions(ref).move(tile.id, blockIndex, entry, to);
+        }
       case 'delete':
         if (context.mounted) _delete(context, ref);
     }
@@ -472,7 +462,7 @@ class _EntryRow extends ConsumerWidget {
         onLongPress: () => _menu(context, ref),
         child: ChecklistRow(
           entry: entry,
-          onTap: () => _data(ref).toggle(tile.id, blockIndex, entry.id),
+          onTap: () => _actions(ref).toggle(tile.id, blockIndex, entry),
         ),
       ),
     );

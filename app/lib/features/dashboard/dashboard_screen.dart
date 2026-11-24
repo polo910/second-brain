@@ -21,6 +21,7 @@ import '../../tiles/tile_semantics.dart';
 import '../settings/motion.dart';
 import '../settings/settings_screen.dart';
 import '../tile_detail/tile_detail_sheet.dart';
+import 'block_values.dart';
 import 'grid_layout.dart';
 import 'reorder.dart';
 import 'sample_tiles.dart';
@@ -108,11 +109,6 @@ const dragDelay = Duration(milliseconds: 400);
 
 /// Spring-like move of tiles to new slots after a reorder or drop.
 const reorderDuration = Duration(milliseconds: 420);
-
-/// Block values by tile id (stage 0: sample data).
-final blockDataProvider = Provider<Map<String, List<BlockData?>>>(
-  (ref) => ref.watch(sampleBlockDataProvider),
-);
 
 /// Current time; overridden in tests.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
@@ -459,9 +455,8 @@ List<Widget> _blocks(
         size: p.size,
         now: now,
         data: i < values.length ? values[i] : null,
-        onToggle: (entryId) => ref
-            .read(sampleBlockDataProvider.notifier)
-            .toggle(p.tile.id, i, entryId),
+        onToggle: (entry) =>
+            ref.read(entryActionsProvider).toggle(p.tile.id, i, entry),
       ),
   ];
 }
