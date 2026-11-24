@@ -58,3 +58,5 @@
 - 2026-11-24 · Adapter Anthropic na oficjalnym SDK (wersja 1.8.0, ≥ 2 tyg.), nie na surowym fetch · zgodnie z zaleceniem dokumentacji API; testy podstawiają fetch.
 - 2026-11-24 · Dla mocnego poziomu włączony serwerowy fallback przy odmowie (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`) · zalecenie dla Sonnet 5.5; można wyłączyć jedną linią w `llm_provider.ts`. Bez `eager_input_streaming`, bo argumenty narzędzi są krótkie, a tryb ścisły (`strict`) ma pilnować ich kształtu.
 - 2026-11-24 · Licznik `ai_usage` przez funkcję `record_ai_usage` (security definer, tylko service_role) · atomowe dodawanie przy równoległych żądaniach; użytkownik nie może go podbić ani wyzerować.
+- 2026-11-24 · W regułach RRULE 29 lutego i 31. dzień występują tylko tam, gdzie istnieją (jak RFC 5545); wydarzenia coroczne (`events.yearly`) dalej przesuwają 29.02 na 28.02 · spec 9.2 opisuje przesunięcie tylko dla wydarzeń; dla rutyn trzymamy się standardu, żeby Dart i TS liczyły to samo.
+- 2026-11-24 · `BYDAY` bez przedrostków liczbowych (`1MO` odrzucane) · to odpowiednik BYSETPOS, którego 9.1 nie dopuszcza.

@@ -1,0 +1,61 @@
+{
+  "_comment": "Shared test vectors for routine schedules (spec 9.1). Used by supabase/functions/_shared/schedule.ts and app/lib/schedule. Dates are local calendar days.",
+  "occurrences": [
+    {"name": "codziennie", "rrule": "FREQ=DAILY", "starts_on": "2026-11-24", "from": "2026-11-24", "expect": ["2026-11-24", "2026-11-25", "2026-11-26"]},
+    {"name": "co 2 dni od startu", "rrule": "FREQ=DAILY;INTERVAL=2", "starts_on": "2026-11-24", "from": "2026-11-25", "expect": ["2026-11-26", "2026-11-28", "2026-11-30"]},
+    {"name": "co sobotę", "rrule": "FREQ=WEEKLY;BYDAY=SA", "starts_on": "2026-11-24", "from": "2026-11-24", "expect": ["2026-11-28", "2026-12-05", "2026-12-12"]},
+    {"name": "pon/śr/pt", "rrule": "FREQ=WEEKLY;BYDAY=MO,WE,FR", "starts_on": "2026-11-24", "from": "2026-11-24", "expect": ["2026-11-25", "2026-11-27", "2026-11-30"]},
+    {"name": "co 2 tygodnie we wtorek", "rrule": "FREQ=WEEKLY;INTERVAL=2", "starts_on": "2026-11-24", "from": "2026-11-25", "expect": ["2026-12-08", "2026-12-22", "2027-01-05"]},
+    {"name": "co 2 tygodnie pon i czw (tydzień startu liczony od poniedziałku)", "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH", "starts_on": "2026-11-25", "from": "2026-11-25", "expect": ["2026-11-26", "2026-12-07", "2026-12-10"]},
+    {"name": "przełom roku", "rrule": "FREQ=WEEKLY;BYDAY=TH", "starts_on": "2026-12-20", "from": "2026-12-30", "expect": ["2026-12-31", "2027-01-07", "2027-01-14"]},
+    {"name": "co miesiąc 31-go pomija krótkie miesiące", "rrule": "FREQ=MONTHLY;BYMONTHDAY=31", "starts_on": "2027-01-31", "from": "2027-01-31", "expect": ["2027-01-31", "2027-03-31", "2027-05-31"]},
+    {"name": "ostatni dzień miesiąca", "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1", "starts_on": "2027-01-01", "from": "2027-01-01", "expect": ["2027-01-31", "2027-02-28", "2027-03-31"]},
+    {"name": "ostatni dzień lutego w roku przestępnym", "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1", "starts_on": "2028-02-01", "from": "2028-02-01", "expect": ["2028-02-29", "2028-03-31", "2028-04-30"]},
+    {"name": "co miesiąc dzień startu", "rrule": "FREQ=MONTHLY", "starts_on": "2026-11-15", "from": "2026-11-24", "expect": ["2026-12-15", "2027-01-15", "2027-02-15"]},
+    {"name": "co kwartał 1-go", "rrule": "FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=1", "starts_on": "2026-12-01", "from": "2026-12-01", "expect": ["2026-12-01", "2027-03-01", "2027-06-01"]},
+    {"name": "co rok", "rrule": "FREQ=YEARLY", "starts_on": "2026-03-12", "from": "2026-11-24", "expect": ["2027-03-12", "2028-03-12", "2029-03-12"]},
+    {"name": "29 lutego w regule tylko w latach przestępnych (RFC 5545)", "rrule": "FREQ=YEARLY", "starts_on": "2024-02-29", "from": "2026-11-24", "expect": ["2028-02-29", "2032-02-29", "2036-02-29"]},
+    {"name": "codziennie przez zmianę czasu na letni", "rrule": "FREQ=DAILY", "starts_on": "2027-03-27", "from": "2027-03-27", "expect": ["2027-03-27", "2027-03-28", "2027-03-29"]},
+    {"name": "co niedzielę przez zmianę czasu na zimowy", "rrule": "FREQ=WEEKLY;BYDAY=SU", "starts_on": "2027-10-20", "from": "2027-10-25", "expect": ["2027-10-31", "2027-11-07", "2027-11-14"]}
+  ],
+  "invalid": [
+    "FREQ=DAILY;COUNT=5",
+    "FREQ=WEEKLY;UNTIL=20271231T000000Z",
+    "FREQ=MONTHLY;BYDAY=MO;BYSETPOS=1",
+    "FREQ=MONTHLY;BYDAY=1MO",
+    "FREQ=HOURLY",
+    "INTERVAL=2",
+    "FREQ=DAILY;INTERVAL=0",
+    "FREQ=WEEKLY;BYDAY=XX",
+    "FREQ=MONTHLY;BYMONTHDAY=32",
+    "FREQ=WEEKLY;BYMONTHDAY=1",
+    "FREQ=DAILY;FREQ=WEEKLY",
+    ""
+  ],
+  "next_due": [
+    {"name": "interval bez wykonania: dzień startu", "routine": {"schedule_kind": "interval", "interval_days": 2, "starts_on": "2026-11-24"}, "today": "2026-11-24", "last_done": null, "expect": "2026-11-24"},
+    {"name": "interval po wykonaniu", "routine": {"schedule_kind": "interval", "interval_days": 2, "starts_on": "2026-11-20"}, "today": "2026-11-24", "last_done": "2026-11-24", "expect": "2026-11-26"},
+    {"name": "interval zaległy czeka (data w przeszłości)", "routine": {"schedule_kind": "interval", "interval_days": 2, "starts_on": "2026-11-01"}, "today": "2026-11-24", "last_done": "2026-11-20", "expect": "2026-11-22"},
+    {"name": "fixed: dziś, jeszcze nie zrobione", "routine": {"schedule_kind": "fixed", "rrule": "FREQ=WEEKLY;BYDAY=TU", "starts_on": "2026-11-01"}, "today": "2026-11-24", "last_done": null, "expect": "2026-11-24"},
+    {"name": "fixed: zrobione dziś → następne", "routine": {"schedule_kind": "fixed", "rrule": "FREQ=WEEKLY;BYDAY=TU", "starts_on": "2026-11-01"}, "today": "2026-11-24", "last_done": "2026-11-24", "expect": "2026-12-01"},
+    {"name": "fixed: pominięte przepada", "routine": {"schedule_kind": "fixed", "rrule": "FREQ=WEEKLY;BYDAY=SA", "starts_on": "2026-11-01"}, "today": "2026-11-24", "last_done": "2026-11-14", "expect": "2026-11-28"},
+    {"name": "quota: brak stałego dnia", "routine": {"schedule_kind": "quota", "starts_on": "2026-11-24"}, "today": "2026-11-24", "last_done": null, "expect": null}
+  ],
+  "local_day": [
+    {"name": "00:30 to jeszcze poprzednia doba", "instant": "2026-11-23T23:30:00Z", "tz": "Europe/Warsaw", "rollover": "04:00", "expect": "2026-11-23"},
+    {"name": "04:00 nowa doba", "instant": "2026-11-24T03:00:00Z", "tz": "Europe/Warsaw", "rollover": "04:00", "expect": "2026-11-24"},
+    {"name": "dzień zmiany na letni, 03:59 lokalnie", "instant": "2027-03-28T01:59:00Z", "tz": "Europe/Warsaw", "rollover": "04:00", "expect": "2027-03-27"},
+    {"name": "dzień zmiany na letni, 04:00 lokalnie", "instant": "2027-03-28T02:00:00Z", "tz": "Europe/Warsaw", "rollover": "04:00", "expect": "2027-03-28"},
+    {"name": "dzień zmiany na zimowy, 04:00 lokalnie", "instant": "2027-10-31T03:00:00Z", "tz": "Europe/Warsaw", "rollover": "04:00", "expect": "2027-10-31"},
+    {"name": "strefa z przesunięciem 45 min", "instant": "2026-11-24T14:00:00Z", "tz": "Asia/Kathmandu", "rollover": "04:00", "expect": "2026-11-24"},
+    {"name": "doba od północy", "instant": "2026-11-23T23:30:00Z", "tz": "Europe/Warsaw", "rollover": "00:00", "expect": "2026-11-24"}
+  ],
+  "zoned": [
+    {"name": "zwykły wieczór zimą", "date": "2026-11-24", "time": "19:30", "tz": "Europe/Warsaw", "expect": "2026-11-24T18:30:00.000Z"},
+    {"name": "latem +2h", "date": "2027-06-01", "time": "08:00", "tz": "Europe/Warsaw", "expect": "2027-06-01T06:00:00.000Z"},
+    {"name": "02:30 nie istnieje 28.03.2027 → 03:30", "date": "2027-03-28", "time": "02:30", "tz": "Europe/Warsaw", "expect": "2027-03-28T01:30:00.000Z"},
+    {"name": "08:00 w dniu zmiany na letni", "date": "2027-03-28", "time": "08:00", "tz": "Europe/Warsaw", "expect": "2027-03-28T06:00:00.000Z"},
+    {"name": "02:30 dwa razy 31.10.2027 → wcześniejsze", "date": "2027-10-31", "time": "02:30", "tz": "Europe/Warsaw", "expect": "2027-10-31T00:30:00.000Z"},
+    {"name": "21:00 w dniu zmiany na zimowy", "date": "2027-10-31", "time": "21:00", "tz": "Europe/Warsaw", "expect": "2027-10-31T20:00:00.000Z"}
+  ]
+}
