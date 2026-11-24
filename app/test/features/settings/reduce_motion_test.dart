@@ -1,0 +1,197 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:second_brain/data/tile.dart';
+import 'package:second_brain/features/dashboard/dashboard_screen.dart';
+import 'package:second_brain/features/settings/motion.dart';
+import 'package:second_brain/features/settings/settings_screen.dart';
+import 'package:second_brain/theme/app_theme.dart';
+import 'package:second_brain/theme/tokens.dart';
+import 'package:second_brain/tiles/soft_tile.dart';
+import 'package:second_brain/tiles/soft_tile_painter.dart';
+
+import '../../helpers/pump_app.dart';
+
+Tile tile({TileAttention attention = TileAttention.calm}) => Tile(
+  id: 't',
+  userId: 'u',
+  key: 'k',
+  title: 'Test',
+  icon: 'sparkle',
+  tint: TileTint.mint,
+  size: TileSize.small,
+  position: 0,
+  attention: attention,
+);
+
+Future<void> pumpTile(WidgetTester tester, SoftTile child) => pumpThemed(
+  tester,
+  Scaffold(
+    body: Center(child: SizedBox(width: 178, height: 160, child: child)),
+  ),
+);
+
+double scaleOf(WidgetTester tester) =>
+    tester.state<SoftTileState>(find.byType(SoftTile)).scale;
+
+Future<void> pumpDashboard(
+  WidgetTester tester, {
+  bool systemReduce = false,
+  bool appReduce = false,
+}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  if (systemReduce) {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  }
+  await pumpThemed(
+    tester,
+    const DashboardScreen(),
+    overrides: [
+      clockProvider.overrideWithValue(() => DateTime(2026, 11, 24, 9)),
+      if (appReduce) reduceMotionSettingProvider.overrideWith(_ReduceOn.new),
+    ],
+  );
+}
+
+void main() {
+  group('SoftTile with reduce motion', () {
+    testWidgets('press does not scale', (tester) async {
+      var pressed = false;
+      await pumpTile(
+        tester,
+        SoftTile(
+          tile: tile(),
+          size: TileSize.small,
+          reduceMotion: true,
+          onPress: (_) => pressed = true,
+        ),
+      );
+      final g = await tester.startGesture(
+        tester.getCenter(find.byType(SoftTile)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(scaleOf(tester), 1);
+      expect(pressed, isTrue, reason: 'callbacks still work');
+      await g.up();
+    });
+
+    testWidgets('appear is a short fade, no scaling', (tester) async {
+      await pumpTile(
+        tester,
+        SoftTile(
+          tile: tile(),
+          size: TileSize.small,
+          appear: true,
+          reduceMotion: true,
+        ),
+      );
+      expect(find.byType(Opacity), findsOneWidget);
+      expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 0);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(scaleOf(tester), 1);
+      expect(
+        tester.widget<Opacity>(find.byType(Opacity)).opacity,
+        inExclusiveRange(0, 1),
+      );
+      await tester.pump(fadeDuration);
+      expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 1);
+    });
+
+    testWidgets('nudge and urgent do not animate', (tester) async {
+      for (final a in [TileAttention.nudge, TileAttention.urgent]) {
+        await pumpTile(
+          tester,
+          SoftTile(
+            key: ValueKey(a),
+            tile: tile(attention: a),
+            size: TileSize.small,
+            reduceMotion: true,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 1250));
+        expect(scaleOf(tester), 1);
+        final painter = tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .map((c) => c.painter)
+            .whereType<SoftTilePainter>()
+            .single;
+        expect(painter.breath, isNull);
+        expect(
+          find.byKey(const Key('attention-dot')),
+          findsOneWidget,
+          reason: 'attention is still shown without motion',
+        );
+      }
+    });
+  });
+
+  group('dashboard', () {
+    for (final (name, system, app) in [
+      ('system setting', true, false),
+      ('app setting', false, true),
+    ]) {
+      testWidgets('$name turns off tile physics', (tester) async {
+        await pumpDashboard(tester, systemReduce: system, appReduce: app);
+        final state = tester.state<DashboardScreenState>(
+          find.byType(DashboardScreen),
+        );
+        expect(state.reduceMotion, isTrue);
+        final g = await tester.startGesture(
+          tester.getCenter(find.text('Siłownia')),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(state.simulator.activeIds, isEmpty);
+        expect(state.simulator.isTicking, isFalse);
+        await g.up();
+        state.bumpBetween('sample-gym', 'sample-fridge');
+        expect(state.simulator.activeIds, isEmpty);
+      });
+    }
+
+    testWidgets('physics on by default', (tester) async {
+      await pumpDashboard(tester);
+      final state = tester.state<DashboardScreenState>(
+        find.byType(DashboardScreen),
+      );
+      expect(state.reduceMotion, isFalse);
+    });
+  });
+
+  testWidgets('settings: theme choice and reduce motion switch', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    await tester.tap(find.byTooltip('Ustawienia'));
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsScreen)),
+    );
+
+    await tester.tap(find.text('Ciemny'));
+    await tester.pump();
+    expect(
+      container.read(themeChoiceProvider),
+      const FixedTheme(AppThemeId.dark),
+    );
+
+    await tester.tap(find.text('Według systemu'));
+    await tester.pump();
+    expect(container.read(themeChoiceProvider), const FollowSystem());
+
+    await tester.tap(find.text('Ogranicz ruch'));
+    await tester.pump();
+    expect(container.read(reduceMotionSettingProvider), isTrue);
+  });
+}
+
+class _ReduceOn extends ReduceMotionSetting {
+  @override
+  bool build() => true;
+}

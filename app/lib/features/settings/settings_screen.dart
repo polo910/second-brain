@@ -1,0 +1,70 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
+import 'motion.dart';
+
+String themeName(AppLocalizations l10n, AppThemeId id) => switch (id) {
+  AppThemeId.powder => l10n.themePowder,
+  AppThemeId.cool => l10n.themeCool,
+  AppThemeId.warm => l10n.themeWarm,
+  AppThemeId.cute => l10n.themeCute,
+  AppThemeId.dark => l10n.themeDark,
+};
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final choice = ref.watch(themeChoiceProvider);
+    final themes = ref.read(themeChoiceProvider.notifier);
+    final textTheme = Theme.of(context).textTheme;
+    final choices = <(ThemeChoice, String)>[
+      (const FollowSystem(), l10n.themeSystem),
+      for (final id in AppThemeId.values) (FixedTheme(id), themeName(l10n, id)),
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.settingsTitle),
+        backgroundColor: Colors.transparent,
+      ),
+      body: ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text(l10n.settingsTheme, style: textTheme.labelLarge),
+          ),
+          RadioGroup<ThemeChoice>(
+            groupValue: choice,
+            onChanged: (c) {
+              if (c != null) themes.select(c);
+            },
+            child: Column(
+              children: [
+                for (final (c, label) in choices)
+                  RadioListTile<ThemeChoice>(
+                    value: c,
+                    title: Text(label, style: textTheme.bodyMedium),
+                  ),
+              ],
+            ),
+          ),
+          const Divider(),
+          SwitchListTile(
+            title: Text(l10n.settingsReduceMotion, style: textTheme.bodyMedium),
+            subtitle: Text(
+              l10n.settingsReduceMotionHint,
+              style: textTheme.bodySmall,
+            ),
+            value: ref.watch(reduceMotionSettingProvider),
+            onChanged: ref.read(reduceMotionSettingProvider.notifier).set,
+          ),
+        ],
+      ),
+    );
+  }
+}

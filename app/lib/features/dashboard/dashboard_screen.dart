@@ -14,6 +14,8 @@ import '../../tiles/soft_body.dart';
 import '../../tiles/soft_body_simulator.dart';
 import '../../tiles/soft_tile.dart';
 import '../../tiles/tile_card.dart';
+import '../settings/motion.dart';
+import '../settings/settings_screen.dart';
 import '../tile_detail/tile_detail_sheet.dart';
 import 'grid_layout.dart';
 import 'reorder.dart';
@@ -106,9 +108,12 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   /// Gives [tileId] and its neighbors soft bodies; returns them by id.
+  /// Set on every build from system + app setting (spec 5.3).
+  bool reduceMotion = false;
+
   Map<String, SoftBody> activateAround(String tileId) {
     final current = layout;
-    if (current == null) return const {};
+    if (current == null || reduceMotion) return {};
     final ids = {tileId, ...neighborsOf(current, tileId)};
     return {
       for (final p in current.placements)
@@ -182,9 +187,11 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
       final velocity = (topLeft - _lastTopLeft) / dt;
       final accel = (velocity - _lastVelocity) / dt;
       final placement = current.placements.firstWhere((p) => p.tile.id == id);
-      simulator
-          .activate(id, placement.rect.size, tileRadius(placement.size))
-          .drag(accel);
+      if (!reduceMotion) {
+        simulator
+            .activate(id, placement.rect.size, tileRadius(placement.size))
+            .drag(accel);
+      }
       _lastVelocity = velocity;
     }
     _lastMoveTime = now;
@@ -274,6 +281,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final l10n = AppLocalizations.of(context);
     final tiles = ref.watch(dashboardTilesProvider);
     final now = ref.watch(clockProvider)();
+    reduceMotion = reduceMotionOf(context, ref);
 
     return Scaffold(
       body: SafeArea(
@@ -282,15 +290,28 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
           padding: const EdgeInsets.only(bottom: 112),
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                gridMargin,
-                24,
-                gridMargin,
-                12,
-              ),
-              child: Text(
-                greetingFor(now, l10n),
-                style: Theme.of(context).textTheme.headlineSmall,
+              padding: const EdgeInsets.fromLTRB(gridMargin, 16, 4, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      greetingFor(now, l10n),
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.settingsTitle,
+                    icon: Icon(
+                      AppIcons.gear,
+                      color: AppColors.of(context).textMuted,
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SettingsScreen(),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             const Padding(
@@ -320,7 +341,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                       for (final p in placements)
                         AnimatedPositioned.fromRect(
                           key: ValueKey(p.tile.id),
-                          duration: p.tile.id == draggingId
+                          duration: p.tile.id == draggingId || reduceMotion
                               ? Duration.zero
                               : reorderDuration,
                           curve: Curves.easeOutBack,
@@ -337,6 +358,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                               onPress: (local) => press(p.tile.id, local),
                               onRelease: () => release(p.tile.id),
                               onTap: () => openTileDetail(context, p.tile.id),
+                              reduceMotion: reduceMotion,
                               children: _blocks(ref, p, data, now),
                             ),
                           ),

@@ -82,6 +82,7 @@ const Map<String, IconData> tileIcons = {
 
 /// Icons used by the app UI itself (not by tiles).
 abstract final class AppIcons {
+  static const gear = IconData(0xe270, fontFamily: _font);
   static const check = IconData(0xe182, fontFamily: _font);
   static const plus = IconData(0xe3d4, fontFamily: _font);
   static const chatsCircle = IconData(0xe17e, fontFamily: _font);

@@ -145,5 +145,15 @@
   "tintSky": "błękit",
   "tintSand": "piasek",
   "tintMint": "mięta",
-  "tintCloud": "chmurka"
+  "tintCloud": "chmurka",
+  "settingsTitle": "Ustawienia",
+  "settingsTheme": "Motyw",
+  "themeSystem": "Według systemu",
+  "themePowder": "Pudrowy",
+  "themeCool": "Chłodny",
+  "themeWarm": "Ciepły",
+  "themeCute": "Cute",
+  "themeDark": "Ciemny",
+  "settingsReduceMotion": "Ogranicz ruch",
+  "settingsReduceMotionHint": "Bez fizyki kafelków, tylko łagodne przejścia"
 }

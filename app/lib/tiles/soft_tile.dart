@@ -20,6 +20,9 @@ const urgentPeriod = Duration(seconds: 3);
 /// Appear: grows from a drop, scale 0 → 1.04 → 1.
 const appearDuration = Duration(milliseconds: 520);
 
+/// Reduce motion: tiles appear with a short fade instead.
+const fadeDuration = Duration(milliseconds: 200);
+
 /// Scale of the appear animation at progress [t] (0..1).
 double appearScale(double t) {
   if (t < 0.6) return Curves.easeOut.transform(t / 0.6) * 1.04;
@@ -44,6 +47,7 @@ class SoftTile extends StatefulWidget {
     this.onPress,
     this.onRelease,
     this.onTap,
+    this.reduceMotion = false,
   });
 
   final Tile tile;
@@ -61,6 +65,10 @@ class SoftTile extends StatefulWidget {
   final VoidCallback? onRelease;
   final VoidCallback? onTap;
 
+  /// No scaling, pulsing or breathing; appearing is a short fade
+  /// (spec 5.3).
+  final bool reduceMotion;
+
   @override
   State<SoftTile> createState() => SoftTileState();
 }
@@ -69,7 +77,7 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
   bool pressed = false;
   late final AnimationController _appear = AnimationController(
     vsync: this,
-    duration: appearDuration,
+    duration: widget.reduceMotion ? fadeDuration : appearDuration,
     value: widget.appear ? 0 : 1,
   );
   AnimationController? _attention;
@@ -84,11 +92,18 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(SoftTile oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.tile.attention != widget.tile.attention) _syncAttention();
+    if (oldWidget.tile.attention != widget.tile.attention ||
+        oldWidget.reduceMotion != widget.reduceMotion) {
+      _syncAttention();
+    }
   }
 
   void _syncAttention() {
     _attention?.dispose();
+    if (widget.reduceMotion) {
+      _attention = null; // The header dot still shows attention.
+      return;
+    }
     _attention = switch (widget.tile.attention) {
       TileAttention.calm => null,
       TileAttention.nudge => AnimationController(
@@ -111,6 +126,7 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
 
   /// Current scale from press, appear and nudge.
   double get scale {
+    if (widget.reduceMotion) return 1;
     var s = appearScale(_appear.value);
     if (pressed) s *= pressedScale;
     final a = _attention;
@@ -124,13 +140,12 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
   // the scrolling dashboard); haptics wait for a real tap so scrolling
   // does not buzz.
   void _down(PointerDownEvent e) {
-    setState(() => pressed = true);
+    if (!widget.reduceMotion) setState(() => pressed = true);
     widget.onPress?.call(e.localPosition);
   }
 
   void _up() {
-    if (!pressed) return;
-    setState(() => pressed = false);
+    if (pressed) setState(() => pressed = false);
     widget.onRelease?.call();
   }
 
@@ -155,8 +170,9 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
         onTapCancel: _up,
         child: AnimatedBuilder(
           animation: Listenable.merge([_appear, ?_attention]),
-          builder: (context, child) =>
-              Transform.scale(scale: scale, child: child),
+          builder: (context, child) => widget.reduceMotion
+              ? Opacity(opacity: _appear.value, child: child)
+              : Transform.scale(scale: scale, child: child),
           child: card,
         ),
       ),

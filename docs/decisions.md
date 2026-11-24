@@ -26,3 +26,4 @@
 - 2026-11-24 · Bez autoprzewijania pulpitu przy przeciąganiu do krawędzi (na razie) · nie ma tego w specyfikacji; dopisać, jeśli na telefonie okaże się potrzebne.
 - 2026-11-24 · Panel kafelka ma własny `ScaffoldMessenger`, żeby pasek „Cofnij” był widoczny nad panelem; po „Schowaj kafelek” pasek pokazuje się na pulpicie · inaczej SnackBar byłby pod modalnym panelem.
 - 2026-11-24 · „Zmień termin” i „Powiedz AI” w widoku kafelka dojdą, gdy będą terminy pozycji (etap 1) i chat (etap 2) · na danych przykładowych nie ma czego zmieniać.
+- 2026-11-24 · Prosty ekran Ustawień już w etapie 0 (motyw + „Ogranicz ruch”), wejście ikoną zębatki obok powitania · zadanie 0.13 wymaga przełącznika w ustawieniach, a 0.3 nie miało gdzie pokazać wyboru motywu.

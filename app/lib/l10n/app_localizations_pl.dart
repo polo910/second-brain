@@ -156,4 +156,35 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get tintCloud => 'chmurka';
+
+  @override
+  String get settingsTitle => 'Ustawienia';
+
+  @override
+  String get settingsTheme => 'Motyw';
+
+  @override
+  String get themeSystem => 'Według systemu';
+
+  @override
+  String get themePowder => 'Pudrowy';
+
+  @override
+  String get themeCool => 'Chłodny';
+
+  @override
+  String get themeWarm => 'Ciepły';
+
+  @override
+  String get themeCute => 'Cute';
+
+  @override
+  String get themeDark => 'Ciemny';
+
+  @override
+  String get settingsReduceMotion => 'Ogranicz ruch';
+
+  @override
+  String get settingsReduceMotionHint =>
+      'Bez fizyki kafelków, tylko łagodne przejścia';
 }

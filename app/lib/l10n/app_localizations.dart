@@ -333,6 +333,66 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'chmurka'**
   String get tintCloud;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ustawienia'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsTheme.
+  ///
+  /// In pl, this message translates to:
+  /// **'Motyw'**
+  String get settingsTheme;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In pl, this message translates to:
+  /// **'Według systemu'**
+  String get themeSystem;
+
+  /// No description provided for @themePowder.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pudrowy'**
+  String get themePowder;
+
+  /// No description provided for @themeCool.
+  ///
+  /// In pl, this message translates to:
+  /// **'Chłodny'**
+  String get themeCool;
+
+  /// No description provided for @themeWarm.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ciepły'**
+  String get themeWarm;
+
+  /// No description provided for @themeCute.
+  ///
+  /// In pl, this message translates to:
+  /// **'Cute'**
+  String get themeCute;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ciemny'**
+  String get themeDark;
+
+  /// No description provided for @settingsReduceMotion.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ogranicz ruch'**
+  String get settingsReduceMotion;
+
+  /// No description provided for @settingsReduceMotionHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez fizyki kafelków, tylko łagodne przejścia'**
+  String get settingsReduceMotionHint;
 }
 
 class _AppLocalizationsDelegate
