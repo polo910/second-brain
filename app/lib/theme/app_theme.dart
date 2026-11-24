@@ -1,0 +1,115 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'tokens.dart';
+
+/// How long a theme change cross-fades colors (spec 6: ~400 ms).
+const themeTransitionDuration = Duration(milliseconds: 400);
+
+/// What the user picked: a fixed theme, or "follow the system"
+/// (Powder in light mode, Dark in dark mode).
+sealed class ThemeChoice {
+  const ThemeChoice();
+}
+
+class FollowSystem extends ThemeChoice {
+  const FollowSystem();
+
+  @override
+  bool operator ==(Object other) => other is FollowSystem;
+
+  @override
+  int get hashCode => 0;
+}
+
+class FixedTheme extends ThemeChoice {
+  const FixedTheme(this.id);
+  final AppThemeId id;
+
+  @override
+  bool operator ==(Object other) => other is FixedTheme && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
+/// Current theme choice. Default: Powder.
+class ThemeChoiceNotifier extends Notifier<ThemeChoice> {
+  @override
+  ThemeChoice build() => const FixedTheme(AppThemeId.powder);
+
+  void select(ThemeChoice choice) => state = choice;
+}
+
+final themeChoiceProvider =
+    NotifierProvider<ThemeChoiceNotifier, ThemeChoice>(ThemeChoiceNotifier.new);
+
+/// Tokens exposed through [ThemeData] so they animate with the theme.
+class AppColors extends ThemeExtension<AppColors> {
+  const AppColors(this.tokens);
+  final ThemeTokens tokens;
+
+  static ThemeTokens of(BuildContext context) =>
+      Theme.of(context).extension<AppColors>()!.tokens;
+
+  @override
+  AppColors copyWith({ThemeTokens? tokens}) => AppColors(tokens ?? this.tokens);
+
+  @override
+  AppColors lerp(AppColors? other, double t) {
+    if (other == null) return this;
+    final a = tokens;
+    final b = other.tokens;
+    Color c(Color x, Color y) => Color.lerp(x, y, t)!;
+    return AppColors(ThemeTokens(
+      isDark: t < 0.5 ? a.isDark : b.isDark,
+      bg: c(a.bg, b.bg),
+      surface: c(a.surface, b.surface),
+      text: c(a.text, b.text),
+      textMuted: c(a.textMuted, b.textMuted),
+      accent: c(a.accent, b.accent),
+      onAccent: c(a.onAccent, b.onAccent),
+      accentStrong: c(a.accentStrong, b.accentStrong),
+      tints: {for (final k in TileTint.values) k: c(a.tint(k), b.tint(k))},
+      positive: c(a.positive, b.positive),
+      gentle: c(a.gentle, b.gentle),
+    ));
+  }
+}
+
+ThemeData buildTheme(ThemeTokens t) {
+  final scheme = ColorScheme(
+    brightness: t.isDark ? Brightness.dark : Brightness.light,
+    primary: t.accent,
+    onPrimary: t.onAccent,
+    secondary: t.accentStrong,
+    onSecondary: t.surface,
+    error: t.gentle,
+    onError: t.onAccent,
+    surface: t.surface,
+    onSurface: t.text,
+  );
+  return ThemeData(
+    colorScheme: scheme,
+    scaffoldBackgroundColor: t.bg,
+    extensions: [AppColors(t)],
+  );
+}
+
+/// Theme settings for [MaterialApp]. "Follow system" uses themeMode.system,
+/// so MaterialApp switches Powder ↔ Dark with the same animation.
+({ThemeData theme, ThemeData darkTheme, ThemeMode mode}) themesFor(
+    ThemeChoice choice) {
+  return switch (choice) {
+    FollowSystem() => (
+        theme: buildTheme(themeTokens[AppThemeId.powder]!),
+        darkTheme: buildTheme(themeTokens[AppThemeId.dark]!),
+        mode: ThemeMode.system,
+      ),
+    FixedTheme(:final id) => (
+        theme: buildTheme(themeTokens[id]!),
+        darkTheme: buildTheme(themeTokens[id]!),
+        mode: ThemeMode.light,
+      ),
+  };
+}

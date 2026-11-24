@@ -4,3 +4,5 @@
 
 - 2026-11-23 · Identyfikator aplikacji oparty na org `com.secondbrain`, nazwa pakietu `second_brain` · spec go nie podaje; przed publikacją w sklepach trzeba potwierdzić docelowy identyfikator.
 - 2026-11-23 · Katalogi `supabase/` i `evals/` powstaną w zadaniach, które ich używają (1.1, etap 2) · zadanie 0.1 obejmuje tylko projekt Flutter.
+- 2026-11-24 · Wybór motywu na razie tylko w pamięci (Riverpod), bez zapisu · zapis dojdzie z ustawieniami/profilem w etapie 1; brak ekranu wyboru do czasu ustawień.
+- 2026-11-24 · Animację motywu robi `MaterialApp` (themeAnimationDuration 400 ms), tokeny jako `ThemeExtension` · najprostsza droga, bez własnego animatora; `ColorScheme.error` = `gentle`, bo czerwień nie występuje w UI.
