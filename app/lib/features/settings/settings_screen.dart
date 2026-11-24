@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/auth_service.dart';
+import '../../data/local_db.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -70,6 +71,8 @@ class SettingsScreen extends ConsumerWidget {
               title: Text(l10n.settingsSignOut, style: textTheme.bodyMedium),
               onTap: () async {
                 Navigator.of(context).popUntil((r) => r.isFirst);
+                // The local copy belongs to this account only.
+                await ref.read(localDbProvider)?.clearAll();
                 await auth.signOut();
               },
             ),

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/app_config.dart';
 import 'package:second_brain/data/auth_service.dart';
+import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/onboarding/auth_gate.dart';
 import 'package:second_brain/features/onboarding/login_screen.dart';
@@ -67,6 +68,8 @@ Future<void> pumpGate(
     overrides: [
       appConfigProvider.overrideWithValue(config),
       authServiceProvider.overrideWithValue(config.hasBackend ? auth : null),
+      // The dashboard's local database is tested in test/data.
+      localDbProvider.overrideWithValue(null),
       clockProvider.overrideWithValue(() => DateTime(2026, 11, 24, 9)),
     ],
   );

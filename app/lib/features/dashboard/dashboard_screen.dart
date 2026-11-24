@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/local_db.dart';
 import '../../data/tile.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
@@ -22,21 +23,39 @@ import 'grid_layout.dart';
 import 'reorder.dart';
 import 'sample_tiles.dart';
 
-/// Tiles shown on the dashboard (stage 0: sample data, kept in memory).
+/// Tiles shown on the dashboard. Signed in: read from and written to the
+/// local database (spec 8.6). Demo mode: sample tiles in memory.
 class DashboardTiles extends Notifier<List<Tile>> {
   DashboardTiles([this.initial]);
   final List<Tile>? initial;
+  LocalDb? _db;
 
   @override
-  List<Tile> build() => initial ?? sampleTiles;
+  List<Tile> build() {
+    if (initial != null) return initial!;
+    final db = _db = ref.watch(localDbProvider);
+    if (db == null) return sampleTiles;
+    final sub = db.watchTiles().listen((tiles) => state = tiles);
+    ref.onDispose(sub.cancel);
+    return const [];
+  }
 
-  /// New order of draggable tiles after a drop (RPC `reorder_tiles`
-  /// is wired in task 1.9).
+  /// Shows [next] at once and saves the tiles that changed.
+  void _commit(List<Tile> next) {
+    final before = {for (final t in state) t.id: t};
+    state = next;
+    final changed = [
+      for (final t in next)
+        if (!identical(before[t.id], t)) t,
+    ];
+    if (changed.isNotEmpty) _db?.saveTiles(changed);
+  }
+
   void reorder(List<String> ids, String movedId) =>
-      state = applyReorder(state, ids, movedId);
+      _commit(applyReorder(state, ids, movedId));
 
   void _update(String id, Tile Function(Tile) f) =>
-      state = [for (final t in state) t.id == id ? f(t) : t];
+      _commit([for (final t in state) t.id == id ? f(t) : t]);
 
   void rename(String id, String title) =>
       _update(id, (t) => t.copyWith(title: title));

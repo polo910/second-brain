@@ -38,3 +38,6 @@
 - 2026-11-24 · Konfiguracja przez `--dart-define-from-file=../.env` zamiast pakietu dotenv · klucz publikowalny i tak jest jawny, a plik nie trafia do assetów; bez URL apka działa w trybie demo na danych przykładowych.
 - 2026-11-24 · „Kontynuuj z Apple” tylko na iOS; Google tylko gdy jest GOOGLE_WEB_CLIENT_ID · Apple na Androidzie wymaga dodatkowego Service ID i webowego flow; App Store wymaga Apple, gdy jest Google.
 - 2026-11-24 · Ekran logowania w `features/onboarding` · spec 8.4 nie ma osobnego katalogu na logowanie, a to początek onboardingu.
+- 2026-11-24 · Lokalna baza tylko dla zalogowanego konta (czyszczona przy wylogowaniu); tryb demo bez bazy, na danych przykładowych w pamięci · prościej niż filtrowanie po user_id w każdym zapytaniu; demo pozwala oglądać UI bez backendu.
+- 2026-11-24 · Wygenerowany `local_db.g.dart` jest w repozytorium · apka buduje się bez uruchamiania build_runnera.
+- 2026-11-24 · Drift: daty jako tekst ISO, klucze JSON = nazwy kolumn SQL (`build.yaml`); klasa wiersza kafelka to `TileRow` · zgodność z wierszami z Supabase przy synchronizacji, bez konfliktu z modelem `Tile`.
