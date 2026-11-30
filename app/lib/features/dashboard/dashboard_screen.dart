@@ -25,6 +25,7 @@ import '../settings/settings_screen.dart';
 import '../tile_detail/tile_detail_sheet.dart';
 import 'block_values.dart';
 import 'grid_layout.dart';
+import 'quick_add.dart';
 import 'reorder.dart';
 import 'sample_tiles.dart';
 
@@ -466,20 +467,69 @@ List<Widget> _blocks(
   ];
 }
 
-/// "Wrzuć coś…" field. Sending is wired up with quick_add in stage 2.
-class QuickAddField extends StatelessWidget {
+/// "Wrzuć coś…" field (spec 8.2): the entry goes to quick_add (or the
+/// local inbox offline) and a 6 s bar offers "Cofnij" (4.6).
+class QuickAddField extends ConsumerStatefulWidget {
   const QuickAddField({super.key});
+
+  @override
+  ConsumerState<QuickAddField> createState() => _QuickAddFieldState();
+}
+
+class _QuickAddFieldState extends ConsumerState<QuickAddField> {
+  final _controller = TextEditingController();
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _sending) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sending = true);
+    _controller.clear();
+    final outcome = await ref.read(quickAddProvider).submit(text);
+    if (mounted) setState(() => _sending = false);
+    messenger.hideCurrentSnackBar();
+    if (outcome == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.quickDemo)));
+      return;
+    }
+    final message = outcome.later
+        ? l10n.quickSavedLater
+        : outcome.tileTitles.isEmpty
+        ? l10n.quickSaved
+        : l10n.quickAddedTo(outcome.tileTitles.join(', '));
+    messenger.showSnackBar(
+      SnackBar(
+        duration: undoDuration,
+        content: Text(message),
+        action: SnackBarAction(label: l10n.undo, onPressed: outcome.undo),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     return TextField(
+      controller: _controller,
+      enabled: !_sending,
+      maxLength: 2000,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _submit(),
       style: textTheme.bodyMedium,
       decoration: InputDecoration(
         hintText: AppLocalizations.of(context).quickAddHint,
         hintStyle: textTheme.bodyMedium!.copyWith(color: tokens.textMuted),
         prefixIcon: Icon(AppIcons.plus, color: tokens.textMuted),
+        counterText: '',
         filled: true,
         fillColor: tokens.surface,
         contentPadding: const EdgeInsets.symmetric(vertical: 16),

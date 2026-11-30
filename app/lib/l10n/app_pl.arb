@@ -276,5 +276,26 @@
   "tileAskAi": "Powiedz AI",
   "@tileAskAi": {
     "description": "Tile sheet button that opens the chat about this tile (spec 4.6)"
+  },
+  "quickAddedTo": "Dodano do: {tiles}",
+  "@quickAddedTo": {
+    "description": "Bar after a quick entry, with tile names",
+    "placeholders": {
+      "tiles": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSaved": "Zapisano",
+  "@quickSaved": {
+    "description": "Bar after a quick entry saved without a tile"
+  },
+  "quickSavedLater": "Zapisano — posortuję później",
+  "@quickSavedLater": {
+    "description": "Bar after a quick entry saved unsorted (inbox, also offline)"
+  },
+  "quickDemo": "W trybie demo wpisy się nie zapisują",
+  "@quickDemo": {
+    "description": "Quick entry in demo mode without a backend"
   }
 }

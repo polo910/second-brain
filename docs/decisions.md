@@ -102,3 +102,6 @@
 - 2026-11-30 · W trybie demo (bez Supabase) czat odpowiada stałym tekstem „Tryb demo…” · żeby dało się obejrzeć ekran na telefonie bez backendu.
 - 2026-11-30 · „Powiedz AI” w widoku kafelka otwiera czat nad panelem (z `tile_id`), bez zamykania panelu · po wyjściu z czatu użytkownik wraca do kafelka.
 - 2026-11-30 · Przycisk „Zgłoś” pod odpowiedziami AI (12, wymóg Google Play) jeszcze nie zrobiony · nie było go w zadaniu 2.12; dopisany jako zadanie 2.18.
+- 2026-11-30 · „Wrzuć coś…”: każdy błąd serwera `quick_add` (brak sieci, 5xx, 401, 15 s bez odpowiedzi) = zapis lokalny jako `inbox` z UUID apki + outbox; pasek „Zapisano — posortuję później” · tekst nigdy nie przepada (8.2); ryzyko: gdy serwer zapisał, a odpowiedź zginęła, wpis może się zdublować (posortuje `maintenance`).
+- 2026-11-30 · Cofnij po `quick_add`: miękkie usunięcie zapisanych rekordów (wg tabel z `saved[]`) przez outbox, a kafelek utworzony tylko dla tego wpisu (id w `undo_ids` spoza `saved[]`) jest chowany (`state = archived`) · kafelki nie mają `deleted_at` (9.2); zmiana działa też, gdy rekordów nie ma jeszcze lokalnie.
+- 2026-11-30 · Pasek po wpisie: „Dodano do: {kafelki}” (różne tytuły kafelków), „Zapisano” bez kafelka, „Zapisano — posortuję później” dla `inbox`; w trybie demo „W trybie demo wpisy się nie zapisują” · spec podaje tylko „Dodano do: Zakupy · Cofnij”.

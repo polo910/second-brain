@@ -351,4 +351,18 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get tileAskAi => 'Powiedz AI';
+
+  @override
+  String quickAddedTo(String tiles) {
+    return 'Dodano do: $tiles';
+  }
+
+  @override
+  String get quickSaved => 'Zapisano';
+
+  @override
+  String get quickSavedLater => 'Zapisano — posortuję później';
+
+  @override
+  String get quickDemo => 'W trybie demo wpisy się nie zapisują';
 }

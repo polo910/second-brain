@@ -693,6 +693,30 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Powiedz AI'**
   String get tileAskAi;
+
+  /// Bar after a quick entry, with tile names
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodano do: {tiles}'**
+  String quickAddedTo(String tiles);
+
+  /// Bar after a quick entry saved without a tile
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisano'**
+  String get quickSaved;
+
+  /// Bar after a quick entry saved unsorted (inbox, also offline)
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisano — posortuję później'**
+  String get quickSavedLater;
+
+  /// Quick entry in demo mode without a backend
+  ///
+  /// In pl, this message translates to:
+  /// **'W trybie demo wpisy się nie zapisują'**
+  String get quickDemo;
 }
 
 class _AppLocalizationsDelegate
