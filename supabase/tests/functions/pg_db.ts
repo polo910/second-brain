@@ -44,6 +44,10 @@ function where(f: Filter, params: unknown[]): string {
     }
   }
   for (const c of f.isNull ?? []) parts.push(`${ident(c)} is null`);
+  for (const [k, v] of Object.entries(f.gte ?? {})) {
+    params.push(param(v));
+    parts.push(`${column(k)} >= $${params.length}`);
+  }
   return parts.length ? ` where ${parts.join(" and ")}` : "";
 }
 

@@ -11,6 +11,8 @@ export interface Filter {
   eq?: Row;
   in?: { column: string; values: unknown[] };
   isNull?: string[];
+  /** column >= value */
+  gte?: Row;
 }
 
 export interface SelectOptions {
@@ -34,6 +36,7 @@ function applyFilter(q: any, f: Filter): any {
   for (const [k, v] of Object.entries(f.eq ?? {})) q = q.eq(k, v);
   if (f.in) q = q.in(f.in.column, f.in.values);
   for (const c of f.isNull ?? []) q = q.is(c, null);
+  for (const [k, v] of Object.entries(f.gte ?? {})) q = q.gte(k, v);
   return q;
 }
 

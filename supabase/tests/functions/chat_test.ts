@@ -1,0 +1,214 @@
+// Edge Function `chat` (spec 8.3, 8.5, 10.2, 12) with the scripted provider
+// on a real database (role authenticated, RLS).
+
+import { assert, assertEquals, assertMatch, assertThrows } from "@std/assert";
+import { type ChatEvent, type ChatInput, limits, parseChatInput, runChat, sseFrame } from "../../functions/chat/chat.ts";
+import { aiConsentVersion } from "../../functions/_shared/consent.ts";
+import { ApiError } from "../../functions/_shared/errors.ts";
+import { LlmUnavailable, type Part, ScriptedProvider } from "../../functions/_shared/llm_provider.ts";
+import { chatSystemPrompt } from "../../functions/_shared/prompts.ts";
+import { dbTest, newUser, pgDb, type Sql } from "./pg_db.ts";
+
+type Turn = { parts: Part[] } | Error;
+
+async function consentingUser(sql: Sql): Promise<string> {
+  const user = await newUser(sql);
+  await sql`update profiles set ai_consent_at = now(), ai_consent_version = ${aiConsentVersion} where id = ${user}`;
+  return user;
+}
+
+async function chat(sql: Sql, user: string, turns: Turn[], input: Partial<ChatInput> = {}) {
+  const provider = new ScriptedProvider(turns);
+  const events: ChatEvent[] = [];
+  const full: ChatInput = {
+    client_msg_id: crypto.randomUUID(), text: "hej", mode: "chat", tile_id: null, confirm: null, ...input,
+  };
+  await runChat(full, { db: pgDb(sql, user), admin: pgDb(sql, null), userId: user, provider, now: () => new Date() }, (e) =>
+    events.push(e));
+  return { events, provider, input: full, names: events.map((e) => e.event) };
+}
+
+const text = (t: string): Turn => ({ parts: [{ type: "text", text: t }] });
+let callNo = 0;
+const call = (name: string, args: unknown): Part => ({ type: "tool_call", id: `c${++callNo}`, name, args });
+const calls = (...parts: Part[]): Turn => ({ parts });
+const shopping = (title: string) => ({
+  kind: "shopping", title, details: null, due_date: null, due_time: null, due_window: null, estimated_min: null, priority: null,
+});
+const event = <K extends ChatEvent["event"]>(events: ChatEvent[], name: K) =>
+  events.filter((e) => e.event === name).map((e) => e.data) as Extract<ChatEvent, { event: K }>["data"][];
+
+dbTest("plain answer streams deltas, saves both messages and counts usage", async (sql) => {
+  const user = await consentingUser(sql);
+  const { events, provider, input, names } = await chat(sql, user, [{ parts: [{ type: "text", text: "Cześć! " }, { type: "text", text: "Co dziś?" }] }]);
+  assertEquals(names, ["delta", "delta", "done"]);
+  const req = provider.requests[0] as { system: string; context: string; tier: string; messages: unknown[] };
+  assertEquals(req.system, chatSystemPrompt);
+  assertMatch(req.context, /## Kafelki/);
+  assertEquals(req.tier, "fast");
+  assertEquals(req.messages, [{ role: "user", parts: [{ type: "text", text: "hej" }] }]);
+  const msgs = await sql`select role, content, channel from messages where client_msg_id = ${input.client_msg_id} order by role desc`;
+  assertEquals(msgs.map((m) => [m.role, m.content, m.channel]), [["user", "hej", "chat"], ["assistant", "Cześć! Co dziś?", "chat"]]);
+  assertEquals(event(events, "done")[0].message_id.length, 36);
+  const [u] = await sql`select requests, input_tokens from ai_usage where user_id = ${user}`;
+  assertEquals([u.requests, Number(u.input_tokens)], [1, 100]);
+});
+
+dbTest("tool loop: tool events, changes with undo ids, traces kept for the model", async (sql) => {
+  const user = await consentingUser(sql);
+  const { events, provider, input, names } = await chat(sql, user, [
+    calls(call("add_items", { items: [shopping("mleko"), shopping("chleb")], tile_id: null, tile_hint: "Zakupy" })),
+    text("Dodane do Zakupów."),
+  ], { text: "kup mleko i chleb" });
+  assertEquals(names, ["tool", "tool", "delta", "changes", "done"]);
+  assertEquals(event(events, "tool"), [{ name: "add_items", status: "started" }, { name: "add_items", status: "done" }]);
+  const changes = event(events, "changes")[0];
+  assertEquals(changes.tables, ["items", "tiles"]);
+  assertEquals(changes.undo_ids.length, 3);
+  // The tool result goes back to the model in the second request.
+  const second = provider.requests[1] as { messages: { role: string; parts: Part[] }[] };
+  const result = second.messages.at(-1)!.parts[0] as Extract<Part, { type: "tool_result" }>;
+  assertEquals(result.type, "tool_result");
+  assertMatch(result.content, /tile_created/);
+  const [a] = await sql`select meta from messages where client_msg_id = ${input.client_msg_id} and role = 'assistant'`;
+  assertMatch(a.meta.traces[0], /^\[add_items: \{"item_ids"/);
+  assertEquals(a.meta.changes, changes);
+
+  // Next message: the trace is part of the history the model sees.
+  const next = await chat(sql, user, [text("ok")]);
+  assertMatch(JSON.stringify((next.provider.requests[0] as { messages: unknown }).messages), /\[add_items:/);
+});
+
+dbTest("a retried request replays the saved answer without running tools", async (sql) => {
+  const user = await consentingUser(sql);
+  const first = await chat(sql, user, [
+    calls(call("add_items", { items: [shopping("mleko")], tile_id: null, tile_hint: null })),
+    text("Zapisane."),
+  ]);
+  const again = await chat(sql, user, [], { client_msg_id: first.input.client_msg_id });
+  assertEquals(again.provider.requests.length, 0);
+  assertEquals(again.names, ["delta", "changes", "done"]);
+  assertEquals(event(again.events, "delta")[0].text, "Zapisane.");
+  assertEquals(event(again.events, "done"), event(first.events, "done"));
+  assertEquals((await sql`select count(*)::int as n from items where user_id = ${user}`)[0].n, 1);
+});
+
+dbTest("no consent, no model call", async (sql) => {
+  const user = await newUser(sql);
+  const { events, provider } = await chat(sql, user, [text("x")]);
+  assertEquals(events, [{ event: "error", data: { code: "consent_required", retryable: false } }]);
+  assertEquals(provider.requests.length, 0);
+  await sql`update profiles set ai_consent_at = now(), ai_consent_version = '2020-old' where id = ${user}`;
+  assertEquals((await chat(sql, user, [text("x")])).events[0].data, { code: "consent_required", retryable: false });
+  assertEquals((await sql`select count(*)::int as n from messages where user_id = ${user}`)[0].n, 0);
+});
+
+dbTest("10 messages a minute, then rate_limited", async (sql) => {
+  const user = await consentingUser(sql);
+  await sql`insert into messages (user_id, role, content) select ${user}, 'user', 'x' from generate_series(1, ${limits.perMinute})`;
+  const { events, provider } = await chat(sql, user, [text("x")]);
+  assertEquals(events, [{ event: "error", data: { code: "rate_limited", retryable: true } }]);
+  assertEquals(provider.requests.length, 0);
+  // Older messages do not count towards the minute.
+  await sql`update messages set created_at = now() - interval '2 minutes' where user_id = ${user}`;
+  assertEquals((await chat(sql, user, [text("ok")])).names, ["delta", "done"]);
+});
+
+dbTest("a failed tool goes back to the model as an error result", async (sql) => {
+  const user = await consentingUser(sql);
+  const { events, provider } = await chat(sql, user, [
+    calls(call("complete_items", { item_ids: [crypto.randomUUID()] })),
+    text("Nie znalazłem tej rzeczy."),
+  ]);
+  assertEquals(event(events, "tool")[1], { name: "complete_items", status: "failed" });
+  const res = (provider.requests[1] as { messages: { parts: Part[] }[] }).messages.at(-1)!.parts[0] as Extract<Part, { type: "tool_result" }>;
+  assertEquals(res.isError, true);
+  assertMatch(res.content, /Nie znaleziono/);
+  assert(!event(events, "changes").length);
+});
+
+dbTest("at most 12 tool calls per message; the rest is reported, not dropped", async (sql) => {
+  const user = await consentingUser(sql);
+  const many = Array.from({ length: 13 }, (_, i) => call("search", { query: `x${i}`, tables: null }));
+  const { events, provider } = await chat(sql, user, [calls(...many), text("Część sprawdziłem.")]);
+  assertEquals(event(events, "tool").filter((t) => t.status === "started").length, 12);
+  const last = (provider.requests[1] as { messages: { parts: Part[] }[] }).messages.at(-1)!.parts;
+  assertMatch((last[12] as { content: string }).content, /limit 12/);
+  assertMatch((last[13] as { text: string }).text, /Limit narzędzi/);
+  assertEquals(provider.requests.length, 2);
+});
+
+dbTest("at most 6 tool turns; then the model must answer in words", async (sql) => {
+  const user = await consentingUser(sql);
+  const turns = Array.from({ length: 8 }, (_, i) => calls(call("search", { query: `x${i}`, tables: null })));
+  const { events, provider } = await chat(sql, user, turns);
+  assertEquals(event(events, "tool").filter((t) => t.status === "started").length, limits.turns);
+  assertEquals(provider.requests.length, limits.turns + 1);
+  assertMatch(event(events, "delta").map((d) => d.text).join(""), /Nie zdążyłem zrobić wszystkiego naraz \(search\)/);
+});
+
+dbTest("archive_tile: confirm event, then the button tap archives without the model", async (sql) => {
+  const user = await consentingUser(sql);
+  const [tile] = await sql`insert into tiles (user_id, key, title) values (${user}, 'gym', 'Siłownia') returning id`;
+  const ask = await chat(sql, user, [
+    calls(call("archive_tile", { tile_id: tile.id, reason: "nieużywany" })),
+    text("Pokazuję przyciski."),
+  ]);
+  const [confirm] = event(ask.events, "confirm");
+  assertEquals(confirm.question, "Schować kafelek „Siłownia”?");
+  assertEquals((await sql`select state from tiles where id = ${tile.id}`)[0].state, "active");
+
+  const tap = await chat(sql, user, [], { text: null, confirm: { token: confirm.token, accept: true } });
+  assertEquals(tap.provider.requests.length, 0);
+  assertEquals(tap.names, ["delta", "changes", "done"]);
+  assertEquals((await sql`select state from tiles where id = ${tile.id}`)[0].state, "archived");
+  const [u] = await sql`select content from messages where client_msg_id = ${tap.input.client_msg_id} and role = 'user'`;
+  assertEquals(u.content, "[przycisk: Tak — Schować kafelek „Siłownia”?]");
+  // A second tap on the same button does nothing.
+  const twice = await chat(sql, user, [], { text: null, confirm: { token: confirm.token, accept: true } });
+  assertMatch(event(twice.events, "delta")[0].text, /już nie działa/);
+});
+
+dbTest("model failure: nothing done → message forgotten; something done → answer kept", async (sql) => {
+  const user = await consentingUser(sql);
+  const fail = await chat(sql, user, [new LlmUnavailable("down")]);
+  assertEquals(fail.events, [{ event: "error", data: { code: "llm_unavailable", retryable: true } }]);
+  assertEquals((await sql`select count(*)::int as n from messages where user_id = ${user}`)[0].n, 0);
+
+  const half = await chat(sql, user, [
+    calls(call("add_items", { items: [shopping("mleko")], tile_id: null, tile_hint: null })),
+    new LlmUnavailable("down"),
+  ]);
+  assertEquals(half.names, ["tool", "tool", "delta", "changes", "error"]);
+  const [a] = await sql`select content from messages where client_msg_id = ${half.input.client_msg_id} and role = 'assistant'`;
+  assertMatch(a.content, /Przerwałem w połowie/);
+  // The retry replays instead of adding the milk twice.
+  const retry = await chat(sql, user, [], { client_msg_id: half.input.client_msg_id });
+  assertEquals(retry.names, ["delta", "changes", "done"]);
+  assertEquals((await sql`select count(*)::int as n from items where user_id = ${user}`)[0].n, 1);
+});
+
+dbTest("get_day_overview switches to the strong model", async (sql) => {
+  const user = await consentingUser(sql);
+  const { provider } = await chat(sql, user, [
+    calls(call("get_day_overview", { date: new Date().toISOString().slice(0, 10) })),
+    text("Plan dnia."),
+  ]);
+  assertEquals(provider.requests.map((r) => r.tier), ["fast", "strong"]);
+});
+
+Deno.test("request validation and SSE frames", () => {
+  const id = crypto.randomUUID();
+  assertEquals(parseChatInput({ client_msg_id: id, text: " hej " }).text, "hej");
+  assertEquals(parseChatInput({ client_msg_id: id, confirm: { token: "t", accept: false } }).confirm, { token: "t", accept: false });
+  for (const body of [
+    { text: "x" },
+    { client_msg_id: "1", text: "x" },
+    { client_msg_id: id },
+    { client_msg_id: id, text: "x".repeat(2001) },
+    { client_msg_id: id, text: "x", mode: "admin" },
+    { client_msg_id: id, text: "x", image_path: "a.jpg" },
+    { client_msg_id: id, confirm: { token: "t" } },
+  ]) assertThrows(() => parseChatInput(body), ApiError);
+  assertEquals(sseFrame({ event: "delta", data: { text: "a\nb" } }), 'event: delta\ndata: {"text":"a\\nb"}\n\n');
+});

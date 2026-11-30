@@ -147,7 +147,11 @@ export async function buildContext(db: Db, profile: Row, now: Date): Promise<Cha
   ];
 
   const history = normalizeHistory(
-    messages.reverse().map((m) => ({ role: m.role as "user" | "assistant", text: m.content as string })),
+    messages.reverse().map((m) => {
+      // Tool traces (10.3) live in meta, so the app does not show them; the model sees them.
+      const traces = ((m.meta as Row | null)?.traces as string[] | undefined) ?? [];
+      return { role: m.role as "user" | "assistant", text: [m.content as string, ...traces].join("\n") };
+    }),
   );
   return { context: lines.join("\n"), history, today };
 }
