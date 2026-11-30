@@ -90,3 +90,8 @@
 - 2026-11-30 · Ślady narzędzi (10.3) w `messages.meta.traces`, nie w `content`; `context.ts` dokleja je do treści asystenta w historii dla modelu · apka pokazuje `content` bez technicznych dopisków.
 - 2026-11-30 · Jedno potwierdzenie na wiadomość; drugie w tej samej wiadomości wraca do modelu jako błąd · `meta.confirm` trzyma jeden zamiar, a dwa pytania z przyciskami naraz byłyby mylące.
 - 2026-11-30 · `chat` na razie odrzuca `image_path` (`invalid_input`) · zdjęcia (lodówka) są w etapie 3 razem ze Storage.
+- 2026-11-30 · `quick_add` bez zgody na AI albo ponad 60 wpisów na godzinę nie zwraca błędu, tylko od razu zapisuje wpis jako `inbox` (bez wywołania modelu) · zasada „tekst użytkownika nigdy nie przepada” (8.2) i 12: bez zgody nic nie idzie do modelu.
+- 2026-11-30 · `quick_add` używa tylko narzędzi `add_items`, `create_routine`, `create_event`, `complete_items`, `log_routine`; inne wywołania nie są wykonywane · szybkie wpisywanie ma dodawać, nie usuwać ani przebudowywać pulpitu (tekst wstrzyknięty we wpis nic nie skasuje).
+- 2026-11-30 · Gdy w `quick_add` choć jedno narzędzie się nie uda (albo model zwróci więcej niż 3 wywołania), udane zapisy zostają, a cały tekst dodatkowo trafia do `inbox`; `fallback: true` tylko gdy zapisał się wyłącznie `inbox` · lepiej ryzykować zdublowanie (posortuje `maintenance`) niż zgubić część wpisu.
+- 2026-11-30 · Wpis `inbox`: tytuł do 80 znaków (z „…”), pełny tekst w `details` · tytuł jest pokazywany na liście, a nic nie ginie.
+- 2026-11-30 · Kontekst `quick_add` to tylko data, kalendarz 14 dni i kafelki (bez historii, faktów i rutyn) · jeden tani obrót ma tylko posortować wpis; krótszy kontekst to niższy koszt i szybsza odpowiedź.
