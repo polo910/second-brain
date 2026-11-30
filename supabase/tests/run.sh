@@ -26,7 +26,7 @@ cleanup() {
 trap cleanup EXIT
 
 as_pg "$pgbin/initdb" -D "$work/data" -U postgres -A trust >/dev/null
-as_pg "$pgbin/pg_ctl" -D "$work/data" -o "-p $port -k $work -c listen_addresses='' -c wal_level=logical" \
+as_pg "$pgbin/pg_ctl" -D "$work/data" -o "-p $port -k $work -c listen_addresses=localhost -c wal_level=logical" \
   -l "$work/log" -w start >/dev/null
 
 psql_run() {
@@ -52,7 +52,7 @@ done
 # Edge Function tests (Deno via npx, nothing installed globally).
 deno_cmd=(npx -y deno@2.9.6)
 if command -v deno >/dev/null 2>&1; then deno_cmd=(deno); fi
-if (cd "$root/functions" && "${deno_cmd[@]}" test --quiet --config deno.json \
+if (cd "$root/functions" && PG_TEST_URL="postgres://postgres@localhost:$port/postgres" "${deno_cmd[@]}" test --quiet --config deno.json \
       --allow-env --allow-net=localhost --allow-read="$root/../app/lib/tiles" "$here/functions/") >"$work/deno" 2>&1; then
   echo "ok   functions ($(grep -Eo '[0-9]+ passed' "$work/deno" | tail -1))"
 else

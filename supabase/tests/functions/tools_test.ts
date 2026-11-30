@@ -79,7 +79,7 @@ Deno.test("create_routine schema matches the example in spec 10.2", () => {
 
 Deno.test("icon list matches the app and is pasted into create_tile", async () => {
   const dart = await Deno.readTextFile(new URL("../../../app/lib/tiles/icons.dart", import.meta.url));
-  const appIcons = [...dart.matchAll(/^  '([a-z_]+)': IconData/gm)].map((m) => m[1]);
+  const appIcons = [...dart.matchAll(/^ {2}'([a-z_]+)': IconData/gm)].map((m) => m[1]);
   assertEquals([...iconNames], appIcons);
   const desc = toolByName.get("create_tile")!.description;
   for (const name of iconNames) assert(desc.includes(name), name);
