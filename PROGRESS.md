@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: **2 — Chat i AI** (specyfikacja, sekcja 13)
+Bieżący etap: **3 — Przypomnienia i minimum prawne** (specyfikacja, sekcja 13)
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -54,9 +54,22 @@ Bieżący etap: **2 — Chat i AI** (specyfikacja, sekcja 13)
 - [x] 2.17 Podsumowanie etapu w dzienniku: co sprawdzić ręcznie z prawdziwym modelem i kluczem.
 - [x] 2.18 „Zgłoś” pod każdą odpowiedzią AI (nietrafiona / niewłaściwa): zapis zgłoszenia (id wiadomości, powód) + test widgetu. Spec: 12
 
-## Etap 3
+## Etap 3 — Przypomnienia i minimum prawne
 
-Rozbij na zadania po skończeniu etapu 2 (zasady w `CLAUDE.md`). Spec: 11, 12, 13.
+- [ ] 3.1 `lib/schedule/schedule.dart`: port `_shared/schedule.ts` (podzbiór RRULE, `nextOccurrence`, `nextDueOn`, `localDay`, `zonedInstant` z pakietem `timezone`) przechodzący wspólne wektory `schedule_vectors.json`. Spec: 9.1
+- [ ] 3.2 `lib/notifications/planner.dart` (czysta logika): wystąpienia z 14 dni dla rutyn fixed/interval i zadań z terminem, pory dnia → godziny, cisza nocna (przesunięcie na koniec, wyjątek: godzina podana wprost), łączenie tej samej pory w jedno, budżet 4 lokalnych dziennie, pierwsze 48. Testy. Spec: 11
+- [ ] 3.3 Planner cz. 2: interval niezrobiony przypomina raz dziennie najwyżej 3 dni, fixed przepada, quota bez powiadomień, odhaczone dziś znika; treść wg szablonu i „ukryj treść”. Testy. Spec: 9.1, 11
+- [ ] 3.4 Podłączenie do systemu: `flutter_local_notifications` + strefy czasowe za interfejsem (fałszywy w testach), planowanie przy starcie, powrocie i po zmianie danych, alarmy niedokładne na Androidzie, prośba o zgodę po pierwszej rutynie/terminie. Test na fałszywym pluginie. Spec: 10.6, 11
+- [ ] 3.5 Akcje w powiadomieniu: Zrobione / Za godzinę / Jutro — zapis do lokalnej bazy i outbox bez otwierania apki, „za godzinę” w ciszy nocnej → rano, przeplanowanie. Testy logiki. Spec: 11
+- [ ] 3.6 SQL `claim_reminders` (`for update skip locked`, pomijanie spóźnionych > 12 h) + `send_reminders`: FCM HTTP v1 (token OAuth z konta serwisowego), `attempts` do 3, `UNREGISTERED` usuwa token, `sent_at`. Testy z fałszywym FCM. Spec: 11, 8.2
+- [ ] 3.7 Rejestracja tokenów push w apce (`push_tokens`, platforma, odświeżanie) za interfejsem; konfiguracja Firebase opisana do zrobienia ręcznie. Test. Spec: 8.2, 9.2
+- [ ] 3.8 `daily_digest`: zbieranie danych dnia, mocny model (1 zdanie ≤ 110 znaków + wiadomość w chacie, `messages.channel = digest` z id w `meta`), „wszystko odhaczone” bez modelu, następny termin w `reminders`; nieaktywni: po 7 dniach stały tekst co 3 dni, po 30 jedno pożegnanie. Testy. Spec: 11
+- [ ] 3.9 Terminy podsumowań: wyliczanie rekordu `reminders` (digest) po zmianie `evening_digest_at`/strefy i dla nowych kont; `last_seen_at` ustawiane przez apkę przy otwarciu. Testy. Spec: 8.2, 11
+- [ ] 3.10 `maintenance` (raz na dobę): usypianie kafelków po 14 dniach bez aktywności (bez przypiętych), trwałe kasowanie `deleted_at` > 30 dni, przypomnienia na kolejny rok dla wydarzeń corocznych. Testy. Spec: 4.4, 8.2
+- [ ] 3.11 Plik `supabase/cron.sql` z harmonogramem pg_cron + pg_net (co minutę `send_reminders` i `refresh_tiles` tylko gdy jest praca, raz na dobę `maintenance`) + instrukcja; test składni na zwykłym Postgresie bez rozszerzenia (warunkowo). Spec: 8.2
+- [ ] 3.12 Funkcja `account`: eksport wszystkich danych do JSON (podpisany link 15 min) i usunięcie konta (Auth → kaskada). Testy. Spec: 8.5, 12
+- [ ] 3.13 Apka: w Ustawieniach „Pobierz moje dane”, „Usuń konto” (z potwierdzeniem), „Polityka prywatności” (link), „Ukryj treść powiadomień”, „Usuń historię chatu”. Testy widgetu. Spec: 11, 12
+- [ ] 3.14 Podsumowanie etapu w dzienniku: co sprawdzić na telefonach przez tydzień testów (czasy przypomnień, cisza nocna, budżet 6, oszczędzanie baterii) i co załatwić prawnie (polityka prywatności, DPA).
 
 ## Blokery
 
@@ -113,3 +126,4 @@ Rozbij na zadania po skończeniu etapu 2 (zasady w `CLAUDE.md`). Spec: 11, 12, 1
 - 2026-11-30 · 2.16 gotowe: `evals/` — 40 wypowiedzi z oczekiwanymi narzędziami i argumentami (każde z 16 narzędzi co najmniej raz, przypadki „bez narzędzia”: rozmowa i kryzys, zakaz zapisu zdrowia w faktach), `fixture.ts` (stały kontekst z id), `match.ts` (dopasowanie), `run.ts` (prawdziwy model, ręcznie: `cd evals && ANTHROPIC_API_KEY=… npx deno@2.9.6 run --config ../supabase/functions/deno.json --allow-env --allow-net --allow-read run.ts`); `evals_test.ts` sprawdza format, nazwy narzędzi i pól ze schematów oraz dopasowanie. Z prawdziwym modelem nie uruchamiane (brak klucza). Nic do oglądania na telefonie.
 - 2026-11-30 · 2.18 gotowe (przed 2.17, żeby podsumowanie etapu było ostatnie): migracja `report_message` + test SQL (tylko własne wiadomości asystenta, dwa powody, reszta `meta` zostaje); w apce id odpowiedzi z `done`, „Zgłoś” pod zakończoną odpowiedzią → wybór „Nietrafiona” / „Niewłaściwa” → „Dziękuję, zgłoszone”; testy widgetu. Na telefonie: czy „Zgłoś” nie rzuca się w oczy, a da się go łatwo trafić.
 - 2026-11-30 · 2.17 Etap 2 zamknięty (chat i AI). Testy: `flutter test` 181 zielonych, `supabase/tests/run.sh` 13 plików SQL + 114 testów Deno zielone. Nic nie było uruchomione z prawdziwym modelem ani prawdziwym Supabase. Do sprawdzenia ręcznie z kluczem: (1) `supabase secrets set ANTHROPIC_API_KEY=… SB_PUBLISHABLE_KEY=… SB_SECRET_KEY=…`, `supabase functions deploy chat quick_add refresh_tiles`; (2) evals: `cd evals && ANTHROPIC_API_KEY=… npx deno@2.9.6 run --config ../supabase/functions/deno.json --allow-env --allow-net --allow-read run.ts` — wynik i nieudane przypadki do strojenia promptu; (3) czy API przyjmuje 16 narzędzi `strict` naraz (limity złożoności schematów) i czy `ai_usage.cached_tokens` > 0 od drugiego żądania (cache promptu); (4) w apce: rozmowa (strumień, „Zapisuję…”, przycisk „Schowaj/Zostaw”), „Wrzuć coś…” z paskiem i Cofnij, tryb samolotowy → wpis do inbox → po sieci na serwerze; (5) onboarding nowego konta: ekran powitalny → zgoda → rozmowa, `onboarded_at` po pierwszym zapisie; (6) harmonogram pg_cron dla `refresh_tiles` (Blokery) i czy statusy kafelków się odświeżają; (7) „Zgłoś” zapisuje `meta.report`.
+- 2026-11-30 · Etap 3 rozpisany na zadania 3.1–3.14.
