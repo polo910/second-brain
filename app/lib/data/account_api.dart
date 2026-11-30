@@ -1,0 +1,103 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
+import 'app_config.dart';
+import 'auth_service.dart';
+import 'local_db.dart';
+
+/// The user's rights in the app (spec 12): export, delete the account,
+/// delete the chat history.
+abstract class AccountApi {
+  /// A signed link to a JSON file with all data, valid 15 minutes.
+  Future<String> exportLink();
+
+  /// Deletes the account and all data (cannot be undone).
+  Future<void> deleteAccount();
+
+  /// Deletes all chat messages of the user.
+  Future<void> clearChat();
+}
+
+class AccountFailure implements Exception {
+  const AccountFailure();
+}
+
+class HttpAccountApi implements AccountApi {
+  HttpAccountApi(this.config, this.userId, {http.Client? client})
+    : _client = client ?? http.Client();
+
+  final AppConfig config;
+  final String userId;
+  final http.Client _client;
+
+  sb.SupabaseClient get _sb => sb.Supabase.instance.client;
+
+  Future<http.Response> _call(String action) async {
+    try {
+      final res = await _client
+          .post(
+            Uri.parse('${config.supabaseUrl}/functions/v1/account'),
+            headers: {
+              'Authorization': 'Bearer ${_sb.auth.currentSession?.accessToken}',
+              'apikey': config.publishableKey,
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({'action': action}),
+          )
+          .timeout(const Duration(seconds: 60));
+      if (res.statusCode >= 300) throw const AccountFailure();
+      return res;
+    } on AccountFailure {
+      rethrow;
+    } on Object {
+      throw const AccountFailure();
+    }
+  }
+
+  @override
+  Future<String> exportLink() async {
+    final res = await _call('export');
+    return (jsonDecode(res.body) as Map<String, dynamic>)['url'] as String;
+  }
+
+  @override
+  Future<void> deleteAccount() => _call('delete');
+
+  @override
+  Future<void> clearChat() async {
+    try {
+      await _sb.from('messages').delete().eq('user_id', userId);
+    } on Object {
+      throw const AccountFailure();
+    }
+  }
+}
+
+/// Null in demo mode or signed out.
+final accountApiProvider = Provider<AccountApi?>((ref) {
+  final user = ref.watch(authUserProvider).value;
+  if (ref.watch(authServiceProvider) == null || user == null) return null;
+  return HttpAccountApi(ref.watch(appConfigProvider), user.id);
+});
+
+/// Sets one key of `profiles.settings` (JSON), locally and in the outbox.
+Future<void> setProfileSetting(
+  LocalDb db,
+  String userId,
+  String key,
+  Object? value,
+) async {
+  final profile = await db.select(db.profiles).getSingleOrNull();
+  if (profile == null) return;
+  Map<String, dynamic> settings;
+  try {
+    settings = Map<String, dynamic>.from(jsonDecode(profile.settings) as Map);
+  } on Object {
+    settings = {};
+  }
+  settings[key] = value;
+  await db.patchRow('profiles', userId, {'settings': settings});
+}

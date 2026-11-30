@@ -427,5 +427,65 @@
   "notifActionTomorrow": "Jutro",
   "@notifActionTomorrow": {
     "description": "Notification action (spec 11)"
+  },
+  "settingsPrivacy": "Prywatność i dane",
+  "@settingsPrivacy": {
+    "description": "Settings section (spec 12)"
+  },
+  "settingsHideContent": "Ukryj treść powiadomień",
+  "@settingsHideContent": {
+    "description": "Settings switch (spec 11)"
+  },
+  "settingsHideContentHint": "Na ekranie blokady tylko „Masz przypomnienie”",
+  "@settingsHideContentHint": {
+    "description": "Hint under the switch"
+  },
+  "settingsExport": "Pobierz moje dane",
+  "@settingsExport": {
+    "description": "Export all data (spec 12)"
+  },
+  "settingsExportReady": "Plik z Twoimi danymi jest gotowy. Link działa 15 minut.",
+  "@settingsExportReady": {
+    "description": "Export dialog text"
+  },
+  "settingsExportOpen": "Otwórz",
+  "@settingsExportOpen": {
+    "description": "Open the export link"
+  },
+  "settingsCopyLink": "Kopiuj link",
+  "@settingsCopyLink": {
+    "description": "Copy the export link"
+  },
+  "settingsClearChat": "Usuń historię chatu",
+  "@settingsClearChat": {
+    "description": "Delete chat history (spec 12)"
+  },
+  "settingsClearChatDone": "Historia chatu usunięta",
+  "@settingsClearChatDone": {
+    "description": "After deleting chat history"
+  },
+  "settingsPrivacyPolicy": "Polityka prywatności",
+  "@settingsPrivacyPolicy": {
+    "description": "Link to the privacy policy"
+  },
+  "settingsDeleteAccount": "Usuń konto",
+  "@settingsDeleteAccount": {
+    "description": "Delete the account (spec 12, store rules)"
+  },
+  "settingsDeleteTitle": "Usunąć konto i wszystkie dane?",
+  "@settingsDeleteTitle": {
+    "description": "Delete confirmation title"
+  },
+  "settingsDeleteBody": "Usuniemy kafelki, rzeczy, rutyny, rozmowy i zapamiętane fakty. Tego nie da się cofnąć.",
+  "@settingsDeleteBody": {
+    "description": "Delete confirmation text"
+  },
+  "settingsDeleteConfirm": "Usuń na zawsze",
+  "@settingsDeleteConfirm": {
+    "description": "Delete confirmation button"
+  },
+  "settingsActionFailed": "Nie udało się. Sprawdź połączenie i spróbuj ponownie.",
+  "@settingsActionFailed": {
+    "description": "Account action failed"
   }
 }

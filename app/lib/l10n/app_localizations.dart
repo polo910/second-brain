@@ -855,6 +855,96 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Jutro'**
   String get notifActionTomorrow;
+
+  /// Settings section (spec 12)
+  ///
+  /// In pl, this message translates to:
+  /// **'Prywatność i dane'**
+  String get settingsPrivacy;
+
+  /// Settings switch (spec 11)
+  ///
+  /// In pl, this message translates to:
+  /// **'Ukryj treść powiadomień'**
+  String get settingsHideContent;
+
+  /// Hint under the switch
+  ///
+  /// In pl, this message translates to:
+  /// **'Na ekranie blokady tylko „Masz przypomnienie”'**
+  String get settingsHideContentHint;
+
+  /// Export all data (spec 12)
+  ///
+  /// In pl, this message translates to:
+  /// **'Pobierz moje dane'**
+  String get settingsExport;
+
+  /// Export dialog text
+  ///
+  /// In pl, this message translates to:
+  /// **'Plik z Twoimi danymi jest gotowy. Link działa 15 minut.'**
+  String get settingsExportReady;
+
+  /// Open the export link
+  ///
+  /// In pl, this message translates to:
+  /// **'Otwórz'**
+  String get settingsExportOpen;
+
+  /// Copy the export link
+  ///
+  /// In pl, this message translates to:
+  /// **'Kopiuj link'**
+  String get settingsCopyLink;
+
+  /// Delete chat history (spec 12)
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń historię chatu'**
+  String get settingsClearChat;
+
+  /// After deleting chat history
+  ///
+  /// In pl, this message translates to:
+  /// **'Historia chatu usunięta'**
+  String get settingsClearChatDone;
+
+  /// Link to the privacy policy
+  ///
+  /// In pl, this message translates to:
+  /// **'Polityka prywatności'**
+  String get settingsPrivacyPolicy;
+
+  /// Delete the account (spec 12, store rules)
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń konto'**
+  String get settingsDeleteAccount;
+
+  /// Delete confirmation title
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć konto i wszystkie dane?'**
+  String get settingsDeleteTitle;
+
+  /// Delete confirmation text
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuniemy kafelki, rzeczy, rutyny, rozmowy i zapamiętane fakty. Tego nie da się cofnąć.'**
+  String get settingsDeleteBody;
+
+  /// Delete confirmation button
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń na zawsze'**
+  String get settingsDeleteConfirm;
+
+  /// Account action failed
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się. Sprawdź połączenie i spróbuj ponownie.'**
+  String get settingsActionFailed;
 }
 
 class _AppLocalizationsDelegate

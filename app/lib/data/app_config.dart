@@ -7,6 +7,7 @@ class AppConfig {
     required this.publishableKey,
     this.googleWebClientId = '',
     this.googleIosClientId = '',
+    this.privacyPolicyUrl = '',
   });
 
   factory AppConfig.fromEnvironment() => const AppConfig(
@@ -14,6 +15,7 @@ class AppConfig {
     publishableKey: String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY'),
     googleWebClientId: String.fromEnvironment('GOOGLE_WEB_CLIENT_ID'),
     googleIosClientId: String.fromEnvironment('GOOGLE_IOS_CLIENT_ID'),
+    privacyPolicyUrl: String.fromEnvironment('PRIVACY_POLICY_URL'),
   );
 
   final String supabaseUrl;
@@ -25,6 +27,9 @@ class AppConfig {
   /// "server client id" Supabase verifies the token against).
   final String googleWebClientId;
   final String googleIosClientId;
+
+  /// Link shown in Settings (spec 12); hidden while empty.
+  final String privacyPolicyUrl;
 
   /// Without a backend the app runs in local demo mode.
   bool get hasBackend => supabaseUrl.isNotEmpty && publishableKey.isNotEmpty;

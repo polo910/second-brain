@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../onboarding/ai_consent.dart';
 import 'motion.dart';
+import 'privacy_section.dart';
 
 String themeName(AppLocalizations l10n, AppThemeId id) => switch (id) {
   AppThemeId.powder => l10n.themePowder,
@@ -80,6 +81,7 @@ class SettingsScreen extends ConsumerWidget {
                 ? ensureAiConsent(context, ref)
                 : ref.read(aiConsentProvider.notifier).withdraw(),
           ),
+          const PrivacySection(),
           if (ref.watch(authServiceProvider) case final auth?) ...[
             const Divider(),
             ListTile(

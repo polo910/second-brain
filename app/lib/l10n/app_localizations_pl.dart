@@ -450,4 +450,53 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get notifActionTomorrow => 'Jutro';
+
+  @override
+  String get settingsPrivacy => 'Prywatność i dane';
+
+  @override
+  String get settingsHideContent => 'Ukryj treść powiadomień';
+
+  @override
+  String get settingsHideContentHint =>
+      'Na ekranie blokady tylko „Masz przypomnienie”';
+
+  @override
+  String get settingsExport => 'Pobierz moje dane';
+
+  @override
+  String get settingsExportReady =>
+      'Plik z Twoimi danymi jest gotowy. Link działa 15 minut.';
+
+  @override
+  String get settingsExportOpen => 'Otwórz';
+
+  @override
+  String get settingsCopyLink => 'Kopiuj link';
+
+  @override
+  String get settingsClearChat => 'Usuń historię chatu';
+
+  @override
+  String get settingsClearChatDone => 'Historia chatu usunięta';
+
+  @override
+  String get settingsPrivacyPolicy => 'Polityka prywatności';
+
+  @override
+  String get settingsDeleteAccount => 'Usuń konto';
+
+  @override
+  String get settingsDeleteTitle => 'Usunąć konto i wszystkie dane?';
+
+  @override
+  String get settingsDeleteBody =>
+      'Usuniemy kafelki, rzeczy, rutyny, rozmowy i zapamiętane fakty. Tego nie da się cofnąć.';
+
+  @override
+  String get settingsDeleteConfirm => 'Usuń na zawsze';
+
+  @override
+  String get settingsActionFailed =>
+      'Nie udało się. Sprawdź połączenie i spróbuj ponownie.';
 }
