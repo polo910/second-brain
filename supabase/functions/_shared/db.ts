@@ -13,6 +13,8 @@ export interface Filter {
   isNull?: string[];
   /** column >= value */
   gte?: Row;
+  /** column <= value */
+  lte?: Row;
 }
 
 export interface SelectOptions {
@@ -37,6 +39,7 @@ function applyFilter(q: any, f: Filter): any {
   if (f.in) q = q.in(f.in.column, f.in.values);
   for (const c of f.isNull ?? []) q = q.is(c, null);
   for (const [k, v] of Object.entries(f.gte ?? {})) q = q.gte(k, v);
+  for (const [k, v] of Object.entries(f.lte ?? {})) q = q.lte(k, v);
   return q;
 }
 

@@ -436,3 +436,7 @@ enabled = true
 client_id = "env(GOOGLE_WEB_CLIENT_ID)"
 secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
 skip_nonce_check = true
+
+# Called by pg_cron + pg_net with the secret key, not a user JWT (spec 8.2).
+[functions.refresh_tiles]
+verify_jwt = false

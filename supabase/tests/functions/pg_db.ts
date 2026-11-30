@@ -48,6 +48,10 @@ function where(f: Filter, params: unknown[]): string {
     params.push(param(v));
     parts.push(`${column(k)} >= $${params.length}`);
   }
+  for (const [k, v] of Object.entries(f.lte ?? {})) {
+    params.push(param(v));
+    parts.push(`${column(k)} <= $${params.length}`);
+  }
   return parts.length ? ` where ${parts.join(" and ")}` : "";
 }
 
