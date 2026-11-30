@@ -72,12 +72,21 @@ class ChatController extends Notifier<List<ChatEntry>> {
 
   bool get busy => state.any((e) => e.streaming);
 
-  /// Sends [text]; [tileId] when opened from a tile ("Powiedz AI", 4.6).
-  void send(String text, {String? tileId}) {
+  /// Shows the app's own first question of the onboarding talk (10.6).
+  void seed(String greeting) {
+    if (state.isNotEmpty) return;
+    state = [ChatEntry(id: _uuid.v4(), fromUser: false, text: greeting)];
+  }
+
+  /// Sends [text]; [tileId] when opened from a tile ("Powiedz AI", 4.6);
+  /// [mode] `onboarding` for the first talk (10.6).
+  void send(String text, {String? tileId, String mode = 'chat'}) {
     final t = text.trim();
     if (t.isEmpty || busy) return;
     state = [...state, ChatEntry(id: _uuid.v4(), fromUser: true, text: t)];
-    _ask(ChatRequest(clientMsgId: _uuid.v4(), text: t, tileId: tileId));
+    _ask(
+      ChatRequest(clientMsgId: _uuid.v4(), text: t, tileId: tileId, mode: mode),
+    );
   }
 
   /// A tap on a confirmation button.

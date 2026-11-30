@@ -365,4 +365,24 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get quickDemo => 'W trybie demo wpisy się nie zapisują';
+
+  @override
+  String get onboardingGreeting =>
+      'Cześć! Zadam kilka krótkich pytań, żeby ułożyć Twój pulpit. O czym najczęściej zapominasz?';
+
+  @override
+  String get welcomeTitle => 'Cześć! Jak masz na imię?';
+
+  @override
+  String get welcomeBody =>
+      'Pomogę Ci pamiętać o rzeczach, żebyś nie musiał(a) trzymać wszystkiego w głowie.';
+
+  @override
+  String get welcomeNameHint => 'Imię';
+
+  @override
+  String get welcomeNext => 'Dalej';
+
+  @override
+  String get welcomeSkip => 'Pomiń na razie';
 }

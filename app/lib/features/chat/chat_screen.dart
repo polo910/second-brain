@@ -8,10 +8,13 @@ import 'chat_controller.dart';
 
 /// Chat with the assistant (spec 5.3, 8.5, 12). The title says it is an AI.
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key, this.tileId});
+  const ChatScreen({super.key, this.tileId, this.mode = 'chat'});
 
   /// Set when opened from a tile ("Powiedz AI", 4.6).
   final String? tileId;
+
+  /// `onboarding` for the first talk (10.6), otherwise `chat`.
+  final String mode;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -19,6 +22,19 @@ class ChatScreen extends ConsumerStatefulWidget {
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _input = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.mode == 'onboarding') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref
+            .read(chatControllerProvider.notifier)
+            .seed(AppLocalizations.of(context).onboardingGreeting);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -29,7 +45,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void _send() {
     final controller = ref.read(chatControllerProvider.notifier);
     if (_input.text.trim().isEmpty || controller.busy) return;
-    controller.send(_input.text, tileId: widget.tileId);
+    controller.send(_input.text, tileId: widget.tileId, mode: widget.mode);
     _input.clear();
   }
 

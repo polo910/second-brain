@@ -11,9 +11,10 @@ import { dbTest, newUser, pgDb, type Sql } from "./pg_db.ts";
 
 type Turn = { parts: Part[] } | Error;
 
-async function consentingUser(sql: Sql): Promise<string> {
+async function consentingUser(sql: Sql, onboarded = true): Promise<string> {
   const user = await newUser(sql);
-  await sql`update profiles set ai_consent_at = now(), ai_consent_version = ${aiConsentVersion} where id = ${user}`;
+  await sql`update profiles set ai_consent_at = now(), ai_consent_version = ${aiConsentVersion},
+            onboarded_at = ${onboarded ? new Date() : null} where id = ${user}`;
   return user;
 }
 
@@ -195,6 +196,32 @@ dbTest("get_day_overview switches to the strong model", async (sql) => {
     text("Plan dnia."),
   ]);
   assertEquals(provider.requests.map((r) => r.tier), ["fast", "strong"]);
+});
+
+dbTest("onboarding: own prompt, strong model; onboarded_at after the first saved thing", async (sql) => {
+  const user = await consentingUser(sql, false);
+  const onboardedAt = async () => (await sql`select onboarded_at from profiles where id = ${user}`)[0].onboarded_at;
+
+  const talk = await chat(sql, user, [text("A o której wstajesz?")], { mode: "onboarding", text: "o kluczach" });
+  const req = talk.provider.requests[0] as { system: string; tier: string };
+  assertMatch(req.system, /Tryb: pierwsza rozmowa \(onboarding\)/);
+  assert(req.system.startsWith(chatSystemPrompt));
+  assertEquals(req.tier, "strong");
+  assertEquals(await onboardedAt(), null);
+  const [m] = await sql`select channel from messages where client_msg_id = ${talk.input.client_msg_id} limit 1`;
+  assertEquals(m.channel, "onboarding");
+
+  const save = await chat(sql, user, [
+    calls(call("update_profile", {
+      changes: {
+        evening_digest_at: null, day_start: "07:00", evening_start: null, quiet_from: null, quiet_to: null,
+        theme: null, main_block: null, display_name: null,
+      },
+    })),
+    text("Zapisane."),
+  ], { mode: "onboarding", text: "o 7" });
+  assert(await onboardedAt() !== null);
+  assertEquals(event(save.events, "changes")[0].tables, ["profiles"]);
 });
 
 Deno.test("request validation and SSE frames", () => {

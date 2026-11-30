@@ -15,7 +15,7 @@ import {
   type Tier,
   tierFor,
 } from "../_shared/llm_provider.ts";
-import { chatSystemPrompt } from "../_shared/prompts.ts";
+import { chatSystemPrompt, onboardingSystemPrompt } from "../_shared/prompts.ts";
 import { confirmMeta, type PendingConfirm, resolveConfirm, runTool, type ToolCtx, tools } from "../_shared/tools.ts";
 
 export const limits = {
@@ -121,8 +121,16 @@ export async function runChat(input: ChatInput, deps: ChatDeps, emit: (e: ChatEv
     emit({ event: "delta", data: { text: t } });
   };
 
+  /** profiles.onboarded_at is set after the first saved thing (10.6). */
+  let needsOnboardedAt = false;
+
   const finish = async (): Promise<string> => {
     const now = deps.now();
+    if (needsOnboardedAt && out.tables.size) {
+      await db.update("profiles", { onboarded_at: now.toISOString() }, { eq: { id: userId } });
+      out.tables.add("profiles");
+      needsOnboardedAt = false;
+    }
     const meta: Row = { changes: { tables: [...out.tables], undo_ids: out.undo } };
     if (out.traces.length) meta.traces = out.traces;
     if (pending) meta.confirm = confirmMeta(pending, now);
@@ -141,6 +149,7 @@ export async function runChat(input: ChatInput, deps: ChatDeps, emit: (e: ChatEv
   try {
     const [profile] = await db.select("profiles", { eq: { id: userId } });
     if (!profile) throw new ApiError("unauthorized", "no profile");
+    needsOnboardedAt = profile.onboarded_at == null;
 
     // Idempotency (8.5): a retried request gets the saved answer, tools do not run again.
     const prior = await db.select("messages", { eq: { client_msg_id: input.client_msg_id } });
@@ -185,6 +194,7 @@ export async function runChat(input: ChatInput, deps: ChatDeps, emit: (e: ChatEv
     const tileNote = input.tile_id ? `\n\nUżytkownik pisze z widoku kafelka ${input.tile_id}.` : "";
     const messages: Msg[] = [...withoutTrailingUser(history), { role: "user", parts: [{ type: "text", text: input.text! }] }];
     let tier: Tier = tierFor({ fn: "chat", mode: input.mode });
+    const system = input.mode === "onboarding" ? onboardingSystemPrompt : chatSystemPrompt;
     let calls = 0;
     const sink = {
       rpc: async (fn: string, args: Record<string, unknown>) => {
@@ -200,7 +210,7 @@ export async function runChat(input: ChatInput, deps: ChatDeps, emit: (e: ChatEv
     for (let turn = 0;; turn++) {
       const lastTurn = turn >= limits.turns || calls >= limits.toolCalls;
       const res = await deps.provider.chatWithTools(
-        { tier, system: chatSystemPrompt, context: context + tileNote, messages, tools, maxTokens: 4096 },
+        { tier, system, context: context + tileNote, messages, tools, maxTokens: 4096 },
         (e) => {
           if (e.type === "text") say(e.delta);
         },

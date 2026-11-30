@@ -297,5 +297,29 @@
   "quickDemo": "W trybie demo wpisy się nie zapisują",
   "@quickDemo": {
     "description": "Quick entry in demo mode without a backend"
+  },
+  "onboardingGreeting": "Cześć! Zadam kilka krótkich pytań, żeby ułożyć Twój pulpit. O czym najczęściej zapominasz?",
+  "@onboardingGreeting": {
+    "description": "First question of the onboarding talk, shown by the app (spec 10.6)"
+  },
+  "welcomeTitle": "Cześć! Jak masz na imię?",
+  "@welcomeTitle": {
+    "description": "Welcome screen title (spec 10.6, step 1)"
+  },
+  "welcomeBody": "Pomogę Ci pamiętać o rzeczach, żebyś nie musiał(a) trzymać wszystkiego w głowie.",
+  "@welcomeBody": {
+    "description": "Welcome screen text"
+  },
+  "welcomeNameHint": "Imię",
+  "@welcomeNameHint": {
+    "description": "Name field hint"
+  },
+  "welcomeNext": "Dalej",
+  "@welcomeNext": {
+    "description": "Welcome screen continue button"
+  },
+  "welcomeSkip": "Pomiń na razie",
+  "@welcomeSkip": {
+    "description": "Skip the onboarding for now"
   }
 }

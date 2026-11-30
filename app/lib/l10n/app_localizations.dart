@@ -717,6 +717,42 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'W trybie demo wpisy się nie zapisują'**
   String get quickDemo;
+
+  /// First question of the onboarding talk, shown by the app (spec 10.6)
+  ///
+  /// In pl, this message translates to:
+  /// **'Cześć! Zadam kilka krótkich pytań, żeby ułożyć Twój pulpit. O czym najczęściej zapominasz?'**
+  String get onboardingGreeting;
+
+  /// Welcome screen title (spec 10.6, step 1)
+  ///
+  /// In pl, this message translates to:
+  /// **'Cześć! Jak masz na imię?'**
+  String get welcomeTitle;
+
+  /// Welcome screen text
+  ///
+  /// In pl, this message translates to:
+  /// **'Pomogę Ci pamiętać o rzeczach, żebyś nie musiał(a) trzymać wszystkiego w głowie.'**
+  String get welcomeBody;
+
+  /// Name field hint
+  ///
+  /// In pl, this message translates to:
+  /// **'Imię'**
+  String get welcomeNameHint;
+
+  /// Welcome screen continue button
+  ///
+  /// In pl, this message translates to:
+  /// **'Dalej'**
+  String get welcomeNext;
+
+  /// Skip the onboarding for now
+  ///
+  /// In pl, this message translates to:
+  /// **'Pomiń na razie'**
+  String get welcomeSkip;
 }
 
 class _AppLocalizationsDelegate
