@@ -22,6 +22,8 @@ export interface Db {
   select(table: string, filter: Filter, options?: SelectOptions): Promise<Row[]>;
   insert(table: string, rows: Row[]): Promise<Row[]>;
   update(table: string, patch: Row, filter: Filter): Promise<Row[]>;
+  /** Hard delete; only for rows without `deleted_at` (memory_facts). */
+  delete(table: string, filter: Filter): Promise<Row[]>;
   rpc(fn: string, args: Row): Promise<unknown>;
 }
 
@@ -53,6 +55,9 @@ export function supabaseDb(client: SupabaseClient): Db {
     },
     async update(table, patch, filter) {
       return check(await applyFilter(client.from(table).update(patch), filter).select("*")) ?? [];
+    },
+    async delete(table, filter) {
+      return check(await applyFilter(client.from(table).delete(), filter).select("*")) ?? [];
     },
     async rpc(fn, args) {
       return check(await client.rpc(fn, args));

@@ -4,6 +4,7 @@
 
 import postgres from "postgres";
 import type { Db, Filter, Row } from "../../functions/_shared/db.ts";
+import type { ToolCtx, ToolOutcome } from "../../functions/_shared/tools.ts";
 
 export const pgUrl = Deno.env.get("PG_TEST_URL");
 
@@ -38,12 +39,17 @@ function where(f: Filter, params: unknown[]): string {
   return parts.length ? ` where ${parts.join(" and ")}` : "";
 }
 
-export function pgDb(sql: Sql, userId: string): Db {
+/** As the user (role authenticated, RLS) or, with null, as service_role. */
+export function pgDb(sql: Sql, userId: string | null): Db {
   async function run(text: string, params: unknown[]): Promise<Row[]> {
     return await sql.begin(async (tx) => {
-      const claims = JSON.stringify({ sub: userId, role: "authenticated" });
-      await tx`select set_config('request.jwt.claims', ${claims}, true)`;
-      await tx`set local role authenticated`;
+      if (userId) {
+        const claims = JSON.stringify({ sub: userId, role: "authenticated" });
+        await tx`select set_config('request.jwt.claims', ${claims}, true)`;
+        await tx`set local role authenticated`;
+      } else {
+        await tx`set local role service_role`;
+      }
       // deno-lint-ignore no-explicit-any
       const rows = await tx.unsafe(text, params as any[]);
       return rows.map((r) => r.j as Row);
@@ -75,11 +81,21 @@ export function pgDb(sql: Sql, userId: string): Db {
       const q = `update public.${ident(table)} set ${set.join(", ")}${where(filter, params)} returning *`;
       return run(`with r as (${q}) select to_jsonb(r) as j from r`, params);
     },
+    delete(table, filter) {
+      const params: unknown[] = [];
+      const q = `delete from public.${ident(table)}${where(filter, params)} returning *`;
+      return run(`with r as (${q}) select to_jsonb(r) as j from r`, params);
+    },
     async rpc(fn, args) {
       const params: unknown[] = [];
       const named = Object.entries(args).map(([k, v]) => (params.push(param(v)), `${ident(k)} => $${params.length}`));
-      const rows = await run(`select to_jsonb(public.${ident(fn)}(${named.join(", ")})) as j`, params);
-      return rows[0];
+      const call = `public.${ident(fn)}(${named.join(", ")})`;
+      // Like PostgREST: set-returning functions give an array, others a value.
+      const [{ proretset }] = await sql`select proretset from pg_proc where proname = ${fn} limit 1`;
+      const q = proretset
+        ? `select coalesce(jsonb_agg(to_jsonb(r)), '[]') as j from ${call} r`
+        : `select to_jsonb(${call}) as j`;
+      return (await run(q, params))[0];
     },
   };
 }
@@ -90,3 +106,47 @@ export async function newUser(sql: Sql): Promise<string> {
   await sql`insert into auth.users (id) values (${id})`;
   return id;
 }
+
+// --- helpers for tool tests ---
+
+export const today = "2026-11-30";
+
+export function dbTest(name: string, fn: (sql: Sql) => Promise<void>) {
+  Deno.test({
+    name,
+    ignore: !pgUrl,
+    sanitizeOps: false,
+    sanitizeResources: false,
+    async fn() {
+      const sql = connect();
+      try {
+        await fn(sql);
+      } finally {
+        await sql.end();
+      }
+    },
+  });
+}
+
+export const profile = {
+  timezone: "Europe/Warsaw", day_rollover: "04:00:00", day_start: "08:00:00",
+  evening_start: "19:30:00", main_block: null,
+};
+
+export function ctxFor(sql: Sql, userId: string): ToolCtx {
+  return {
+    db: pgDb(sql, userId), admin: pgDb(sql, null), userId, today,
+    now: new Date("2026-11-30T10:00:00Z"), profile,
+  };
+}
+
+export function ok(o: ToolOutcome) {
+  if (!o.ok) throw new Error(`expected success, got: ${o.error}`);
+  return o;
+}
+
+export function err(o: ToolOutcome): string {
+  if (o.ok) throw new Error(`expected an error, got ${JSON.stringify(o.result)}`);
+  return o.error;
+}
+

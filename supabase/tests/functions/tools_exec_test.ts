@@ -2,41 +2,8 @@
 // with RLS. Runs under supabase/tests/run.sh, which sets PG_TEST_URL.
 
 import { assert, assertEquals, assertMatch } from "@std/assert";
-import { runTool, type ToolCtx, type ToolOutcome } from "../../functions/_shared/tools.ts";
-import { connect, newUser, pgDb, pgUrl, type Sql } from "./pg_db.ts";
-
-const today = "2026-11-30";
-
-function dbTest(name: string, fn: (sql: Sql) => Promise<void>) {
-  Deno.test({
-    name,
-    ignore: !pgUrl,
-    sanitizeOps: false,
-    sanitizeResources: false,
-    async fn() {
-      const sql = connect();
-      try {
-        await fn(sql);
-      } finally {
-        await sql.end();
-      }
-    },
-  });
-}
-
-function ctxFor(sql: Sql, userId: string): ToolCtx {
-  return { db: pgDb(sql, userId), userId, today, now: new Date("2026-11-30T10:00:00Z") };
-}
-
-function ok(o: ToolOutcome) {
-  if (!o.ok) throw new Error(`expected success, got: ${o.error}`);
-  return o;
-}
-
-function err(o: ToolOutcome): string {
-  if (o.ok) throw new Error(`expected an error, got ${JSON.stringify(o.result)}`);
-  return o.error;
-}
+import { runTool, type ToolCtx } from "../../functions/_shared/tools.ts";
+import { ctxFor, dbTest, err, newUser, ok, profile, today } from "./pg_db.ts";
 
 const block = (type: string, extra: Record<string, unknown> = {}) => ({
   type, variant: null, source: null, max_visible: null, label: null,
@@ -244,7 +211,7 @@ dbTest("update_item moves, clears, undoes and re-files", async (sql) => {
 });
 
 Deno.test("runTool rejects unknown tools and non-object arguments", async () => {
-  const ctx = { db: {} as ToolCtx["db"], userId: "u", today, now: new Date() };
+  const ctx = { db: {} as ToolCtx["db"], admin: {} as ToolCtx["db"], userId: "u", today, now: new Date(), profile };
   assertMatch(err(await runTool("drop_table", {}, ctx)), /Nieznane narzędzie/);
   assertMatch(err(await runTool("add_items", "mleko", ctx)), /obiektem/);
 });

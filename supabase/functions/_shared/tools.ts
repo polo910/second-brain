@@ -11,6 +11,7 @@
 
 import type { Db, Row } from "./db.ts";
 import type { ToolDef } from "./llm_provider.ts";
+import { addDays, nextDueOn, occursOn, parseRRule, RRuleError, weekday, zonedInstant } from "./schedule.ts";
 
 /** Closed list of tile icons; must match `tileIcons` in app/lib/tiles/icons.dart. */
 export const iconNames = [
@@ -341,6 +342,11 @@ export interface ToolCtx {
   /** Current user day (after day_rollover), YYYY-MM-DD. */
   today: string;
   now: Date;
+  /** The user's `profiles` row (time zone, day_start, evening_start, main_block…). */
+  profile: Row;
+  /** Secret-key client for tables the user may only read (`reminders`).
+   *  Every query through it sets user_id explicitly. */
+  admin: Db;
 }
 
 export type ToolOutcome =
@@ -441,11 +447,13 @@ function clock(v: unknown, field: string): string {
   return v as string;
 }
 
+const softDeleted = new Set(["items", "routines", "events", "metric_entries"]);
+
 /** Ids from [table] that belong to the user (RLS) and are not deleted. */
 async function owned(ctx: ToolCtx, table: string, list: string[]): Promise<Row[]> {
   const rows = await ctx.db.select(table, {
     in: { column: "id", values: list },
-    ...(table === "tiles" ? {} : { isNull: ["deleted_at"] }),
+    ...(softDeleted.has(table) ? { isNull: ["deleted_at"] } : {}),
   });
   const found = new Set(rows.map((r) => r.id));
   const missing = list.filter((x) => !found.has(x));
@@ -782,4 +790,392 @@ handlers.update_item = async (a, ctx) => {
   if (Object.keys(patch).length === 0) fail("changes: nic do zmiany.");
   await ctx.db.update("items", patch, { eq: { id: item.id } });
   return { result: { item_id: item.id, changed: Object.keys(patch) }, tables: ["items"], undoIds: [] };
+};
+
+// --- routines ------------------------------------------------------------------
+
+const hhmm = (t: unknown) => String(t ?? "").slice(0, 5);
+
+/** Clock time for a routine's time_of_day (spec 11: parts of the day). */
+export function routineTime(timeOfDay: string | null, profile: Row): string | null {
+  if (!timeOfDay) return null;
+  const plus = (t: string, min: number) => {
+    const [h, m] = t.split(":").map(Number);
+    const total = Math.min(h * 60 + m + min, 23 * 60 + 59);
+    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  };
+  switch (timeOfDay) {
+    case "morning":
+      return plus(hhmm(profile.day_start ?? "08:00"), 30);
+    case "afternoon":
+      return "14:00";
+    case "evening":
+      return hhmm(profile.evening_start ?? "19:30");
+    default:
+      return timeOfDay;
+  }
+}
+
+function timeOfDay(v: unknown): string | null {
+  if (v == null) return null;
+  if (v === "morning" || v === "afternoon" || v === "evening") return v;
+  return clock(v, "time_of_day");
+}
+
+interface ScheduleFields {
+  schedule_kind: "fixed" | "interval" | "quota";
+  rrule: string | null;
+  interval_days: number | null;
+  quota_count: number | null;
+}
+
+/** Checks the fields of the chosen schedule kind; the others become null (9.1). */
+function schedule(a: Row): ScheduleFields {
+  const kind = oneOf(a.schedule_kind as string, ["fixed", "interval", "quota"] as const, "schedule_kind");
+  const out: ScheduleFields = { schedule_kind: kind, rrule: null, interval_days: null, quota_count: null };
+  if (kind === "fixed") {
+    if (typeof a.rrule !== "string") fail("fixed wymaga rrule, np. FREQ=WEEKLY;BYDAY=SA.");
+    try {
+      parseRRule(a.rrule as string);
+    } catch (e) {
+      if (e instanceof RRuleError) fail(`rrule: ${e.message}. Dozwolone: FREQ, INTERVAL, BYDAY, BYMONTHDAY.`);
+      throw e;
+    }
+    out.rrule = (a.rrule as string).trim().replace(/^RRULE:/i, "").toUpperCase();
+  }
+  if (kind === "interval") out.interval_days = int(a.interval_days, "interval_days", 1, 365);
+  if (kind === "quota") out.quota_count = int(a.quota_count, "quota_count", 1, 21);
+  return out;
+}
+
+async function lastDone(ctx: ToolCtx, routineId: string): Promise<string | null> {
+  const [log] = await ctx.db.select("routine_logs", { eq: { routine_id: routineId } }, {
+    order: { column: "done_on", ascending: false },
+    limit: 1,
+  });
+  return (log?.done_on as string) ?? null;
+}
+
+function dueOn(r: ScheduleFields & { starts_on: string }, today: string, last: string | null) {
+  return nextDueOn({ ...r }, today, last);
+}
+
+handlers.create_routine = async (a, ctx) => {
+  const title = text(a.title, "title", 80);
+  const sched = schedule(a);
+  const time = timeOfDay(a.time_of_day);
+  const isBare = a.is_bare_minimum === true;
+  const tile = await resolveTile(ctx, null, a.tile_hint, "routines");
+  const next = dueOn({ ...sched, starts_on: ctx.today }, ctx.today, null);
+  const [row] = await ctx.db.insert("routines", [{
+    user_id: ctx.userId,
+    tile_id: tile?.id ?? null,
+    title,
+    ...sched,
+    starts_on: ctx.today,
+    time_of_day: time,
+    is_bare_minimum: isBare,
+    next_due_on: next,
+  }]);
+  const undo = [row.id as string, ...(tile?.created ? [tile.id] : [])];
+  return {
+    result: {
+      routine_id: row.id,
+      next_due_on: next,
+      time: routineTime(time, ctx.profile),
+      tile_id: tile?.id ?? null,
+      tile_title: tile?.title ?? null,
+      ...(tile?.created ? { tile_created: true } : {}),
+    },
+    tables: tile ? ["routines", "tiles"] : ["routines"],
+    undoIds: undo,
+  };
+};
+
+handlers.update_routine = async (a, ctx) => {
+  const [r] = await owned(ctx, "routines", [id(a.routine_id, "routine_id")]);
+  const c = (a.changes ?? {}) as Row;
+  const patch: Row = {};
+  if (c.title != null) patch.title = text(c.title, "title", 80);
+  if (c.time_of_day != null) patch.time_of_day = timeOfDay(c.time_of_day);
+  if (c.is_bare_minimum != null) patch.is_bare_minimum = c.is_bare_minimum === true;
+  if (c.active != null) patch.active = c.active === true;
+  if (c.tile_id != null) patch.tile_id = (await resolveTile(ctx, c.tile_id, null, "routines"))!.id;
+  const scheduleChanged = ["schedule_kind", "rrule", "interval_days", "quota_count"].some((k) => c[k] != null);
+  if (scheduleChanged) {
+    // Fields not given keep their current value when the kind stays the same.
+    const kind = (c.schedule_kind ?? r.schedule_kind) as string;
+    const same = kind === r.schedule_kind;
+    Object.assign(patch, schedule({
+      schedule_kind: kind,
+      rrule: c.rrule ?? (same ? r.rrule : null),
+      interval_days: c.interval_days ?? (same ? r.interval_days : null),
+      quota_count: c.quota_count ?? (same ? r.quota_count : null),
+    }));
+  }
+  if (Object.keys(patch).length === 0) fail("changes: nic do zmiany.");
+  if (scheduleChanged || patch.active === true) {
+    const merged = { ...r, ...patch } as unknown as ScheduleFields & { starts_on: string };
+    patch.next_due_on = dueOn(merged, ctx.today, await lastDone(ctx, r.id as string));
+  }
+  await ctx.db.update("routines", patch, { eq: { id: r.id } });
+  return {
+    result: { routine_id: r.id, changed: Object.keys(patch), next_due_on: patch.next_due_on ?? r.next_due_on },
+    tables: ["routines"],
+    undoIds: [],
+  };
+};
+
+handlers.log_routine = async (a, ctx) => {
+  const [r] = await owned(ctx, "routines", [id(a.routine_id, "routine_id")]);
+  const doneOn = a.done_on == null ? ctx.today : day(a.done_on, "done_on", ctx.today);
+  if (doneOn > ctx.today) fail("done_on: nie można odhaczyć przyszłego dnia.");
+  if (doneOn < addDays(ctx.today, -7)) fail("done_on: najwyżej 7 dni wstecz.");
+  const [existing] = await ctx.db.select("routine_logs", { eq: { routine_id: r.id, done_on: doneOn } });
+  const log = existing ?? (await ctx.db.insert("routine_logs", [{ user_id: ctx.userId, routine_id: r.id, done_on: doneOn }]))[0];
+  const next = dueOn(r as unknown as ScheduleFields & { starts_on: string }, ctx.today, await lastDone(ctx, r.id as string));
+  await ctx.db.update("routines", { next_due_on: next }, { eq: { id: r.id } });
+  return {
+    result: { routine_id: r.id, done_on: doneOn, next_due_on: next, ...(existing ? { already_done: true } : {}) },
+    tables: ["routine_logs", "routines"],
+    undoIds: existing ? [] : [log.id as string],
+  };
+};
+
+// --- events and server reminders (spec 11) ----------------------------------------
+
+/** Next date of an event on or after `today`; yearly 29.02 falls on 28.02 in other years. */
+export function nextEventDate(date: string, yearly: boolean, today: string): string | null {
+  if (!yearly) return date >= today ? date : null;
+  const [, mm, dd] = date.split("-");
+  for (let year = Number(today.slice(0, 4)); ; year++) {
+    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    const d = `${year}-${mm}-${mm === "02" && dd === "29" && !leap ? "28" : dd}`;
+    if (d >= today) return d;
+  }
+}
+
+/** Reminder instants: days before at day_start + 60 min in the user's zone; only future ones. */
+export function eventReminders(
+  eventDate: string,
+  daysBefore: number[],
+  profile: Row,
+  now: Date,
+): { fire_at: string; days: number }[] {
+  const [h, m] = hhmm(profile.day_start ?? "08:00").split(":").map(Number);
+  const total = Math.min(h * 60 + m + 60, 23 * 60 + 59);
+  const time = `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  const tz = (profile.timezone as string) ?? "Europe/Warsaw";
+  return [...new Set(daysBefore)]
+    .map((days) => ({ fire_at: zonedInstant(addDays(eventDate, -days), time, tz), days }))
+    .filter((r) => r.fire_at > now)
+    .sort((a, b) => a.fire_at.getTime() - b.fire_at.getTime())
+    .map((r) => ({ fire_at: r.fire_at.toISOString(), days: r.days }));
+}
+
+function reminderBody(title: string, days: number): string {
+  if (days === 0) return `Dziś: ${title}`;
+  if (days === 1) return `Jutro: ${title}`;
+  return `${title} za ${days} dni`;
+}
+
+handlers.create_event = async (a, ctx) => {
+  const title = text(a.title, "title", 80);
+  const date = day(a.date, "date", ctx.today);
+  const time = a.time == null ? null : clock(a.time, "time");
+  const yearly = a.yearly === true;
+  let remind = [7, 1, 0];
+  if (a.remind_days_before != null) {
+    if (!Array.isArray(a.remind_days_before) || a.remind_days_before.length > 5) {
+      fail("remind_days_before: lista do 5 liczb.");
+    }
+    remind = [...new Set((a.remind_days_before as unknown[]).map((d) => int(d, "remind_days_before", 0, 60)))]
+      .sort((x, y) => y - x);
+  }
+  const tile = await resolveTile(ctx, null, a.tile_hint, "events");
+  const [ev] = await ctx.db.insert("events", [{
+    user_id: ctx.userId,
+    tile_id: tile?.id ?? null,
+    title,
+    date,
+    time,
+    yearly,
+    remind_days_before: remind,
+  }]);
+  const next = nextEventDate(date, yearly, ctx.today);
+  const reminders = next ? eventReminders(next, remind, ctx.profile, ctx.now) : [];
+  if (reminders.length) {
+    await ctx.admin.insert("reminders", reminders.map((r) => ({
+      user_id: ctx.userId,
+      source_type: "event",
+      source_id: ev.id,
+      fire_at: r.fire_at,
+      title,
+      body: reminderBody(title, r.days),
+    })));
+  }
+  return {
+    result: {
+      event_id: ev.id,
+      next_date: next,
+      reminders: reminders.map((r) => r.fire_at),
+      tile_id: tile?.id ?? null,
+      tile_title: tile?.title ?? null,
+      ...(tile?.created ? { tile_created: true } : {}),
+    },
+    tables: tile ? ["events", "tiles"] : ["events"],
+    undoIds: [ev.id as string, ...(tile?.created ? [tile.id] : [])],
+  };
+};
+
+// --- memory facts (spec 12: no health data in memory) ------------------------------
+
+// Word stems of health topics, matched on text without Polish characters.
+// A limit, not a guarantee (spec 12): the prompt says the same.
+const healthRe = new RegExp(
+  "\\b(" + [
+    "lek(i|u|ow|ami|ach|owy|owe)?\\b", "lekarz", "tabletk", "pigul", "dawk", "recept", "\\d*mg\\b",
+    "diagnoz", "zdiagnoz", "adhd", "add\\b", "autyz", "asperger", "depresj", "nerwic",
+    "zaburzen", "psychiatr", "psycholog", "terapi", "terapeut", "chor(y|a|e|oba|oby|obe|obie|uje|ob)\\b",
+    "szpital", "ciaz", "cukrzyc", "insulin", "astm", "epileps", "migren", "nowotw", "raka?\\b",
+    "hiv\\b", "ocd\\b", "ptsd\\b", "bipolar", "dwubiegun", "schizofren", "antydepres", "bezsenn",
+    "zdrowi", "medyczn", "alergi", "uczulon",
+  ].join("|") + ")",
+  "i",
+);
+
+export function mentionsHealth(fact: string): boolean {
+  const plain = fact.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[łŁ]/g, "l").toLowerCase();
+  return healthRe.test(plain);
+}
+
+handlers.remember_fact = async (a, ctx) => {
+  const fact = text(a.fact, "fact", 300);
+  if (mentionsHealth(fact)) {
+    fail("Nie zapisuję informacji o zdrowiu w pamięci (prywatność). Nie zapisuj tego faktu; możesz powiedzieć to użytkownikowi.");
+  }
+  if (a.fact_id != null) {
+    const [f] = await owned(ctx, "memory_facts", [id(a.fact_id, "fact_id")]);
+    await ctx.db.update("memory_facts", { fact }, { eq: { id: f.id } });
+    return { result: { fact_id: f.id, updated: true }, tables: ["memory_facts"], undoIds: [] };
+  }
+  const [f] = await ctx.db.insert("memory_facts", [{ user_id: ctx.userId, fact }]);
+  return { result: { fact_id: f.id, updated: false }, tables: ["memory_facts"], undoIds: [f.id as string] };
+};
+
+handlers.forget_fact = async (a, ctx) => {
+  const [f] = await owned(ctx, "memory_facts", [id(a.fact_id, "fact_id")]);
+  await ctx.db.delete("memory_facts", { eq: { id: f.id } });
+  return { result: { fact_id: f.id, forgotten: true }, tables: ["memory_facts"], undoIds: [] };
+};
+
+// --- profile ----------------------------------------------------------------------------
+
+handlers.update_profile = async (a, ctx) => {
+  const c = (a.changes ?? {}) as Row;
+  const patch: Row = {};
+  for (const f of ["evening_digest_at", "day_start", "evening_start", "quiet_from", "quiet_to"]) {
+    if (c[f] != null) patch[f] = clock(c[f], f);
+  }
+  if (c.theme != null) patch.theme = oneOf(c.theme as string, themes, "theme");
+  if (c.display_name != null) patch.display_name = text(c.display_name, "display_name", 40);
+  if (c.main_block != null) {
+    const b = c.main_block as Row;
+    if (!Array.isArray(b.days) || b.days.length === 0) fail("main_block.days: co najmniej jeden dzień.");
+    const days = [...new Set((b.days as unknown[]).map((d) => int(d, "main_block.days", 1, 7)))].sort();
+    const from = clock(b.from, "main_block.from");
+    const to = clock(b.to, "main_block.to");
+    if (from >= to) fail("main_block: from musi być przed to.");
+    patch.main_block = { label: text(b.label, "main_block.label", 40), days, from, to };
+  }
+  if (Object.keys(patch).length === 0) fail("changes: nic do zmiany.");
+  await ctx.db.update("profiles", patch, { eq: { id: ctx.userId } });
+  return { result: { changed: Object.keys(patch) }, tables: ["profiles"], undoIds: [] };
+};
+
+// --- search and day overview ---------------------------------------------------------
+
+handlers.search = async (a, ctx) => {
+  const query = text(a.query, "query", 100);
+  let tables: string[] | null = null;
+  if (a.tables != null) {
+    if (!Array.isArray(a.tables)) fail("tables: lista albo null.");
+    tables = [...new Set((a.tables as unknown[]).map((t) => oneOf(t as string, searchTables, "tables")))];
+  }
+  const rows = (await ctx.db.rpc("search_records", { query, tables })) as Row[] | null;
+  const hits = (rows ?? []).map(({ score: _score, ...hit }) => hit);
+  return { result: { hits, ...(hits.length ? {} : { note: "Nic nie znaleziono." }) }, tables: [], undoIds: [] };
+};
+
+/** Monday of the week containing `date`. */
+const weekStart = (date: string) => addDays(date, 1 - weekday(date));
+
+handlers.get_day_overview = async (a, ctx) => {
+  const date = day(a.date, "date", ctx.today);
+  const isToday = date === ctx.today;
+
+  const openItems = await ctx.db.select("items", { isNull: ["done_at", "deleted_at"] });
+  const tasks = openItems
+    .filter((i) => i.due_date != null && (isToday ? (i.due_date as string) <= date : i.due_date === date))
+    .sort((x, y) => String(x.due_time ?? "99").localeCompare(String(y.due_time ?? "99")))
+    .slice(0, 30)
+    .map((i) => ({
+      id: i.id,
+      title: i.title,
+      kind: i.kind,
+      due_date: i.due_date,
+      due_time: i.due_time ? hhmm(i.due_time) : null,
+      due_window: i.due_window,
+      estimated_min: i.estimated_min,
+      priority: i.priority,
+    }));
+
+  const routines = (await ctx.db.select("routines", { eq: { active: true }, isNull: ["deleted_at"] }));
+  const logs = routines.length
+    ? await ctx.db.select("routine_logs", { in: { column: "routine_id", values: routines.map((r) => r.id) } })
+    : [];
+  const routineList = [];
+  for (const r of routines) {
+    const done = logs.some((l) => l.routine_id === r.id && l.done_on === date);
+    let due = false;
+    let note: string | undefined;
+    if (r.schedule_kind === "fixed") {
+      try {
+        due = (r.starts_on as string) <= date && occursOn(parseRRule(r.rrule as string), r.starts_on as string, date);
+      } catch { /* a stored rule outside the subset is skipped */ }
+    } else if (r.schedule_kind === "interval") {
+      due = r.next_due_on != null && (r.next_due_on as string) <= date;
+    } else {
+      const from = weekStart(date);
+      const count = logs.filter((l) => l.routine_id === r.id && (l.done_on as string) >= from && (l.done_on as string) <= addDays(from, 6)).length;
+      due = count < (r.quota_count as number) || done;
+      note = `${count} z ${r.quota_count} w tym tygodniu`;
+    }
+    if (due || done) {
+      routineList.push({
+        id: r.id,
+        title: r.title,
+        time: routineTime(r.time_of_day as string | null, ctx.profile),
+        done,
+        is_bare_minimum: r.is_bare_minimum,
+        ...(note ? { note } : {}),
+      });
+    }
+  }
+
+  const events = (await ctx.db.select("events", { isNull: ["deleted_at"] }))
+    .filter((e) => nextEventDate(e.date as string, e.yearly === true, date) === date)
+    .map((e) => ({ id: e.id, title: e.title, time: e.time ? hhmm(e.time) : null, yearly: e.yearly }));
+
+  const mb = ctx.profile.main_block as { label: string; days: number[]; from: string; to: string } | null;
+  const mainBlock = mb && mb.days?.includes(weekday(date)) ? mb : null;
+
+  const facts = (await ctx.db.select("memory_facts", {}, { order: { column: "updated_at", ascending: false }, limit: 50 }))
+    .map((f) => ({ id: f.id, fact: f.fact }));
+
+  return {
+    result: { date, weekday: weekday(date), main_block: mainBlock, tasks, routines: routineList, events, facts },
+    tables: [],
+    undoIds: [],
+  };
 };
