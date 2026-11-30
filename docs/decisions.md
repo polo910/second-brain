@@ -60,3 +60,8 @@
 - 2026-11-24 · Licznik `ai_usage` przez funkcję `record_ai_usage` (security definer, tylko service_role) · atomowe dodawanie przy równoległych żądaniach; użytkownik nie może go podbić ani wyzerować.
 - 2026-11-24 · W regułach RRULE 29 lutego i 31. dzień występują tylko tam, gdzie istnieją (jak RFC 5545); wydarzenia coroczne (`events.yearly`) dalej przesuwają 29.02 na 28.02 · spec 9.2 opisuje przesunięcie tylko dla wydarzeń; dla rutyn trzymamy się standardu, żeby Dart i TS liczyły to samo.
 - 2026-11-24 · `BYDAY` bez przedrostków liczbowych (`1MO` odrzucane) · to odpowiednik BYSETPOS, którego 9.1 nie dopuszcza.
+- 2026-11-30 · Klocek i źródło w schemacie narzędzi jako jeden płaski obiekt ze wszystkimi polami (nieużywane = null), zamiast `anyOf` po typach klocka · prostszy schemat w trybie ścisłym; sens pól sprawdza backend w 2.6.
+- 2026-11-30 · W `update_tile` / `update_item` / `update_routine` / `update_profile` pole `null` = „bez zmian”; czyszczenie pól pozycji przez osobną listę `clear` w `update_item` · w trybie ścisłym każde pole jest wymagane, więc null nie może jednocześnie znaczyć „wyczyść” (np. termin → „kiedyś”).
+- 2026-11-30 · `icon` w `create_tile` jako zwykły string z listą ikon w opisie, nie `enum` · tak mówi 4.2 (nieznana nazwa → `sparkle`); test pilnuje, że lista w `tools.ts` jest taka sama jak w `icons.dart`.
+- 2026-11-30 · `add_items.kind` bez `inbox` · `inbox` to tylko zapis awaryjny z `quick_add` (8.2), model ma wybrać konkretny rodzaj.
+- 2026-11-30 · Dane przykładowe pulpitu biorą czas z `clockProvider` · golden pulpitu zależał od dnia uruchomienia testu (odliczanie „za 4 dni”).

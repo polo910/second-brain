@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/tile.dart';
 import '../../theme/tokens.dart';
 import '../../tiles/block_data.dart';
+import 'dashboard_screen.dart' show clockProvider;
 
 /// Hardcoded tiles and block values for stage 0.
 /// Replaced by the local database in tasks 1.6 and 1.10.
@@ -96,7 +97,7 @@ final sampleTiles = <Tile>[
 class SampleBlockData extends Notifier<Map<String, List<BlockData?>>> {
   @override
   Map<String, List<BlockData?>> build() {
-    final now = DateTime.now();
+    final now = ref.read(clockProvider)();
     return {
       'sample-today': [
         const ProgressData(done: 3, total: 5),
