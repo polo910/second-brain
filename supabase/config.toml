@@ -443,3 +443,6 @@ verify_jwt = false
 
 [functions.send_reminders]
 verify_jwt = false
+
+[functions.daily_digest]
+verify_jwt = false

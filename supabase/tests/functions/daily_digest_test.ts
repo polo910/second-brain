@@ -1,0 +1,100 @@
+// daily_digest (spec 11) with a scripted strong model, fake FCM and a real
+// database (service_role, like the function with the secret key).
+
+import { assert, assertEquals } from "@std/assert";
+import { digestAt, digestTexts, runDigest } from "../../functions/daily_digest/digest.ts";
+import { aiConsentVersion } from "../../functions/_shared/consent.ts";
+import type { SendResult } from "../../functions/_shared/fcm.ts";
+import { ScriptedProvider } from "../../functions/_shared/llm_provider.ts";
+import { dbTest, newUser, pgDb, type Sql } from "./pg_db.ts";
+
+class FakeSender {
+  sent: { token: string; title: string }[] = [];
+  send(token: string, title: string): Promise<SendResult> {
+    this.sent.push({ token, title });
+    return Promise.resolve("ok");
+  }
+}
+
+async function userWithDigestDue(sql: Sql, opts: { consent?: boolean; lastSeenDaysAgo?: number } = {}) {
+  const user = await newUser(sql);
+  await sql`update profiles set
+      ai_consent_at = ${opts.consent === false ? null : new Date()}, ai_consent_version = ${aiConsentVersion},
+      last_seen_at = ${opts.lastSeenDaysAgo == null ? null : new Date(Date.now() - opts.lastSeenDaysAgo * 86_400_000)}
+    where id = ${user}`;
+  await sql`insert into reminders (user_id, source_type, fire_at, title)
+    values (${user}, 'digest', now() - interval '1 minute', 'Podsumowanie')`;
+  await sql`insert into push_tokens (token, user_id, platform) values (${"tok-" + user}, ${user}, 'android')`;
+  return user;
+}
+
+const run = (sql: Sql, provider = new ScriptedProvider([], []), fcm = new FakeSender()) =>
+  runDigest({ admin: pgDb(sql, null), provider, fcm, now: () => new Date() }).then((r) => ({ r, provider, fcm }));
+
+const pushFor = (fcm: FakeSender, user: string) => fcm.sent.filter((s) => s.token === "tok-" + user).map((s) => s.title);
+
+Deno.test("next digest time: tomorrow at evening_digest_at in the user's zone", () => {
+  const p = { timezone: "Europe/Warsaw", evening_digest_at: "20:00:00" };
+  assertEquals(digestAt(p, "2026-12-01").toISOString(), "2026-12-01T19:00:00.000Z");
+  assertEquals(digestAt(p, "2027-03-28").toISOString(), "2027-03-28T18:00:00.000Z"); // summer time
+});
+
+dbTest("open tasks: strong model writes push and chat message with ids; next digest planned", async (sql) => {
+  const user = await userWithDigestDue(sql);
+  const [item] = await sql`insert into items (user_id, kind, title, due_date)
+    values (${user}, 'task', 'Pranie', current_date) returning id`;
+  const provider = new ScriptedProvider([], [{
+    push: "Zostało pranie — może jutro rano?",
+    message: "Dziś zostało pranie. Przenieść je na jutro?",
+  }]);
+  const { fcm } = await run(sql, provider);
+
+  const req = provider.requests[0] as { tier: string; input: string };
+  assertEquals(req.tier, "strong");
+  assertEquals(JSON.parse(req.input).open_today, [{ id: item.id, title: "Pranie" }]);
+  assertEquals(pushFor(fcm, user), ["Zostało pranie — może jutro rano?"]);
+  const [m] = await sql`select content, channel, meta from messages where user_id = ${user}`;
+  assertEquals([m.channel, m.content], ["digest", "Dziś zostało pranie. Przenieść je na jutro?"]);
+  assertEquals(m.meta.item_ids, [item.id]);
+  const next = await sql`select fire_at from reminders where user_id = ${user} and source_type = 'digest' and sent_at is null`;
+  assertEquals(next.length, 1);
+  assert(next[0].fire_at > new Date(Date.now() + 3600_000));
+  const [u] = await sql`select requests from ai_usage where user_id = ${user} and purpose = 'digest'`;
+  assertEquals(u.requests, 1);
+});
+
+dbTest("everything done: short confirmation without the model", async (sql) => {
+  const user = await userWithDigestDue(sql);
+  await sql`insert into items (user_id, kind, title, due_date, done_at) values (${user}, 'task', 'Pranie', current_date, now())`;
+  const { provider, fcm } = await run(sql);
+  assertEquals(provider.requests.length, 0);
+  assertEquals(pushFor(fcm, user), [digestTexts.allDone]);
+});
+
+dbTest("away 7+ days: fixed text every 3 days; 30+ days: one farewell, then silence", async (sql) => {
+  const away = await userWithDigestDue(sql, { lastSeenDaysAgo: 8 });
+  await sql`insert into items (user_id, kind, title, due_date) values (${away}, 'task', 'Pranie', current_date)`;
+  const gone = await userWithDigestDue(sql, { lastSeenDaysAgo: 31 });
+  const { provider, fcm } = await run(sql);
+  assertEquals(provider.requests.length, 0);
+  assertEquals(pushFor(fcm, away), [digestTexts.away]);
+  assertEquals(pushFor(fcm, gone), [digestTexts.farewell]);
+  const [n] = await sql`select fire_at from reminders where user_id = ${away} and sent_at is null`;
+  assert(n.fire_at > new Date(Date.now() + 2 * 86_400_000), "in 3 days");
+  assertEquals((await sql`select count(*)::int as n from reminders where user_id = ${gone} and sent_at is null`)[0].n, 0);
+  // Even if a digest row shows up again, no second farewell.
+  await sql`insert into reminders (user_id, source_type, fire_at, title) values (${gone}, 'digest', now() - interval '2 minutes', 'x')`;
+  const second = await run(sql);
+  assertEquals(pushFor(second.fcm, gone), []);
+});
+
+dbTest("no AI consent: fixed text, no model call; hidden content respected", async (sql) => {
+  const user = await userWithDigestDue(sql, { consent: false });
+  await sql`insert into items (user_id, kind, title, due_date) values (${user}, 'task', 'Pranie', current_date)`;
+  const hidden = await userWithDigestDue(sql);
+  await sql`update profiles set settings = '{"hide_notification_content": true}' where id = ${hidden}`;
+  const { provider, fcm } = await run(sql);
+  assertEquals(provider.requests.length, 0);
+  assertEquals(pushFor(fcm, user), ["Na dziś zostało: Pranie"]);
+  assertEquals(pushFor(fcm, hidden), [digestTexts.hidden]);
+});
