@@ -349,8 +349,16 @@ export interface ToolCtx {
   admin: Db;
 }
 
+/** An action that waits for the user's button (10.2): the chat stores it in
+ *  the assistant message's `meta.confirm` and sends the `confirm` event. */
+export interface PendingConfirm {
+  token: string;
+  question: string;
+  action: Row;
+}
+
 export type ToolOutcome =
-  | { ok: true; result: Row; tables: string[]; undoIds: string[] }
+  | { ok: true; result: Row; tables: string[]; undoIds: string[]; confirm?: PendingConfirm }
   | { ok: false; error: string };
 
 /** A problem with the model's arguments; the message goes back to the model. */
@@ -1179,3 +1187,132 @@ handlers.get_day_overview = async (a, ctx) => {
     undoIds: [],
   };
 };
+
+// --- confirmations (10.2, 8.5): archive_tile and delete_records > 5 ---------------------
+
+/** Polish plural: 1 rzecz, 2–4 rzeczy, 5+ rzeczy (with 12–14 as 5+). */
+export function plural(n: number, one: string, few: string, many: string): string {
+  if (n === 1) return one;
+  const d = n % 10, t = n % 100;
+  return d >= 2 && d <= 4 && (t < 12 || t > 14) ? few : many;
+}
+
+const recordNouns: Record<string, [string, string, string]> = {
+  items: ["rzecz", "rzeczy", "rzeczy"],
+  routines: ["rutynę", "rutyny", "rutyn"],
+  events: ["wydarzenie", "wydarzenia", "wydarzeń"],
+  metric_entries: ["pomiar", "pomiary", "pomiarów"],
+};
+
+/** Tiles every account has (9.2); they cannot be archived. */
+const fixedTiles = new Set(["today", "bare_minimum"]);
+
+const waiting = (question: string) => ({
+  status: "confirmation_required",
+  note: `Użytkownik zobaczy pytanie „${question}” z przyciskami. Nic jeszcze nie zrobiono; nie mów, że zrobione.`,
+});
+
+handlers.archive_tile = async (a, ctx) => {
+  const [tile] = await owned(ctx, "tiles", [id(a.tile_id, "tile_id")]);
+  if (fixedTiles.has(tile.key as string)) fail("Tego kafelka nie można schować.");
+  if (tile.state === "archived") fail("Ten kafelek jest już schowany.");
+  const reason = text(a.reason, "reason", 200);
+  const question = `Schować kafelek „${tile.title}”?`;
+  return {
+    result: waiting(question),
+    tables: [],
+    undoIds: [],
+    confirm: { token: crypto.randomUUID(), question, action: { tool: "archive_tile", tile_id: tile.id, reason } },
+  };
+};
+
+/** Soft delete (8.6); returns ids that were actually deleted now. */
+async function softDelete(ctx: ToolCtx, table: string, list: string[]): Promise<string[]> {
+  const rows = await ctx.db.update(table, { deleted_at: ctx.now.toISOString() }, {
+    in: { column: "id", values: list },
+    isNull: ["deleted_at"],
+  });
+  const done = rows.map((r) => r.id as string);
+  if (table === "events" && done.length) {
+    // Unsent server reminders of deleted events would still arrive.
+    await ctx.admin.delete("reminders", {
+      eq: { user_id: ctx.userId, source_type: "event" },
+      in: { column: "source_id", values: done },
+      isNull: ["sent_at"],
+    });
+  }
+  return done;
+}
+
+const deletedTables = (table: string) => (table === "events" ? [table, "reminders"] : [table]);
+
+handlers.delete_records = async (a, ctx) => {
+  const table = oneOf(a.table as string, deletableTables, "table");
+  const list = ids(a.ids, "ids", 100);
+  const rows = await owned(ctx, table, list);
+  if (rows.length > 5) {
+    const [one, few, many] = recordNouns[table];
+    const question = `Usunąć ${rows.length} ${plural(rows.length, one, few, many)}?`;
+    return {
+      result: waiting(question),
+      tables: [],
+      undoIds: [],
+      confirm: { token: crypto.randomUUID(), question, action: { tool: "delete_records", table, ids: list } },
+    };
+  }
+  const done = await softDelete(ctx, table, list);
+  return { result: { deleted: done.length }, tables: deletedTables(table), undoIds: done };
+};
+
+/** Runs a confirmed action, checking ownership again (the data may have changed). */
+async function runConfirmed(action: Row, ctx: ToolCtx): Promise<ToolOutcome> {
+  try {
+    if (action.tool === "archive_tile") {
+      const [tile] = await owned(ctx, "tiles", [id(action.tile_id, "tile_id")]);
+      await ctx.db.update("tiles", { state: "archived" }, { eq: { id: tile.id } });
+      return { ok: true, result: { tile_id: tile.id, archived: true }, tables: ["tiles"], undoIds: [tile.id as string] };
+    }
+    if (action.tool === "delete_records") {
+      const table = oneOf(action.table as string, deletableTables, "table");
+      // Rows deleted in the meantime are simply skipped.
+      const done = await softDelete(ctx, table, ids(action.ids, "ids", 100));
+      return { ok: true, result: { deleted: done.length }, tables: deletedTables(table), undoIds: done };
+    }
+    return { ok: false, error: "Nieznane działanie." };
+  } catch (e) {
+    if (e instanceof ToolInputError) return { ok: false, error: e.message };
+    console.error(`confirmed action failed: ${e instanceof Error ? e.name : "error"}`);
+    return { ok: false, error: "Nie udało się (błąd serwera)." };
+  }
+}
+
+/** How long a confirmation button works. */
+export const confirmTtlMs = 24 * 3600_000;
+
+const expiredButton = { ok: false as const, error: "Ten przycisk już nie działa." };
+
+/**
+ * Handles `confirm: {token, accept}` from the app. The pending action lives
+ * in `meta.confirm` of the assistant message that asked; it runs at most
+ * once, and only after the user tapped "accept".
+ */
+export async function resolveConfirm(token: unknown, accept: boolean, ctx: ToolCtx): Promise<ToolOutcome> {
+  if (typeof token !== "string" || !uuidRe.test(token)) return expiredButton;
+  const [msg] = await ctx.db.select("messages", { eq: { "meta->confirm->>token": token.toLowerCase() } });
+  if (!msg) return expiredButton;
+  const meta = (msg.meta ?? {}) as Row;
+  const pending = meta.confirm as (PendingConfirm & { created_at?: string; used_at?: string }) | undefined;
+  const fresh = pending?.created_at && ctx.now.getTime() - Date.parse(pending.created_at) <= confirmTtlMs;
+  if (!pending || pending.used_at || !fresh) return expiredButton;
+  // Mark it used first: a second tap must not run the action again.
+  await ctx.db.update("messages", {
+    meta: { ...meta, confirm: { ...pending, used_at: ctx.now.toISOString(), accepted: accept } },
+  }, { eq: { id: msg.id } });
+  if (!accept) return { ok: true, result: { kept: true }, tables: [], undoIds: [] };
+  return await runConfirmed(pending.action, ctx);
+}
+
+/** What the chat stores in `messages.meta.confirm` for a pending action. */
+export function confirmMeta(c: PendingConfirm, now: Date): Row {
+  return { token: c.token, question: c.question, action: c.action, created_at: now.toISOString() };
+}

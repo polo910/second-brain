@@ -19,6 +19,14 @@ const ident = (s: string) => {
   return `"${s}"`;
 };
 
+/** Column or a PostgREST-style JSON path: meta->confirm->>token. */
+function column(k: string): string {
+  const m = /^([a-z_]+)((?:->[a-z_]+)*)->>([a-z_]+)$/.exec(k);
+  if (!m) return ident(k);
+  const path = m[2].split("->").filter(Boolean).map((p) => `->'${p}'`).join("");
+  return `${ident(m[1])}${path}->>'${m[3]}'`;
+}
+
 // postgres.js serializes objects for json columns itself.
 const param = (v: unknown) => v;
 
@@ -26,7 +34,7 @@ function where(f: Filter, params: unknown[]): string {
   const parts: string[] = [];
   for (const [k, v] of Object.entries(f.eq ?? {})) {
     params.push(param(v));
-    parts.push(`${ident(k)} = $${params.length}`);
+    parts.push(`${column(k)} = $${params.length}`);
   }
   if (f.in) {
     if (f.in.values.length === 0) parts.push("false");
