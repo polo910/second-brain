@@ -400,4 +400,42 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get chatReported => 'Dziękuję, zgłoszone';
+
+  @override
+  String notifMorning(String what) {
+    return 'Dziś rano: $what';
+  }
+
+  @override
+  String notifAfternoon(String what) {
+    return 'Dziś po południu: $what';
+  }
+
+  @override
+  String notifEvening(String what) {
+    return 'Dziś wieczór: $what';
+  }
+
+  @override
+  String notifGroupMorning(int count) {
+    return '$count rzeczy na rano';
+  }
+
+  @override
+  String notifGroupAfternoon(int count) {
+    return '$count rzeczy na popołudnie';
+  }
+
+  @override
+  String notifGroupEvening(int count) {
+    return '$count rzeczy na wieczór';
+  }
+
+  @override
+  String notifGroupAt(int count, String time) {
+    return '$count rzeczy o $time';
+  }
+
+  @override
+  String get notifHidden => 'Masz przypomnienie';
 }

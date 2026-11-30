@@ -783,6 +783,54 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Dziękuję, zgłoszone'**
   String get chatReported;
+
+  /// Local notification for a morning routine or task
+  ///
+  /// In pl, this message translates to:
+  /// **'Dziś rano: {what}'**
+  String notifMorning(String what);
+
+  /// Local notification for the afternoon
+  ///
+  /// In pl, this message translates to:
+  /// **'Dziś po południu: {what}'**
+  String notifAfternoon(String what);
+
+  /// Local notification for the evening (spec 11 example)
+  ///
+  /// In pl, this message translates to:
+  /// **'Dziś wieczór: {what}'**
+  String notifEvening(String what);
+
+  /// Several things joined into one morning notification
+  ///
+  /// In pl, this message translates to:
+  /// **'{count} rzeczy na rano'**
+  String notifGroupMorning(int count);
+
+  /// Several things joined, afternoon
+  ///
+  /// In pl, this message translates to:
+  /// **'{count} rzeczy na popołudnie'**
+  String notifGroupAfternoon(int count);
+
+  /// Several things joined, evening (spec 11)
+  ///
+  /// In pl, this message translates to:
+  /// **'{count} rzeczy na wieczór'**
+  String notifGroupEvening(int count);
+
+  /// Several things at one exact time
+  ///
+  /// In pl, this message translates to:
+  /// **'{count} rzeczy o {time}'**
+  String notifGroupAt(int count, String time);
+
+  /// Notification title when content is hidden (spec 11)
+  ///
+  /// In pl, this message translates to:
+  /// **'Masz przypomnienie'**
+  String get notifHidden;
 }
 
 class _AppLocalizationsDelegate

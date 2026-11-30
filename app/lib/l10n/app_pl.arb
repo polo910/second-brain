@@ -341,5 +341,75 @@
   "chatReported": "Dziękuję, zgłoszone",
   "@chatReported": {
     "description": "Shown after reporting an answer"
+  },
+  "notifMorning": "Dziś rano: {what}",
+  "@notifMorning": {
+    "description": "Local notification for a morning routine or task",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "notifAfternoon": "Dziś po południu: {what}",
+  "@notifAfternoon": {
+    "description": "Local notification for the afternoon",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "notifEvening": "Dziś wieczór: {what}",
+  "@notifEvening": {
+    "description": "Local notification for the evening (spec 11 example)",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "notifGroupMorning": "{count} rzeczy na rano",
+  "@notifGroupMorning": {
+    "description": "Several things joined into one morning notification",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifGroupAfternoon": "{count} rzeczy na popołudnie",
+  "@notifGroupAfternoon": {
+    "description": "Several things joined, afternoon",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifGroupEvening": "{count} rzeczy na wieczór",
+  "@notifGroupEvening": {
+    "description": "Several things joined, evening (spec 11)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifGroupAt": "{count} rzeczy o {time}",
+  "@notifGroupAt": {
+    "description": "Several things at one exact time",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notifHidden": "Masz przypomnienie",
+  "@notifHidden": {
+    "description": "Notification title when content is hidden (spec 11)"
   }
 }
