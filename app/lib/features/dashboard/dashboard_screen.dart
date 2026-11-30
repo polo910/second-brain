@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/auth_service.dart';
+import '../../data/last_seen.dart';
 import '../../data/local_db.dart';
 import '../../data/realtime.dart';
 import '../../data/sync.dart';
@@ -161,6 +163,12 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
 
   void _sync() {
     if (!mounted) return;
+    final db = ref.read(localDbProvider);
+    final userId = ref.read(authUserProvider).value?.id;
+    if (db != null && userId != null) {
+      // Active again: the backend refreshes tiles and plans digests (11).
+      unawaited(markSeen(db, userId, ref.read(clockProvider)()));
+    }
     ref.read(syncServiceProvider)?.syncNow();
     unawaited(_notifications?.refresh());
   }

@@ -174,6 +174,8 @@ async function digestFor(deps: DigestDeps, userId: string, now: Date): Promise<b
     const r = await deps.fcm.send(t.token as string, title, null);
     if (r === "unregistered") await admin.delete("push_tokens", { eq: { token: t.token, user_id: userId } });
   }
+  // Exactly one digest pending afterwards (none after the farewell).
+  await admin.delete("reminders", { eq: { user_id: userId, source_type: "digest" }, isNull: ["sent_at"] });
   if (next) {
     await admin.insert("reminders", [{
       user_id: userId, source_type: "digest", fire_at: next.toISOString(), title: "Podsumowanie",
