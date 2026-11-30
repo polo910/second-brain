@@ -219,4 +219,91 @@ void main() {
     expect(p[0].at, DateTime.utc(2027, 3, 27, 18, 30));
     expect(p[1].at, DateTime.utc(2027, 3, 28, 17, 30));
   });
+
+  group('per routine kind (9.1)', () {
+    PlanRoutine hair(String due, {Set<String> done = const {}}) => PlanRoutine(
+      id: 'h',
+      title: 'Mycie włosów',
+      scheduleKind: 'interval',
+      startsOn: '2026-11-01',
+      timeOfDay: 'evening',
+      nextDueOn: due,
+      doneDays: done,
+    );
+    List<String> days(List<Planned> p) =>
+        p.map((x) => x.at.toIso8601String().substring(0, 10)).toList();
+
+    test('interval due today: today and the next two days, then silence', () {
+      expect(days(run(routines: [hair('2026-11-30')])), [
+        '2026-11-30',
+        '2026-12-01',
+        '2026-12-02',
+      ]);
+    });
+
+    test('interval due two days ago: only one reminder left', () {
+      expect(days(run(routines: [hair('2026-11-28')])), ['2026-11-30']);
+    });
+
+    test('interval done after it was due: nothing until the next due date', () {
+      expect(
+        run(
+          routines: [
+            hair('2026-11-30', done: {'2026-11-30'}),
+          ],
+        ),
+        isEmpty,
+      );
+    });
+
+    test('interval due later: reminders start on the due day', () {
+      expect(days(run(routines: [hair('2026-12-03')])), [
+        '2026-12-03',
+        '2026-12-04',
+        '2026-12-05',
+      ]);
+    });
+
+    test('fixed: a missed day lapses, the next one comes as planned', () {
+      const saturdays = PlanRoutine(
+        id: 'n',
+        title: 'Paznokcie',
+        scheduleKind: 'fixed',
+        rrule: 'FREQ=WEEKLY;BYDAY=SA',
+        startsOn: '2026-11-01',
+        timeOfDay: 'morning',
+        doneDays: {},
+      );
+      expect(days(run(routines: [saturdays])), ['2026-12-05', '2026-12-12']);
+    });
+  });
+
+  test('hidden content: neutral title, no list on the lock screen', () {
+    final p = run(
+      profile: const PlannerProfile(hideContent: true),
+      routines: [
+        daily('r1', 'Leki', time: 'evening'),
+        daily('r2', 'Zęby', time: 'evening'),
+      ],
+    );
+    expect(p.first.title, 'Masz przypomnienie');
+    expect(p.first.body, isNull);
+    expect(p.first.refs, ['r1', 'r2'], reason: 'actions still know what it is');
+  });
+
+  test('a broken rule is skipped, others still planned', () {
+    final p = run(
+      routines: [
+        const PlanRoutine(
+          id: 'x',
+          title: 'Zła',
+          scheduleKind: 'fixed',
+          rrule: 'FREQ=HOURLY',
+          startsOn: '2026-11-01',
+        ),
+        daily('r1', 'Zęby', time: 'evening'),
+      ],
+    );
+    expect(p.every((x) => x.refs.single == 'r1'), isTrue);
+  });
 }
