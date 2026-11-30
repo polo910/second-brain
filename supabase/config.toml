@@ -446,3 +446,6 @@ verify_jwt = false
 
 [functions.daily_digest]
 verify_jwt = false
+
+[functions.maintenance]
+verify_jwt = false
