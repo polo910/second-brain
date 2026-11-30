@@ -330,6 +330,11 @@ class _MoveButtons extends ConsumerWidget {
       spacing: 8,
       runSpacing: 4,
       children: [
+        // Chat with this tile in context (4.6); opens over the sheet.
+        OutlinedButton(
+          onPressed: () => openChat(context, ref, tileId: tile.id),
+          child: Text(l10n.tileAskAi),
+        ),
         OutlinedButton(
           onPressed: i > 0 ? () => notifier.moveBy(tile.id, -1) : null,
           child: Text(l10n.tileMoveUp),

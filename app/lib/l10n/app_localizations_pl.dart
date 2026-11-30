@@ -294,4 +294,61 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get settingsAiConsentOff => 'Bez zgody rozmowa z AI nie działa';
+
+  @override
+  String get chatTitle => 'Asystent AI';
+
+  @override
+  String get chatHint => 'Napisz, co masz w głowie…';
+
+  @override
+  String get chatSend => 'Wyślij';
+
+  @override
+  String get chatEmpty =>
+      'Powiedz, co chcesz zapamiętać, a ja to zapiszę i przypomnę.';
+
+  @override
+  String get chatSaving => 'Zapisuję…';
+
+  @override
+  String get chatOffline =>
+      'Brak połączenia — wrzuć to przez pulpit, posortuję później';
+
+  @override
+  String get chatRateLimited => 'Za dużo wiadomości naraz. Spróbuj za chwilę.';
+
+  @override
+  String get chatUnavailable => 'Asystent jest chwilowo niedostępny.';
+
+  @override
+  String get chatConsentNeeded =>
+      'Bez zgody na AI czat nie działa. Możesz ją dać w Ustawieniach.';
+
+  @override
+  String get chatSignedOut => 'Sesja wygasła. Zaloguj się ponownie.';
+
+  @override
+  String get chatInvalid => 'Tej wiadomości nie udało się wysłać.';
+
+  @override
+  String get chatRetry => 'Spróbuj ponownie';
+
+  @override
+  String get chatYou => 'Ty';
+
+  @override
+  String get confirmArchive => 'Schowaj';
+
+  @override
+  String get confirmDelete => 'Usuń';
+
+  @override
+  String get confirmYes => 'Tak';
+
+  @override
+  String get confirmKeep => 'Zostaw';
+
+  @override
+  String get tileAskAi => 'Powiedz AI';
 }

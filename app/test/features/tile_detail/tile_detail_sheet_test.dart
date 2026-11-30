@@ -1,17 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:second_brain/data/chat_api.dart';
 import 'package:second_brain/data/tile.dart';
+import 'package:second_brain/features/chat/chat_screen.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/reorder.dart';
 import 'package:second_brain/features/dashboard/sample_tiles.dart';
+import 'package:second_brain/features/onboarding/ai_consent.dart';
 import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
 import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/blocks.dart';
 
+import '../../helpers/fake_chat_api.dart';
 import '../../helpers/pump_app.dart';
 
-Future<ProviderContainer> pumpDashboard(WidgetTester tester) async {
+Future<ProviderContainer> pumpDashboard(
+  WidgetTester tester, {
+  List extra = const [],
+}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -20,6 +27,7 @@ Future<ProviderContainer> pumpDashboard(WidgetTester tester) async {
     const DashboardScreen(),
     overrides: [
       clockProvider.overrideWithValue(() => DateTime(2026, 11, 24, 9)),
+      ...extra,
     ],
   );
   return ProviderScope.containerOf(
@@ -157,6 +165,27 @@ void main() {
     ]);
     expect(tileById(c, 'sample-today').userPositioned, isTrue);
     expect(tester.widget<OutlinedButton>(up).onPressed, isNotNull);
+  });
+
+  testWidgets('"Powiedz AI" opens the chat about this tile', (tester) async {
+    final api = FakeChatApi();
+    final c = await pumpDashboard(
+      tester,
+      extra: [chatApiProvider.overrideWithValue(api)],
+    );
+    await c.read(aiConsentProvider.notifier).give();
+    await openToday(tester);
+    await tester.ensureVisible(find.text('Powiedz AI'));
+    await tester.tap(find.text('Powiedz AI'));
+    await settle(tester);
+    expect(find.byType(ChatScreen), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextField).last,
+      'przenieś pranie na jutro',
+    );
+    await tester.tap(find.byTooltip('Wyślij'));
+    await tester.pump();
+    expect(api.requests.single.tileId, 'sample-today');
   });
 
   testWidgets('hide tile archives it with undo on the dashboard', (

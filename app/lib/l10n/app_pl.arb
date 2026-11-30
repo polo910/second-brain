@@ -204,5 +204,77 @@
   "consentLater": "Nie teraz",
   "settingsAiConsent": "Zgoda na AI",
   "settingsAiConsentOn": "Rozmowa z AI jest włączona",
-  "settingsAiConsentOff": "Bez zgody rozmowa z AI nie działa"
+  "settingsAiConsentOff": "Bez zgody rozmowa z AI nie działa",
+  "chatTitle": "Asystent AI",
+  "@chatTitle": {
+    "description": "Chat screen title; tells the user it is an AI (AI Act art. 50)"
+  },
+  "chatHint": "Napisz, co masz w głowie…",
+  "@chatHint": {
+    "description": "Hint of the chat input"
+  },
+  "chatSend": "Wyślij",
+  "@chatSend": {
+    "description": "Send button in the chat (screen reader label)"
+  },
+  "chatEmpty": "Powiedz, co chcesz zapamiętać, a ja to zapiszę i przypomnę.",
+  "@chatEmpty": {
+    "description": "Shown when the chat is empty"
+  },
+  "chatSaving": "Zapisuję…",
+  "@chatSaving": {
+    "description": "Shown while the assistant runs tools"
+  },
+  "chatOffline": "Brak połączenia — wrzuć to przez pulpit, posortuję później",
+  "@chatOffline": {
+    "description": "Chat without network (spec 8.6)"
+  },
+  "chatRateLimited": "Za dużo wiadomości naraz. Spróbuj za chwilę.",
+  "@chatRateLimited": {
+    "description": "Error rate_limited"
+  },
+  "chatUnavailable": "Asystent jest chwilowo niedostępny.",
+  "@chatUnavailable": {
+    "description": "Error llm_unavailable and unknown errors"
+  },
+  "chatConsentNeeded": "Bez zgody na AI czat nie działa. Możesz ją dać w Ustawieniach.",
+  "@chatConsentNeeded": {
+    "description": "Error consent_required"
+  },
+  "chatSignedOut": "Sesja wygasła. Zaloguj się ponownie.",
+  "@chatSignedOut": {
+    "description": "Error unauthorized"
+  },
+  "chatInvalid": "Tej wiadomości nie udało się wysłać.",
+  "@chatInvalid": {
+    "description": "Error invalid_input"
+  },
+  "chatRetry": "Spróbuj ponownie",
+  "@chatRetry": {
+    "description": "Retry button under a failed answer"
+  },
+  "chatYou": "Ty",
+  "@chatYou": {
+    "description": "Screen reader label of the user's messages"
+  },
+  "confirmArchive": "Schowaj",
+  "@confirmArchive": {
+    "description": "Confirm button for hiding a tile"
+  },
+  "confirmDelete": "Usuń",
+  "@confirmDelete": {
+    "description": "Confirm button for deleting records"
+  },
+  "confirmYes": "Tak",
+  "@confirmYes": {
+    "description": "Generic confirm button"
+  },
+  "confirmKeep": "Zostaw",
+  "@confirmKeep": {
+    "description": "Reject button of a confirmation"
+  },
+  "tileAskAi": "Powiedz AI",
+  "@tileAskAi": {
+    "description": "Tile sheet button that opens the chat about this tile (spec 4.6)"
+  }
 }

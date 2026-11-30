@@ -18,6 +18,7 @@ import '../../tiles/soft_body_simulator.dart';
 import '../../tiles/soft_tile.dart';
 import '../../tiles/tile_card.dart';
 import '../../tiles/tile_semantics.dart';
+import '../chat/chat_screen.dart';
 import '../onboarding/ai_consent.dart';
 import '../settings/motion.dart';
 import '../settings/settings_screen.dart';
@@ -437,8 +438,8 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: ChatButton(
-        // Chat screen comes in task 2.12; consent is asked first (spec 12).
-        onPressed: () => ensureAiConsent(context, ref),
+        // Consent is asked first (spec 12).
+        onPressed: () => openChat(context, ref),
       ),
     );
   }
@@ -491,7 +492,19 @@ class QuickAddField extends StatelessWidget {
   }
 }
 
-/// Floating "Rozmowa" button. Opens the chat in stage 2.
+/// Opens the chat after making sure the user agreed to the AI (spec 12).
+Future<void> openChat(
+  BuildContext context,
+  WidgetRef ref, {
+  String? tileId,
+}) async {
+  if (!await ensureAiConsent(context, ref) || !context.mounted) return;
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => ChatScreen(tileId: tileId)),
+  );
+}
+
+/// Floating "Rozmowa" button.
 class ChatButton extends StatelessWidget {
   const ChatButton({super.key, this.onPressed});
 

@@ -1,0 +1,118 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:second_brain/data/app_config.dart';
+import 'package:second_brain/data/chat_api.dart';
+
+Stream<List<int>> chunks(List<String> parts) =>
+    Stream.fromIterable(parts.map(utf8.encode));
+
+const config = AppConfig(
+  supabaseUrl: 'https://x.supabase.co',
+  publishableKey: 'sb_publishable_test',
+);
+
+void main() {
+  test(
+    'SSE parser: events split across chunks, unknown and broken skipped',
+    () async {
+      final events = await parseChatSse(
+        chunks([
+          'event: delta\ndata: {"text":"Cze',
+          'ść"}\n\nevent: tool\ndata: {"name":"add_items","status":"started"}\n\n',
+          'event: future_event\ndata: {}\n\n',
+          'event: delta\ndata: not json\n\n',
+          'event: confirm\ndata: {"token":"t1","question":"Schować kafelek „Siłownia”?"}\n\n',
+          'event: changes\ndata: {"tables":["items","tiles"],"undo_ids":["a"]}\n\n',
+          'event: done\ndata: {"message_id":"m1"}\n\n',
+        ]),
+      ).toList();
+      expect(events, hasLength(5));
+      expect((events[0] as ChatDelta).text, 'Cześć');
+      expect((events[1] as ChatTool).status, 'started');
+      expect(
+        (events[2] as ChatConfirm).question,
+        'Schować kafelek „Siłownia”?',
+      );
+      expect((events[3] as ChatChanges).tables, ['items', 'tiles']);
+      expect((events[4] as ChatDone).messageId, 'm1');
+    },
+  );
+
+  test('request body follows spec 8.5', () {
+    expect(
+      const ChatRequest(clientMsgId: 'c', text: 'hej', tileId: 't').toJson(),
+      {'client_msg_id': 'c', 'text': 'hej', 'mode': 'chat', 'tile_id': 't'},
+    );
+    expect(
+      const ChatRequest(
+        clientMsgId: 'c',
+        confirmToken: 'k',
+        confirmAccept: true,
+      ).toJson(),
+      {
+        'client_msg_id': 'c',
+        'mode': 'chat',
+        'confirm': {'token': 'k', 'accept': true},
+      },
+    );
+  });
+
+  test(
+    'HTTP client: JWT and key headers, SSE body, JSON errors, offline',
+    () async {
+      late http.BaseRequest seen;
+      final ok = HttpChatApi(
+        config,
+        () => 'jwt',
+        client: MockClient.streaming((req, body) async {
+          seen = req;
+          return http.StreamedResponse(
+            chunks(['event: delta\ndata: {"text":"ok"}\n\n']),
+            200,
+          );
+        }),
+      );
+      final events = await ok
+          .send(const ChatRequest(clientMsgId: 'c', text: 'x'))
+          .toList();
+      expect((events.single as ChatDelta).text, 'ok');
+      expect(seen.url.toString(), 'https://x.supabase.co/functions/v1/chat');
+      expect(seen.headers['Authorization'], 'Bearer jwt');
+      expect(seen.headers['apikey'], 'sb_publishable_test');
+
+      final limited = HttpChatApi(
+        config,
+        () => 'jwt',
+        client: MockClient(
+          (_) async => http.Response(
+            '{"error":{"code":"rate_limited","retryable":true}}',
+            429,
+          ),
+        ),
+      );
+      final err =
+          (await limited
+                  .send(const ChatRequest(clientMsgId: 'c', text: 'x'))
+                  .single)
+              as ChatFailure;
+      expect([err.code, err.retryable], ['rate_limited', true]);
+
+      final offline = HttpChatApi(
+        config,
+        () => 'jwt',
+        client: MockClient(
+          (_) async => throw http.ClientException('no network'),
+        ),
+      );
+      final off =
+          (await offline
+                  .send(const ChatRequest(clientMsgId: 'c', text: 'x'))
+                  .single)
+              as ChatFailure;
+      expect(off.code, 'offline');
+    },
+  );
+}

@@ -1,0 +1,258 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../theme/app_theme.dart';
+import '../../tiles/icons.dart';
+import 'chat_controller.dart';
+
+/// Chat with the assistant (spec 5.3, 8.5, 12). The title says it is an AI.
+class ChatScreen extends ConsumerStatefulWidget {
+  const ChatScreen({super.key, this.tileId});
+
+  /// Set when opened from a tile ("Powiedz AI", 4.6).
+  final String? tileId;
+
+  @override
+  ConsumerState<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends ConsumerState<ChatScreen> {
+  final _input = TextEditingController();
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final controller = ref.read(chatControllerProvider.notifier);
+    if (_input.text.trim().isEmpty || controller.busy) return;
+    controller.send(_input.text, tileId: widget.tileId);
+    _input.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = AppColors.of(context);
+    final entries = ref.watch(chatControllerProvider);
+    final busy = entries.any((e) => e.streaming);
+    final offline = entries.isNotEmpty && entries.last.error == 'offline';
+    return Scaffold(
+      backgroundColor: tokens.bg,
+      appBar: AppBar(backgroundColor: tokens.bg, title: Text(l10n.chatTitle)),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: entries.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Text(
+                          l10n.chatEmpty,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyLarge!
+                              .copyWith(color: tokens.textMuted),
+                        ),
+                      ),
+                    )
+                  : ListView(
+                      reverse: true,
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      children: [
+                        for (final e in entries.reversed) _Bubble(entry: e),
+                      ],
+                    ),
+            ),
+            if (offline)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  l10n.chatOffline,
+                  style: Theme.of(context).textTheme.bodySmall!
+                      .copyWith(color: tokens.textMuted),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      minLines: 1,
+                      maxLines: 5,
+                      maxLength: 2000,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
+                      decoration: InputDecoration(
+                        hintText: l10n.chatHint,
+                        counterText: '',
+                        filled: true,
+                        fillColor: tokens.surface,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.chatSend,
+                    onPressed: busy ? null : _send,
+                    icon: Icon(AppIcons.paperPlane, color: tokens.accent),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Bubble extends ConsumerWidget {
+  const _Bubble({required this.entry});
+
+  final ChatEntry entry;
+
+  String? _errorText(AppLocalizations l10n) => switch (entry.error) {
+    null => null,
+    'offline' => l10n.chatOffline,
+    'rate_limited' => l10n.chatRateLimited,
+    'consent_required' => l10n.chatConsentNeeded,
+    'unauthorized' => l10n.chatSignedOut,
+    'invalid_input' => l10n.chatInvalid,
+    _ => l10n.chatUnavailable,
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = AppColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final mine = entry.fromUser;
+    final error = _errorText(l10n);
+    final controller = ref.read(chatControllerProvider.notifier);
+    final confirm = entry.confirm;
+    final acceptLabel = confirm == null
+        ? ''
+        : confirm.question.startsWith('Schować')
+        ? l10n.confirmArchive
+        : confirm.question.startsWith('Usunąć')
+        ? l10n.confirmDelete
+        : l10n.confirmYes;
+
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.82,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Column(
+            crossAxisAlignment: mine
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
+            children: [
+              if (entry.text.isNotEmpty || entry.streaming)
+                Semantics(
+                  label: mine ? l10n.chatYou : l10n.chatTitle,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: mine ? tokens.accent : tokens.surface,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      entry.text.isEmpty ? '…' : entry.text,
+                      style: text.bodyMedium!.copyWith(
+                        color: mine ? tokens.onAccent : tokens.text,
+                      ),
+                    ),
+                  ),
+                ),
+              if (entry.toolsRunning > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, left: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox.square(
+                        dimension: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: tokens.textMuted,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        l10n.chatSaving,
+                        style: text.bodySmall!.copyWith(
+                          color: tokens.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (confirm != null && !entry.confirmAnswered)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Wrap(
+                    spacing: 8,
+                    children: [
+                      FilledButton(
+                        onPressed: () => controller.answer(
+                          entry,
+                          accept: true,
+                          label: acceptLabel,
+                        ),
+                        child: Text(acceptLabel),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => controller.answer(
+                          entry,
+                          accept: false,
+                          label: l10n.confirmKeep,
+                        ),
+                        child: Text(l10n.confirmKeep),
+                      ),
+                    ],
+                  ),
+                ),
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, left: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        error,
+                        style: text.bodySmall!.copyWith(
+                          color: tokens.textMuted,
+                        ),
+                      ),
+                      if (entry.error != 'consent_required' &&
+                          entry.error != 'unauthorized')
+                        TextButton(
+                          onPressed: () => controller.retry(entry),
+                          child: Text(l10n.chatRetry),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

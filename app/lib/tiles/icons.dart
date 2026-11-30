@@ -86,6 +86,7 @@ abstract final class AppIcons {
   static const check = IconData(0xe182, fontFamily: _font);
   static const plus = IconData(0xe3d4, fontFamily: _font);
   static const chatsCircle = IconData(0xe17e, fontFamily: _font);
+  static const paperPlane = IconData(0xe396, fontFamily: _font);
 }
 
 /// Aliases for names the AI is likely to use.

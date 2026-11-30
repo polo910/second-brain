@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/auth_service.dart';
 import 'package:second_brain/data/local_db.dart';
+import 'package:second_brain/features/chat/chat_screen.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/onboarding/ai_consent.dart';
 import 'package:second_brain/features/settings/settings_screen.dart';
@@ -71,15 +72,16 @@ void main() {
     await tester.tap(find.text('Dalej'));
     await settle(tester);
     expect(find.byType(AiConsentScreen), findsNothing);
-    expect(
-      containerOf(tester, DashboardScreen).read(aiConsentProvider),
-      isNotNull,
-    );
+    expect(find.byType(ChatScreen), findsOneWidget);
+    expect(containerOf(tester, ChatScreen).read(aiConsentProvider), isNotNull);
 
-    // With consent, the button does not ask again.
+    // With consent, the button opens the chat straight away.
+    Navigator.of(tester.element(find.byType(ChatScreen))).pop();
+    await settle(tester);
     await tester.tap(find.text('Rozmowa'));
     await settle(tester);
     expect(find.byType(AiConsentScreen), findsNothing);
+    expect(find.byType(ChatScreen), findsOneWidget);
   });
 
   testWidgets('"Nie teraz" leaves without consent', (tester) async {

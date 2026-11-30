@@ -585,6 +585,114 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Bez zgody rozmowa z AI nie działa'**
   String get settingsAiConsentOff;
+
+  /// Chat screen title; tells the user it is an AI (AI Act art. 50)
+  ///
+  /// In pl, this message translates to:
+  /// **'Asystent AI'**
+  String get chatTitle;
+
+  /// Hint of the chat input
+  ///
+  /// In pl, this message translates to:
+  /// **'Napisz, co masz w głowie…'**
+  String get chatHint;
+
+  /// Send button in the chat (screen reader label)
+  ///
+  /// In pl, this message translates to:
+  /// **'Wyślij'**
+  String get chatSend;
+
+  /// Shown when the chat is empty
+  ///
+  /// In pl, this message translates to:
+  /// **'Powiedz, co chcesz zapamiętać, a ja to zapiszę i przypomnę.'**
+  String get chatEmpty;
+
+  /// Shown while the assistant runs tools
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisuję…'**
+  String get chatSaving;
+
+  /// Chat without network (spec 8.6)
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak połączenia — wrzuć to przez pulpit, posortuję później'**
+  String get chatOffline;
+
+  /// Error rate_limited
+  ///
+  /// In pl, this message translates to:
+  /// **'Za dużo wiadomości naraz. Spróbuj za chwilę.'**
+  String get chatRateLimited;
+
+  /// Error llm_unavailable and unknown errors
+  ///
+  /// In pl, this message translates to:
+  /// **'Asystent jest chwilowo niedostępny.'**
+  String get chatUnavailable;
+
+  /// Error consent_required
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez zgody na AI czat nie działa. Możesz ją dać w Ustawieniach.'**
+  String get chatConsentNeeded;
+
+  /// Error unauthorized
+  ///
+  /// In pl, this message translates to:
+  /// **'Sesja wygasła. Zaloguj się ponownie.'**
+  String get chatSignedOut;
+
+  /// Error invalid_input
+  ///
+  /// In pl, this message translates to:
+  /// **'Tej wiadomości nie udało się wysłać.'**
+  String get chatInvalid;
+
+  /// Retry button under a failed answer
+  ///
+  /// In pl, this message translates to:
+  /// **'Spróbuj ponownie'**
+  String get chatRetry;
+
+  /// Screen reader label of the user's messages
+  ///
+  /// In pl, this message translates to:
+  /// **'Ty'**
+  String get chatYou;
+
+  /// Confirm button for hiding a tile
+  ///
+  /// In pl, this message translates to:
+  /// **'Schowaj'**
+  String get confirmArchive;
+
+  /// Confirm button for deleting records
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń'**
+  String get confirmDelete;
+
+  /// Generic confirm button
+  ///
+  /// In pl, this message translates to:
+  /// **'Tak'**
+  String get confirmYes;
+
+  /// Reject button of a confirmation
+  ///
+  /// In pl, this message translates to:
+  /// **'Zostaw'**
+  String get confirmKeep;
+
+  /// Tile sheet button that opens the chat about this tile (spec 4.6)
+  ///
+  /// In pl, this message translates to:
+  /// **'Powiedz AI'**
+  String get tileAskAi;
 }
 
 class _AppLocalizationsDelegate

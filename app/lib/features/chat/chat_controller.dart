@@ -1,0 +1,161 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../data/chat_api.dart';
+import '../../data/sync.dart';
+
+/// One bubble in the chat.
+class ChatEntry {
+  const ChatEntry({
+    required this.id,
+    required this.fromUser,
+    this.text = '',
+    this.streaming = false,
+    this.toolsRunning = 0,
+    this.confirm,
+    this.confirmAnswered = false,
+    this.error,
+    this.request,
+  });
+
+  final String id;
+  final bool fromUser;
+  final String text;
+
+  /// The answer is still arriving.
+  final bool streaming;
+
+  /// Tools started and not finished yet ("Zapisuję…").
+  final int toolsRunning;
+
+  /// A question that waits for a button (spec 10.2).
+  final ChatConfirm? confirm;
+  final bool confirmAnswered;
+
+  /// Error code from the server, or `offline`.
+  final String? error;
+
+  /// The request behind an answer, kept for "Spróbuj ponownie"
+  /// (same client_msg_id: the server will not repeat tools).
+  final ChatRequest? request;
+
+  ChatEntry copyWith({
+    String? text,
+    bool? streaming,
+    int? toolsRunning,
+    ChatConfirm? confirm,
+    bool? confirmAnswered,
+    String? error,
+    bool clearError = false,
+  }) => ChatEntry(
+    id: id,
+    fromUser: fromUser,
+    text: text ?? this.text,
+    streaming: streaming ?? this.streaming,
+    toolsRunning: toolsRunning ?? this.toolsRunning,
+    confirm: confirm ?? this.confirm,
+    confirmAnswered: confirmAnswered ?? this.confirmAnswered,
+    error: clearError ? null : error ?? this.error,
+    request: request,
+  );
+}
+
+/// Chat of this app session. Messages live in memory; the server keeps the
+/// history the model sees (spec 10.3).
+class ChatController extends Notifier<List<ChatEntry>> {
+  static const _uuid = Uuid();
+
+  @override
+  List<ChatEntry> build() => const [];
+
+  bool get busy => state.any((e) => e.streaming);
+
+  /// Sends [text]; [tileId] when opened from a tile ("Powiedz AI", 4.6).
+  void send(String text, {String? tileId}) {
+    final t = text.trim();
+    if (t.isEmpty || busy) return;
+    state = [...state, ChatEntry(id: _uuid.v4(), fromUser: true, text: t)];
+    _ask(ChatRequest(clientMsgId: _uuid.v4(), text: t, tileId: tileId));
+  }
+
+  /// A tap on a confirmation button.
+  void answer(ChatEntry entry, {required bool accept, required String label}) {
+    final c = entry.confirm;
+    if (c == null || entry.confirmAnswered || busy) return;
+    _replace(entry.id, (e) => e.copyWith(confirmAnswered: true));
+    state = [...state, ChatEntry(id: _uuid.v4(), fromUser: true, text: label)];
+    _ask(
+      ChatRequest(
+        clientMsgId: _uuid.v4(),
+        confirmToken: c.token,
+        confirmAccept: accept,
+      ),
+    );
+  }
+
+  /// Sends the same request again for a failed answer.
+  void retry(ChatEntry entry) {
+    final r = entry.request;
+    if (r == null || busy) return;
+    state = [
+      for (final e in state)
+        if (e.id != entry.id) e,
+    ];
+    _ask(r);
+  }
+
+  void _ask(ChatRequest request) {
+    final id = _uuid.v4();
+    state = [
+      ...state,
+      ChatEntry(id: id, fromUser: false, streaming: true, request: request),
+    ];
+    unawaited(_listen(id, request));
+  }
+
+  Future<void> _listen(String id, ChatRequest request) async {
+    try {
+      await for (final event in ref.read(chatApiProvider).send(request)) {
+        switch (event) {
+          case ChatDelta(:final text):
+            _replace(id, (e) => e.copyWith(text: e.text + text));
+          case ChatTool(:final status):
+            _replace(
+              id,
+              (e) => e.copyWith(
+                toolsRunning: status == 'started'
+                    ? e.toolsRunning + 1
+                    : (e.toolsRunning - 1).clamp(0, 99),
+              ),
+            );
+          case ChatConfirm():
+            _replace(id, (e) => e.copyWith(confirm: event));
+          case ChatChanges():
+            // Pull what the assistant changed into the local database.
+            unawaited(ref.read(syncServiceProvider)?.syncNow());
+          case ChatDone():
+            _replace(id, (e) => e.copyWith(streaming: false, toolsRunning: 0));
+          case ChatFailure(:final code):
+            _replace(
+              id,
+              (e) => e.copyWith(streaming: false, toolsRunning: 0, error: code),
+            );
+        }
+      }
+    } on Object {
+      _replace(id, (e) => e.copyWith(error: 'llm_unavailable'));
+    }
+    // A stream that ended without done/error.
+    _replace(id, (e) => e.copyWith(streaming: false, toolsRunning: 0));
+  }
+
+  void _replace(String id, ChatEntry Function(ChatEntry) change) {
+    if (!ref.mounted) return;
+    state = [for (final e in state) e.id == id ? change(e) : e];
+  }
+}
+
+final chatControllerProvider =
+    NotifierProvider<ChatController, List<ChatEntry>>(ChatController.new);
