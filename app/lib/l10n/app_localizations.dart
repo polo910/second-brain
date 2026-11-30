@@ -753,6 +753,36 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Pomiń na razie'**
   String get welcomeSkip;
+
+  /// Report an AI answer (spec 12)
+  ///
+  /// In pl, this message translates to:
+  /// **'Zgłoś'**
+  String get chatReport;
+
+  /// Report dialog title
+  ///
+  /// In pl, this message translates to:
+  /// **'Co jest nie tak z odpowiedzią?'**
+  String get chatReportTitle;
+
+  /// Report reason: the answer missed the point
+  ///
+  /// In pl, this message translates to:
+  /// **'Nietrafiona'**
+  String get chatReportOffTarget;
+
+  /// Report reason: inappropriate answer
+  ///
+  /// In pl, this message translates to:
+  /// **'Niewłaściwa'**
+  String get chatReportInappropriate;
+
+  /// Shown after reporting an answer
+  ///
+  /// In pl, this message translates to:
+  /// **'Dziękuję, zgłoszone'**
+  String get chatReported;
 }
 
 class _AppLocalizationsDelegate

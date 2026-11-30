@@ -6,12 +6,25 @@ import 'package:second_brain/features/chat/chat_screen.dart';
 import '../../helpers/fake_chat_api.dart';
 import '../../helpers/pump_app.dart';
 
+class FakeReportApi implements ReportApi {
+  final reports = <(String, String)>[];
+
+  @override
+  Future<void> report(String messageId, String reason) async =>
+      reports.add((messageId, reason));
+}
+
+final reportApi = FakeReportApi();
+
 Future<FakeChatApi> pumpChat(WidgetTester tester) async {
   final api = FakeChatApi();
   await pumpThemed(
     tester,
     const ChatScreen(),
-    overrides: [chatApiProvider.overrideWithValue(api)],
+    overrides: [
+      chatApiProvider.overrideWithValue(api),
+      reportApiProvider.overrideWithValue(reportApi),
+    ],
   );
   return api;
 }
@@ -127,5 +140,32 @@ void main() {
     await api.emit(tester, [const ChatFailure('consent_required')]);
     expect(find.textContaining('Bez zgody na AI'), findsOneWidget);
     expect(find.text('Spróbuj ponownie'), findsNothing);
+  });
+
+  testWidgets('"Zgłoś" under a finished answer sends the reason once', (
+    tester,
+  ) async {
+    final api = await pumpChat(tester);
+    await type(tester, 'hej');
+    await api.emit(tester, [const ChatDelta('Cześć.'), const ChatDone('m1')]);
+    await tester.tap(find.text('Zgłoś'));
+    await tester.pumpAndSettle();
+    expect(find.text('Co jest nie tak z odpowiedzią?'), findsOneWidget);
+    await tester.tap(find.text('Niewłaściwa'));
+    await tester.pumpAndSettle();
+    expect(reportApi.reports, [('m1', 'inappropriate')]);
+    expect(find.text('Dziękuję, zgłoszone'), findsOneWidget);
+    expect(find.text('Zgłoś'), findsNothing);
+  });
+
+  testWidgets('no "Zgłoś" while streaming or for failed answers', (
+    tester,
+  ) async {
+    final api = await pumpChat(tester);
+    await type(tester, 'hej');
+    await api.emit(tester, [const ChatDelta('Pisz')], close: false);
+    expect(find.text('Zgłoś'), findsNothing);
+    await api.emit(tester, [const ChatFailure('llm_unavailable')]);
+    expect(find.text('Zgłoś'), findsNothing);
   });
 }

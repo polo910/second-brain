@@ -18,6 +18,8 @@ class ChatEntry {
     this.confirmAnswered = false,
     this.error,
     this.request,
+    this.messageId,
+    this.reported = false,
   });
 
   final String id;
@@ -41,6 +43,10 @@ class ChatEntry {
   /// (same client_msg_id: the server will not repeat tools).
   final ChatRequest? request;
 
+  /// Server id of a finished answer (for "Zgłoś", spec 12).
+  final String? messageId;
+  final bool reported;
+
   ChatEntry copyWith({
     String? text,
     bool? streaming,
@@ -49,6 +55,8 @@ class ChatEntry {
     bool? confirmAnswered,
     String? error,
     bool clearError = false,
+    String? messageId,
+    bool? reported,
   }) => ChatEntry(
     id: id,
     fromUser: fromUser,
@@ -59,6 +67,8 @@ class ChatEntry {
     confirmAnswered: confirmAnswered ?? this.confirmAnswered,
     error: clearError ? null : error ?? this.error,
     request: request,
+    messageId: messageId ?? this.messageId,
+    reported: reported ?? this.reported,
   );
 }
 
@@ -115,6 +125,18 @@ class ChatController extends Notifier<List<ChatEntry>> {
     _ask(r);
   }
 
+  /// "Zgłoś": [reason] is `off_target` or `inappropriate` (spec 12).
+  Future<void> report(ChatEntry entry, String reason) async {
+    final messageId = entry.messageId;
+    if (messageId == null || entry.reported) return;
+    _replace(entry.id, (e) => e.copyWith(reported: true));
+    try {
+      await ref.read(reportApiProvider).report(messageId, reason);
+    } on Object {
+      // Shown as reported anyway; a lost report is not worth an error.
+    }
+  }
+
   void _ask(ChatRequest request) {
     final id = _uuid.v4();
     state = [
@@ -144,8 +166,15 @@ class ChatController extends Notifier<List<ChatEntry>> {
           case ChatChanges():
             // Pull what the assistant changed into the local database.
             unawaited(ref.read(syncServiceProvider)?.syncNow());
-          case ChatDone():
-            _replace(id, (e) => e.copyWith(streaming: false, toolsRunning: 0));
+          case ChatDone(:final messageId):
+            _replace(
+              id,
+              (e) => e.copyWith(
+                streaming: false,
+                toolsRunning: 0,
+                messageId: messageId,
+              ),
+            );
           case ChatFailure(:final code):
             _replace(
               id,

@@ -218,3 +218,29 @@ final chatApiProvider = Provider<ChatApi>((ref) {
     () => sb.Supabase.instance.client.auth.currentSession?.accessToken,
   );
 });
+
+/// "Zgłoś" under an AI answer (spec 12): stored in messages.meta.report.
+abstract class ReportApi {
+  Future<void> report(String messageId, String reason);
+}
+
+class SupabaseReportApi implements ReportApi {
+  @override
+  Future<void> report(String messageId, String reason) =>
+      sb.Supabase.instance.client.rpc(
+        'report_message',
+        params: {'p_message_id': messageId, 'p_reason': reason},
+      );
+}
+
+/// Demo mode: nothing to store.
+class NoReportApi implements ReportApi {
+  @override
+  Future<void> report(String messageId, String reason) async {}
+}
+
+final reportApiProvider = Provider<ReportApi>(
+  (ref) => ref.watch(authServiceProvider) == null
+      ? NoReportApi()
+      : SupabaseReportApi(),
+);

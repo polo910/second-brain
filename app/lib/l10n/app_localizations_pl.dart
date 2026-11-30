@@ -385,4 +385,19 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get welcomeSkip => 'Pomiń na razie';
+
+  @override
+  String get chatReport => 'Zgłoś';
+
+  @override
+  String get chatReportTitle => 'Co jest nie tak z odpowiedzią?';
+
+  @override
+  String get chatReportOffTarget => 'Nietrafiona';
+
+  @override
+  String get chatReportInappropriate => 'Niewłaściwa';
+
+  @override
+  String get chatReported => 'Dziękuję, zgłoszone';
 }

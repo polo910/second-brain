@@ -321,5 +321,25 @@
   "welcomeSkip": "Pomiń na razie",
   "@welcomeSkip": {
     "description": "Skip the onboarding for now"
+  },
+  "chatReport": "Zgłoś",
+  "@chatReport": {
+    "description": "Report an AI answer (spec 12)"
+  },
+  "chatReportTitle": "Co jest nie tak z odpowiedzią?",
+  "@chatReportTitle": {
+    "description": "Report dialog title"
+  },
+  "chatReportOffTarget": "Nietrafiona",
+  "@chatReportOffTarget": {
+    "description": "Report reason: the answer missed the point"
+  },
+  "chatReportInappropriate": "Niewłaściwa",
+  "@chatReportInappropriate": {
+    "description": "Report reason: inappropriate answer"
+  },
+  "chatReported": "Dziękuję, zgłoszone",
+  "@chatReported": {
+    "description": "Shown after reporting an answer"
   }
 }

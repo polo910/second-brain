@@ -549,9 +549,9 @@ Future<void> openChat(
   String? tileId,
 }) async {
   if (!await ensureAiConsent(context, ref) || !context.mounted) return;
-  await Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => ChatScreen(tileId: tileId)),
-  );
+  await Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => ChatScreen(tileId: tileId)));
 }
 
 /// Floating "Rozmowa" button.

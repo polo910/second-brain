@@ -146,6 +146,27 @@ class _Bubble extends ConsumerWidget {
     _ => l10n.chatUnavailable,
   };
 
+  Future<void> _report(BuildContext context, ChatController controller) async {
+    final l10n = AppLocalizations.of(context);
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(l10n.chatReportTitle),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'off_target'),
+            child: Text(l10n.chatReportOffTarget),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'inappropriate'),
+            child: Text(l10n.chatReportInappropriate),
+          ),
+        ],
+      ),
+    );
+    if (reason != null) await controller.report(entry, reason);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -244,6 +265,26 @@ class _Bubble extends ConsumerWidget {
                     ],
                   ),
                 ),
+              if (!mine && !entry.streaming && entry.messageId != null)
+                entry.reported
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 4, left: 4),
+                        child: Text(
+                          l10n.chatReported,
+                          style: text.bodySmall!.copyWith(
+                            color: tokens.textMuted,
+                          ),
+                        ),
+                      )
+                    : TextButton(
+                        onPressed: () => _report(context, controller),
+                        child: Text(
+                          l10n.chatReport,
+                          style: text.bodySmall!.copyWith(
+                            color: tokens.textMuted,
+                          ),
+                        ),
+                      ),
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 6, left: 4),
