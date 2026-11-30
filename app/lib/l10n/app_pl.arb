@@ -411,5 +411,21 @@
   "notifHidden": "Masz przypomnienie",
   "@notifHidden": {
     "description": "Notification title when content is hidden (spec 11)"
+  },
+  "notifChannel": "Przypomnienia",
+  "@notifChannel": {
+    "description": "Android notification channel name"
+  },
+  "notifActionDone": "Zrobione",
+  "@notifActionDone": {
+    "description": "Notification action (spec 11)"
+  },
+  "notifActionLater": "Za godzinę",
+  "@notifActionLater": {
+    "description": "Notification action (spec 11)"
+  },
+  "notifActionTomorrow": "Jutro",
+  "@notifActionTomorrow": {
+    "description": "Notification action (spec 11)"
   }
 }

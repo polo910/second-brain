@@ -831,6 +831,30 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Masz przypomnienie'**
   String get notifHidden;
+
+  /// Android notification channel name
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypomnienia'**
+  String get notifChannel;
+
+  /// Notification action (spec 11)
+  ///
+  /// In pl, this message translates to:
+  /// **'Zrobione'**
+  String get notifActionDone;
+
+  /// Notification action (spec 11)
+  ///
+  /// In pl, this message translates to:
+  /// **'Za godzinę'**
+  String get notifActionLater;
+
+  /// Notification action (spec 11)
+  ///
+  /// In pl, this message translates to:
+  /// **'Jutro'**
+  String get notifActionTomorrow;
 }
 
 class _AppLocalizationsDelegate

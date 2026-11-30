@@ -5,24 +5,8 @@ import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/l10n/app_localizations.dart';
 import 'package:second_brain/notifications/notification_service.dart';
-import 'package:second_brain/notifications/planner.dart';
-import 'package:second_brain/notifications/scheduler.dart';
 
-class FakeScheduler implements NotificationScheduler {
-  final batches = <List<Planned>>[];
-  var permissionAsks = 0;
-  var allow = true;
-
-  @override
-  Future<void> replaceAll(List<Planned> planned, String timezone) async =>
-      batches.add(planned);
-
-  @override
-  Future<bool> requestPermission() async {
-    permissionAsks++;
-    return allow;
-  }
-}
+import '../helpers/fake_scheduler.dart';
 
 final now = DateTime.utc(2026, 11, 30, 9); // Monday 10:00 in Warsaw
 const iso = '2026-11-01T00:00:00Z';

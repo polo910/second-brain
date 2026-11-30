@@ -1,10 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'dart:ui' show DartPluginRegistrant;
+
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show Locale;
 
 import '../data/local_db.dart';
 import '../l10n/app_localizations.dart';
+import 'actions.dart';
 import 'planner.dart';
 import 'scheduler.dart';
 
@@ -131,7 +136,53 @@ class NotificationService {
   }
 }
 
+/// A reminder button tapped while the app runs: the app's own database.
+Future<void> handleAction(
+  LocalDb db,
+  NotificationScheduler scheduler,
+  NotificationResponse r,
+  DateTime Function() clock,
+) async {
+  final action = r.actionId;
+  if (action == null) return; // a tap on the notification just opens the app
+  final p = decodePayload(r.payload);
+  await NotificationActions(
+    db,
+    scheduler,
+    clock,
+  ).handle(action, p.refs, title: p.title, body: p.body);
+}
+
+/// A reminder button tapped while the app is closed (spec 11): opens the
+/// database in the background isolate, saves to it and the outbox, plans
+/// again. Sync sends the change when the app next runs.
+@pragma('vm:entry-point')
+Future<void> notificationActionInBackground(NotificationResponse r) async {
+  DartPluginRegistrant.ensureInitialized();
+  final db = LocalDb.open();
+  try {
+    final scheduler = LocalNotificationScheduler();
+    await handleAction(db, scheduler, r, DateTime.now);
+    await NotificationService(
+      db,
+      scheduler,
+      lookupAppLocalizations(const Locale('pl')),
+      DateTime.now,
+    ).refresh();
+  } finally {
+    await db.close();
+  }
+}
+
 /// The system scheduler; overridden with a fake in tests.
-final notificationSchedulerProvider = Provider<NotificationScheduler>(
-  (ref) => LocalNotificationScheduler(),
-);
+final notificationSchedulerProvider = Provider<NotificationScheduler>((ref) {
+  late final LocalNotificationScheduler scheduler;
+  scheduler = LocalNotificationScheduler(
+    onAction: (r) async {
+      final db = ref.read(localDbProvider);
+      if (db != null) await handleAction(db, scheduler, r, DateTime.now);
+    },
+    onBackgroundAction: notificationActionInBackground,
+  );
+  return scheduler;
+});

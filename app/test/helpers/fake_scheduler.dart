@@ -1,0 +1,24 @@
+import 'package:second_brain/notifications/planner.dart';
+import 'package:second_brain/notifications/scheduler.dart';
+
+/// Records what would be handed to the system.
+class FakeScheduler implements NotificationScheduler {
+  final batches = <List<Planned>>[];
+  final extra = <Planned>[];
+  var permissionAsks = 0;
+  var allow = true;
+
+  @override
+  Future<void> replaceAll(List<Planned> planned, String timezone) async =>
+      batches.add(planned);
+
+  @override
+  Future<void> scheduleOne(Planned planned, String timezone) async =>
+      extra.add(planned);
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionAsks++;
+    return allow;
+  }
+}

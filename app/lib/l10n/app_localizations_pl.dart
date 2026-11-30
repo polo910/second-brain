@@ -438,4 +438,16 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get notifHidden => 'Masz przypomnienie';
+
+  @override
+  String get notifChannel => 'Przypomnienia';
+
+  @override
+  String get notifActionDone => 'Zrobione';
+
+  @override
+  String get notifActionLater => 'Za godzinę';
+
+  @override
+  String get notifActionTomorrow => 'Jutro';
 }
