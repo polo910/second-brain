@@ -53,7 +53,7 @@ done
 deno_cmd=(npx -y deno@2.9.6)
 if command -v deno >/dev/null 2>&1; then deno_cmd=(deno); fi
 if (cd "$root/functions" && PG_TEST_URL="postgres://postgres@localhost:$port/postgres" "${deno_cmd[@]}" test --quiet --config deno.json \
-      --allow-env --allow-net=localhost --allow-read="$root/../app/lib/tiles" "$here/functions/") >"$work/deno" 2>&1; then
+      --allow-env --allow-net=localhost --allow-read="$root/../app/lib/tiles,$root/../evals" "$here/functions/") >"$work/deno" 2>&1; then
   echo "ok   functions ($(grep -Eo '[0-9]+ passed' "$work/deno" | tail -1))"
 else
   echo "FAIL functions"
