@@ -1,0 +1,137 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/local_db.dart';
+import '../l10n/app_localizations.dart';
+import 'planner.dart';
+import 'scheduler.dart';
+
+String _hhmm(String? t, String fallback) =>
+    (t == null || t.length < 5) ? fallback : t.substring(0, 5);
+
+/// Planner input from the local database (spec 8.6: it works offline).
+({PlannerProfile profile, List<PlanRoutine> routines, List<PlanTask> tasks})
+plannerInput(
+  Profile? p,
+  List<Routine> routines,
+  List<RoutineLog> logs,
+  List<Item> items,
+) {
+  MainBlock? block;
+  bool hide = false;
+  try {
+    final mb = p?.mainBlock == null ? null : jsonDecode(p!.mainBlock!);
+    if (mb is Map) {
+      block = MainBlock(
+        days: [...(mb['days'] as List).cast<int>()],
+        from: mb['from'] as String,
+        to: mb['to'] as String,
+      );
+    }
+    final s = jsonDecode(p?.settings ?? '{}');
+    hide = s is Map && s['hide_notification_content'] == true;
+  } on Object {
+    // A malformed field must not stop reminders.
+  }
+  final profile = PlannerProfile(
+    timezone: p?.timezone ?? 'Europe/Warsaw',
+    rollover: _hhmm(p?.dayRollover, '04:00'),
+    dayStart: _hhmm(p?.dayStart, '08:00'),
+    eveningStart: _hhmm(p?.eveningStart, '19:30'),
+    quietFrom: _hhmm(p?.quietFrom, '22:30'),
+    quietTo: _hhmm(p?.quietTo, '07:30'),
+    mainBlock: block,
+    hideContent: hide,
+  );
+  final done = <String, Set<String>>{};
+  for (final l in logs) {
+    (done[l.routineId] ??= {}).add(l.doneOn);
+  }
+  return (
+    profile: profile,
+    routines: [
+      for (final r in routines)
+        if (r.active && r.deletedAt == null)
+          PlanRoutine(
+            id: r.id,
+            title: r.title,
+            scheduleKind: r.scheduleKind,
+            startsOn: r.startsOn,
+            rrule: r.rrule,
+            timeOfDay: r.timeOfDay,
+            nextDueOn: r.nextDueOn,
+            doneDays: done[r.id] ?? const {},
+          ),
+    ],
+    tasks: [
+      for (final i in items)
+        if (i.dueDate != null && i.doneAt == null && i.deletedAt == null)
+          PlanTask(
+            id: i.id,
+            title: i.title,
+            dueDate: i.dueDate!,
+            dueTime: i.dueTime == null ? null : _hhmm(i.dueTime, ''),
+            dueWindow: i.dueWindow,
+          ),
+    ],
+  );
+}
+
+/// Keeps the system's local notifications in line with the local database:
+/// re-plans on start, on resume and after data changes (spec 11). Asks for
+/// permission only once there is something to remind about (10.6).
+class NotificationService {
+  NotificationService(this.db, this.scheduler, this.l10n, this.clock);
+
+  final LocalDb db;
+  final NotificationScheduler scheduler;
+  final AppLocalizations l10n;
+  final DateTime Function() clock;
+  bool _askedThisSession = false;
+  bool _allowed = false;
+
+  /// Plans everything again; returns what was scheduled.
+  Future<List<Planned>> refresh() async {
+    final profile = await db.select(db.profiles).getSingleOrNull();
+    final input = plannerInput(
+      profile,
+      await db.select(db.routines).get(),
+      await db.select(db.routineLogs).get(),
+      await db.select(db.items).get(),
+    );
+    final planned = plan(
+      profile: input.profile,
+      routines: input.routines,
+      tasks: input.tasks,
+      now: clock(),
+      l10n: l10n,
+    );
+    if (planned.isNotEmpty && !_allowed && !_askedThisSession) {
+      _askedThisSession = true;
+      _allowed = await scheduler.requestPermission();
+    }
+    await scheduler.replaceAll(planned, input.profile.timezone);
+    return planned;
+  }
+
+  /// Re-plans whenever routines, logs, items or the profile change
+  /// (debounced, a burst of sync rows plans once).
+  StreamSubscription<void> watch({
+    Duration debounce = const Duration(seconds: 2),
+  }) {
+    Timer? timer;
+    final sub = db.watchSources().listen((_) {
+      timer?.cancel();
+      timer = Timer(debounce, () => unawaited(refresh()));
+    });
+    sub.onDone(() => timer?.cancel());
+    return sub;
+  }
+}
+
+/// The system scheduler; overridden with a fake in tests.
+final notificationSchedulerProvider = Provider<NotificationScheduler>(
+  (ref) => LocalNotificationScheduler(),
+);

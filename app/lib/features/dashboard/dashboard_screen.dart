@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import '../../data/realtime.dart';
 import '../../data/sync.dart';
 import '../../data/tile.dart';
 import '../../l10n/app_localizations.dart';
+import '../../notifications/notification_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../tiles/block_data.dart';
@@ -140,21 +143,44 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   GridLayout? layout;
 
   late final AppLifecycleListener _lifecycle;
+  NotificationService? _notifications;
+  StreamSubscription<void>? _notificationWatch;
 
   @override
   void initState() {
     super.initState();
     // Catch up with the server on start and whenever the app comes back.
     _lifecycle = AppLifecycleListener(onResume: _sync);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _sync();
+      _startNotifications();
+    });
   }
 
   void _sync() {
-    if (mounted) ref.read(syncServiceProvider)?.syncNow();
+    if (!mounted) return;
+    ref.read(syncServiceProvider)?.syncNow();
+    unawaited(_notifications?.refresh());
+  }
+
+  /// Local reminders (spec 11), only with a local database (not in demo).
+  void _startNotifications() {
+    final db = ref.read(localDbProvider);
+    if (!mounted || db == null) return;
+    final service = NotificationService(
+      db,
+      ref.read(notificationSchedulerProvider),
+      AppLocalizations.of(context),
+      ref.read(clockProvider),
+    );
+    _notifications = service;
+    _notificationWatch = service.watch();
+    unawaited(service.refresh());
   }
 
   @override
   void dispose() {
+    _notificationWatch?.cancel();
     _lifecycle.dispose();
     simulator.dispose();
     super.dispose();
