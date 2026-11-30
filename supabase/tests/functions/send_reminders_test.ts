@@ -21,12 +21,14 @@ Deno.test("FCM: signed OAuth assertion, cached token, v1 message, error mapping"
   const calls: { url: string; body: string; auth?: string }[] = [];
   let fcmStatus = 200;
   let fcmBody = "{}";
-  const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+  const fakeFetch = ((input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     const body = String(init?.body ?? "");
     calls.push({ url, body, auth: (init?.headers as Record<string, string>)?.Authorization });
-    if (url.includes("oauth2")) return new Response(JSON.stringify({ access_token: "tok", expires_in: 3600 }));
-    return new Response(fcmBody, { status: fcmStatus });
+    if (url.includes("oauth2")) {
+      return Promise.resolve(new Response(JSON.stringify({ access_token: "tok", expires_in: 3600 })));
+    }
+    return Promise.resolve(new Response(fcmBody, { status: fcmStatus }));
   }) as typeof fetch;
 
   const fcm = new Fcm(sa, fakeFetch, () => Date.UTC(2026, 10, 30, 12));
