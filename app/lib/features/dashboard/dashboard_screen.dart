@@ -11,6 +11,7 @@ import '../../data/sync.dart';
 import '../../data/tile.dart';
 import '../../l10n/app_localizations.dart';
 import '../../notifications/notification_service.dart';
+import '../../notifications/push_tokens.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../tiles/block_data.dart';
@@ -145,6 +146,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   late final AppLifecycleListener _lifecycle;
   NotificationService? _notifications;
   StreamSubscription<void>? _notificationWatch;
+  StreamSubscription<String>? _pushTokens;
 
   @override
   void initState() {
@@ -176,11 +178,20 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     _notifications = service;
     _notificationWatch = service.watch();
     unawaited(service.refresh());
+    // Server pushes (events, digest) need the device token (spec 11).
+    ref.read(pushTokenRegistrarProvider)?.start().then((sub) {
+      if (mounted) {
+        _pushTokens = sub;
+      } else {
+        sub.cancel();
+      }
+    });
   }
 
   @override
   void dispose() {
     _notificationWatch?.cancel();
+    _pushTokens?.cancel();
     _lifecycle.dispose();
     simulator.dispose();
     super.dispose();
