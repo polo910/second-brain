@@ -1080,6 +1080,42 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Usunięte'**
   String get memoryDeleted;
+
+  /// No description provided for @lockSetting.
+  ///
+  /// In pl, this message translates to:
+  /// **'Blokada biometrią'**
+  String get lockSetting;
+
+  /// No description provided for @lockSettingHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odcisk palca, twarz albo kod telefonu przy otwieraniu apki'**
+  String get lockSettingHint;
+
+  /// No description provided for @lockReason.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odblokuj Second Brain'**
+  String get lockReason;
+
+  /// No description provided for @lockTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Apka jest zablokowana'**
+  String get lockTitle;
+
+  /// No description provided for @lockUnlock.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odblokuj'**
+  String get lockUnlock;
+
+  /// No description provided for @lockUnavailable.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ten telefon nie ma ustawionej blokady ekranu ani biometrii.'**
+  String get lockUnavailable;
 }
 
 class _AppLocalizationsDelegate

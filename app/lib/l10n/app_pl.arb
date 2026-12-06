@@ -596,5 +596,11 @@
   "memoryRetry": "Spróbuj ponownie",
   "memoryDelete": "Usuń",
   "memoryDeleteTitle": "Usunąć ten fakt?",
-  "memoryDeleted": "Usunięte"
+  "memoryDeleted": "Usunięte",
+  "lockSetting": "Blokada biometrią",
+  "lockSettingHint": "Odcisk palca, twarz albo kod telefonu przy otwieraniu apki",
+  "lockReason": "Odblokuj Second Brain",
+  "lockTitle": "Apka jest zablokowana",
+  "lockUnlock": "Odblokuj",
+  "lockUnavailable": "Ten telefon nie ma ustawionej blokady ekranu ani biometrii."
 }

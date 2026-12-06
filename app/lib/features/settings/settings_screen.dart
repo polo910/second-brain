@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../onboarding/ai_consent.dart';
+import 'app_lock.dart';
 import 'motion.dart';
 import 'privacy_section.dart';
 
@@ -67,6 +68,7 @@ class SettingsScreen extends ConsumerWidget {
             value: ref.watch(reduceMotionSettingProvider),
             onChanged: ref.read(reduceMotionSettingProvider.notifier).set,
           ),
+          const AppLockSwitch(),
           const Divider(),
           SwitchListTile(
             title: Text(l10n.settingsAiConsent, style: textTheme.bodyMedium),

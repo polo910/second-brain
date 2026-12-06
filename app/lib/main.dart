@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 import 'data/app_config.dart';
 import 'features/dashboard/dashboard_screen.dart';
+import 'features/settings/app_lock.dart';
 import 'features/settings/motion.dart';
 import 'features/onboarding/auth_gate.dart';
 import 'l10n/app_localizations.dart';
@@ -52,7 +53,7 @@ class SecondBrainApp extends ConsumerWidget {
               child: child!,
             )
           : child!,
-      home: home,
+      home: AppLockGate(child: home),
     );
   }
 }

@@ -613,4 +613,24 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get memoryDeleted => 'Usunięte';
+
+  @override
+  String get lockSetting => 'Blokada biometrią';
+
+  @override
+  String get lockSettingHint =>
+      'Odcisk palca, twarz albo kod telefonu przy otwieraniu apki';
+
+  @override
+  String get lockReason => 'Odblokuj Second Brain';
+
+  @override
+  String get lockTitle => 'Apka jest zablokowana';
+
+  @override
+  String get lockUnlock => 'Odblokuj';
+
+  @override
+  String get lockUnavailable =>
+      'Ten telefon nie ma ustawionej blokady ekranu ani biometrii.';
 }
