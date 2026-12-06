@@ -166,3 +166,4 @@
 - 2026-12-06 · Pliki eksportu kasowane przez `maintenance` po 1 dniu · link i tak żyje 15 minut; nie ma powodu trzymać kopii danych dłużej.
 - 2026-12-06 · Licznik powrotów pomysłu podbija tylko `daily_digest` (gdy model dostał pomysły), nie `refresh_tiles` · jedno miejsce liczenia; `next_up` kafelka tylko podpowiada, nie zużywa powrotu.
 - 2026-12-06 · „Co o mnie pamiętasz” czyta fakty prosto z serwera (bez kopii w lokalnej bazie) · `memory_facts` nie są synchronizowane (8.6 ich nie wymienia), a ekran jest rzadko używany; offline pokazuje komunikat.
+- 2026-12-06 · Pomiary (`metric_entries`: waga, sen, energia) deklarowane w sklepach jako Health & Fitness · ostrożniej zadeklarować więcej niż za mało; ostateczna decyzja z prawnikiem.
