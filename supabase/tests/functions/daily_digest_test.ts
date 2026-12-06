@@ -98,3 +98,22 @@ dbTest("no AI consent: fixed text, no model call; hidden content respected", asy
   assertEquals(pushFor(fcm, user), ["Na dziś zostało: Pranie"]);
   assertEquals(pushFor(fcm, hidden), [digestTexts.hidden]);
 });
+
+dbTest("ideas come back: in the digest, then +14 days, after two returns never alone", async (sql) => {
+  const user = await userWithDigestDue(sql);
+  const [idea] = await sql`insert into items (user_id, kind, title, resurface_at)
+    values (${user}, 'idea', 'Apka do roślin', now() - interval '1 hour') returning id`;
+  const run1 = await run(sql, new ScriptedProvider([], [{ push: "Pomysł z wtorku: apka do roślin", message: "Wracamy do pomysłu?" }]));
+  const sent = JSON.parse((run1.provider.requests[0] as { input: string }).input);
+  assertEquals(sent.ideas, [{ id: idea.id, title: "Apka do roślin" }]);
+  let [row] = await sql`select resurface_count, resurface_at from items where id = ${idea.id}`;
+  assertEquals(row.resurface_count, 1);
+  assert(row.resurface_at > new Date(Date.now() + 13 * 86_400_000), "+14 days");
+
+  // Second return: due again, digest runs → stays in its tile for good.
+  await sql`update items set resurface_at = now() - interval '1 minute' where id = ${idea.id}`;
+  await sql`insert into reminders (user_id, source_type, fire_at, title) values (${user}, 'digest', now() - interval '1 minute', 'P')`;
+  await run(sql, new ScriptedProvider([], [{ push: "Jeszcze ten pomysł", message: "Zostawiam go w kafelku." }]));
+  [row] = await sql`select resurface_count, resurface_at from items where id = ${idea.id}`;
+  assertEquals([row.resurface_count, row.resurface_at], [2, null]);
+});

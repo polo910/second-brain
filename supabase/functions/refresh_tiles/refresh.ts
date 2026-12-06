@@ -180,6 +180,8 @@ export function tileInput(tile: Row, d: UserData, today: string): Row {
     can_rank: tile.pinned === "none" && tile.user_positioned !== true,
     open_items: open.slice(0, 10).map((i) => ({
       id: i.id, title: i.title, ...(i.due_date ? { due_date: i.due_date } : {}), ...(i.estimated_min ? { estimated_min: i.estimated_min } : {}),
+      // An idea whose time to come back has come (10.5).
+      ...(i.kind === "idea" && i.resurface_at != null && String(i.resurface_at).slice(0, 10) <= today ? { resurface: true } : {}),
     })),
     open_count: open.length,
     done_recently: doneItems.length,

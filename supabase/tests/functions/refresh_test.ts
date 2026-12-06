@@ -185,3 +185,16 @@ dbTest("pantry tile: running-out names as data and a nudge from code", async (sq
   const [row] = await sql`select attention, status_text from tiles where id = ${tile.id}`;
   assertEquals([row.attention, row.status_text], ["nudge", "Mleko pewnie się kończy."]);
 });
+
+Deno.test("ideas due to come back are marked for next_up", () => {
+  const tile = { id: "t", key: "ideas", title: "Pomysły", pinned: "none", blocks: [{ type: "checklist", source: { kind: "items", scope: "tile" } }] };
+  const items = [
+    { id: "i1", tile_id: "t", kind: "idea", title: "Apka", resurface_at: "2026-11-29T10:00:00Z", done_at: null },
+    { id: "i2", tile_id: "t", kind: "idea", title: "Książka", resurface_at: "2026-12-10T10:00:00Z", done_at: null },
+    { id: "i3", tile_id: "t", kind: "idea", title: "Stara", resurface_at: null, done_at: null },
+  ];
+  const input = tileInput(tile, { items, routines: [], logs: [], events: [] }, "2026-11-30");
+  assertEquals((input.open_items as { id: string; resurface?: boolean }[]).map((i) => [i.id, i.resurface ?? false]), [
+    ["i1", true], ["i2", false], ["i3", false],
+  ]);
+});

@@ -164,3 +164,4 @@
 - 2026-12-06 · Zdjęcie bez tekstu jest dozwolone (`text` opcjonalny, gdy jest `image_path`); w historii czatu zapisane jako „[zdjęcie]”, obraz idzie do modelu tylko w tej jednej wiadomości · mniej tokenów, a zdjęcie i tak znika po 30 dniach.
 - 2026-12-06 · Reguła „zdjęcie tylko dodaje” wymuszona kodem (`ToolCtx.photo` → `update_pantry` bez `removed`), nie tylko promptem · tak jak potwierdzenia w 10.2.
 - 2026-12-06 · Pliki eksportu kasowane przez `maintenance` po 1 dniu · link i tak żyje 15 minut; nie ma powodu trzymać kopii danych dłużej.
+- 2026-12-06 · Licznik powrotów pomysłu podbija tylko `daily_digest` (gdy model dostał pomysły), nie `refresh_tiles` · jedno miejsce liczenia; `next_up` kafelka tylko podpowiada, nie zużywa powrotu.

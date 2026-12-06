@@ -84,6 +84,20 @@ export async function digestData(admin: Db, userId: string, profile: Row, now: D
   };
 }
 
+/** Ideas the digest brought back (10.5): the first time they return in
+ *  14 days, after the second they stay in their tile and stop coming back. */
+export async function resurfaced(admin: Db, userId: string, ideas: Row[], now: Date): Promise<void> {
+  if (!ideas.length) return;
+  const rows = await admin.select("items", { eq: { user_id: userId }, in: { column: "id", values: ideas.map((i) => i.id as string) } });
+  for (const r of rows) {
+    const count = ((r.resurface_count as number) ?? 0) + 1;
+    await admin.update("items", {
+      resurface_count: count,
+      resurface_at: count >= 2 ? null : new Date(now.getTime() + 14 * DAY).toISOString(),
+    }, { eq: { id: r.id, user_id: userId } });
+  }
+}
+
 export async function runDigest(deps: DigestDeps): Promise<{ sent: number }> {
   const { admin } = deps;
   const now = deps.now();
@@ -159,6 +173,7 @@ async function digestFor(deps: DigestDeps, userId: string, now: Date): Promise<b
       push = res.data.push.trim().replace(/\s+/g, " ");
       if (push.length > 110) push = push.slice(0, 109).trimEnd() + "…";
       message = res.data.message.trim() || null;
+      await resurfaced(admin, userId, data.ideas as Row[], now);
     }
   }
 
