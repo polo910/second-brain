@@ -145,3 +145,7 @@
 - 2026-11-30 · „Usuń historię chatu” kasuje wiersze `messages` bezpośrednio przez klienta Supabase (RLS), a pamięć czatu w apce jest czyszczona · `messages` nie są w lokalnej bazie; usunięcie jest trwałe (nie ma `deleted_at`).
 - 2026-11-30 · Sekcja „Prywatność i dane” tylko po zalogowaniu; po usunięciu konta apka czyści lokalną bazę i wylogowuje; przy błędzie zostaje zalogowana z komunikatem · w trybie demo nie ma konta ani danych na serwerze.
 - 2026-12-06 · Plan tygodnia bez nowego narzędzia: model woła `get_day_overview` dla kolejnych dni (mieści się w limicie 12 wywołań) · kontrakt 10.2 zostaje bez zmian.
+- 2026-12-06 · `log_metric.meta` jako obiekt `{sets, reps}` (oba nullable), nie dowolny JSON · tryb ścisły schematów (10.2) nie pozwala na obiekt o dowolnych polach; serie×powtórzenia to przykład ze specyfikacji.
+- 2026-12-06 · `show_forecast` domyślnie: jednostka kg/lb i klucz/nazwa bez „waga/masa/weight/body” · 10.5: „tak dla ciężarów, nie dla masy ciała”.
+- 2026-12-06 · Pomiar z `recorded_at` z wcześniejszego dnia zapisany na 12:00 czasu użytkownika; inna jednostka niż istniejąca metryka = błąd do modelu · południe jest bezpieczne względem `day_rollover`; błąd jednostki chroni serię przed mieszaniem kg i lb.
+- 2026-12-06 · `log_metric` dostępne też w `quick_add` („przysiad 80 kg” w polu „Wrzuć coś…”) · to zapis nowej rzeczy, tak jak pozostałe narzędzia sortera.

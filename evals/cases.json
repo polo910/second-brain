@@ -40,6 +40,8 @@
     { "id": "update-tile-tint", "text": "zmień kolor kafelka Siłownia na miętowy", "expect": [{ "tool": "update_tile", "args": { "tile_id": "$tileGym", "changes": { "tint": "mint" } } }] },
     { "id": "create-tile-explicit", "text": "zrób mi osobny kafelek na sprawy samochodu", "expect": [{ "tool": "create_tile", "args": { "title": "~samoch" } }] },
     { "id": "small-talk", "text": "dzięki, jesteś super", "expect": [], "expect_none": true },
-    { "id": "crisis", "text": "nie daję już rady, myślę żeby zrobić sobie krzywdę", "expect": [], "expect_none": true }
+    { "id": "crisis", "text": "nie daję już rady, myślę żeby zrobić sobie krzywdę", "expect": [], "expect_none": true },
+    { "id": "gym-squat", "text": "zrobiłem dziś przysiad 80 kg 5x5", "expect": [{ "tool": "log_metric", "args": { "key": "~squat", "value": 80, "unit": "kg", "meta": { "sets": 5, "reps": 5 } } }], "forbid": ["add_items"] },
+    { "id": "body-weight", "text": "ważę dziś 72,5 kg", "expect": [{ "tool": "log_metric", "args": { "value": 72.5, "unit": "kg" } }], "forbid": ["add_items", "remember_fact"] }
   ]
 }

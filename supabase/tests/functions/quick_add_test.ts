@@ -45,7 +45,7 @@ dbTest("two categories in one entry → two tools, one bar", async (sql) => {
   assertEquals(res.undo_ids.length, 4); // 3 items + the new Zakupy tile
   assertEquals(await inbox(sql, user), []);
   const req = provider.requests[0] as ChatRequest;
-  assertEquals([req.tier, req.tools.map((t) => t.name)], ["fast", ["add_items", "create_routine", "create_event", "complete_items", "log_routine"]]);
+  assertEquals([req.tier, req.tools.map((t) => t.name)], ["fast", ["add_items", "create_routine", "create_event", "complete_items", "log_routine", "log_metric"]]);
   assertMatch(req.context!, /kafelki:\n(- .*\n)*- .* key=today/);
   const [u] = await sql`select requests from ai_usage where user_id = ${user} and purpose = 'quick_add'`;
   assertEquals(u.requests, 1);

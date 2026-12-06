@@ -14,7 +14,7 @@ import { runTool, type ToolCtx, toolByName } from "../_shared/tools.ts";
 export const quickLimits = { tools: 3, timeoutMs: 8_000, perHour: 60, textMax: 2000 };
 
 /** Tools the sorter may use: only ones that save something new or tick it off. */
-export const quickTools = ["add_items", "create_routine", "create_event", "complete_items", "log_routine"]
+export const quickTools = ["add_items", "create_routine", "create_event", "complete_items", "log_routine", "log_metric"]
   .map((n) => toolByName.get(n)!);
 
 export interface QuickInput {
@@ -80,6 +80,11 @@ function savedRows(name: string, args: Row, result: Row): Saved[] {
       return [{ table: "routines", id: result.routine_id as string, title: String(args.title).trim(), ...tile }];
     case "create_event":
       return [{ table: "events", id: result.event_id as string, title: String(args.title).trim(), ...tile }];
+    case "log_metric":
+      return [{
+        table: "metric_entries", id: result.metric_entry_id as string,
+        title: `${String(args.label).trim()}: ${result.value}${result.unit ? ` ${result.unit}` : ""}`, ...tile,
+      }];
     default:
       return []; // ticking off saves nothing new
   }

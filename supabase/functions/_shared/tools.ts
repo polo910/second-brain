@@ -7,7 +7,6 @@
 // minimum or pattern. Lengths, ranges and formats are checked by the
 // backend when the tool runs (tools.ts part 2), not here.
 //
-// `log_metric` and `update_pantry` come later (stage 3).
 
 import type { Db, Row } from "./db.ts";
 import type { ToolDef } from "./llm_provider.ts";
@@ -266,6 +265,24 @@ export const tools: ToolDef[] = [
       time: nullable("string", time),
       yearly: { type: "boolean", description: "co roku, np. urodziny" },
       remind_days_before: orNull(arrayOf({ type: "integer" }), "dni przed, 0 = w dniu; null = 7, 1, 0"),
+      tile_hint: tileHint,
+    }),
+  },
+  {
+    name: "log_metric",
+    description:
+      "Zapisuje pomiar (np. przysiad 80 kg, waga 72,5 kg, sen 7 h). Tworzy metrykę, jeśli jej nie ma. " +
+      "Dla tej samej rzeczy używaj zawsze tego samego key (lista metryk w kontekście).",
+    schema: obj({
+      key: str("snake_case z jednostką, np. squat_kg, body_weight_kg, sleep_h"),
+      label: str("krótka nazwa, np. Przysiad"),
+      unit: nullable("string", "np. kg, powt., h, km"),
+      value: { type: "number" },
+      meta: orNull(
+        obj({ sets: nullable("integer"), reps: nullable("integer") }),
+        "serie i powtórzenia, np. 5x5; null, gdy nie dotyczy",
+      ),
+      recorded_at: nullable("string", "RRRR-MM-DD; null = teraz"),
       tile_hint: tileHint,
     }),
   },
@@ -567,9 +584,9 @@ export function validateBlocks(v: unknown, size: string): Row[] {
 const keyRe = /^[a-z][a-z0-9_]{0,39}$/;
 
 /** Kinds of data a new tile is made for (templates in 10.2). */
-export type TileKind = "tasks" | "shopping" | "notes" | "routines" | "events";
+export type TileKind = "tasks" | "shopping" | "notes" | "routines" | "events" | "metric";
 
-const templates: Record<TileKind, { icon: string; tint: string; blocks: Row[] }> = {
+const templates: Record<Exclude<TileKind, "metric">, { icon: string; tint: string; blocks: Row[] }> = {
   tasks: {
     icon: "list_checks",
     tint: "sky",
@@ -606,6 +623,23 @@ const templates: Record<TileKind, { icon: string; tint: string; blocks: Row[] }>
   },
 };
 
+/** Template for a metric tile (10.2): status + chart + stat of that metric. */
+export function metricTemplate(key: string, weight: boolean): { icon: string; tint: string; blocks: Row[] } {
+  return {
+    icon: weight ? "barbell" : "heartbeat",
+    tint: "lavender",
+    blocks: [
+      { type: "status" },
+      {
+        type: "chart",
+        variant: "line",
+        source: { kind: "metric", key, range_days: 56, agg: weight ? "max" : "last", bucket: "week" },
+      },
+      { type: "stat", variant: "number", source: { kind: "metric", key, range_days: 56, agg: "last", bucket: "day" } },
+    ],
+  };
+}
+
 /** "Siłownia domowa" -> "silownia_domowa" (same rule as SQL match_tile). */
 export function keyFromName(name: string): string {
   const k = name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[łŁ]/g, "l")
@@ -637,6 +671,7 @@ export async function resolveTile(
   tileId: unknown,
   tileHint: unknown,
   kind: TileKind,
+  template?: { icon: string; tint: string; blocks: Row[] },
 ): Promise<ResolvedTile | null> {
   if (tileId != null) {
     const [tile] = await owned(ctx, "tiles", [id(tileId, "tile_id")]);
@@ -651,7 +686,7 @@ export async function resolveTile(
     await touchTile(ctx, tile);
     return { id: tile.id as string, title: tile.title as string, created: false };
   }
-  const t = templates[kind];
+  const t = template ?? templates[kind as Exclude<TileKind, "metric">];
   const title = hint.charAt(0).toUpperCase() + hint.slice(1);
   const [tile] = await ctx.db.insert("tiles", [{
     user_id: ctx.userId,
@@ -1033,6 +1068,68 @@ handlers.create_event = async (a, ctx) => {
     },
     tables: tile ? ["events", "tiles"] : ["events"],
     undoIds: [ev.id as string, ...(tile?.created ? [tile.id] : [])],
+  };
+};
+
+// --- metrics (10.2, 10.5) ------------------------------------------------------
+
+const weightUnits = new Set(["kg", "lb", "lbs"]);
+const bodyWeightRe = /waga|masa|weight|body/i;
+
+/** Forecast on by default for lifted weights, not for body weight (10.5). */
+export function forecastByDefault(key: string, label: string, unit: string | null): boolean {
+  return unit != null && weightUnits.has(unit.toLowerCase()) && !bodyWeightRe.test(`${key} ${label}`);
+}
+
+handlers.log_metric = async (a, ctx) => {
+  const key = typeof a.key === "string" ? a.key.trim() : "";
+  if (!metricKeyRe.test(key)) fail("key: snake_case, małe litery i cyfry, do 40 znaków, np. squat_kg.");
+  const label = text(a.label, "label", 40);
+  const unit = optText(a.unit, "unit", 12);
+  const value = num(a.value, "value");
+  if (Math.abs(value) > 1_000_000) fail("value: liczba poza zakresem.");
+  let meta: Row | null = null;
+  if (a.meta != null) {
+    if (typeof a.meta !== "object" || Array.isArray(a.meta)) fail("meta: obiekt {sets, reps} albo null.");
+    const m = a.meta as Row;
+    meta = {};
+    if (m.sets != null) meta.sets = int(m.sets, "meta.sets", 1, 100);
+    if (m.reps != null) meta.reps = int(m.reps, "meta.reps", 1, 1000);
+    if (Object.keys(meta).length === 0) meta = null;
+  }
+  let recordedAt = ctx.now.toISOString();
+  if (a.recorded_at != null) {
+    const d = day(a.recorded_at, "recorded_at", ctx.today);
+    if (d > ctx.today) fail("recorded_at: pomiar nie może być z przyszłości.");
+    if (d < ctx.today) recordedAt = zonedInstant(d, "12:00", (ctx.profile.timezone as string) ?? "Europe/Warsaw").toISOString();
+  }
+
+  const [existing] = await ctx.db.select("metrics", { eq: { key } });
+  if (existing && unit && existing.unit && String(existing.unit).toLowerCase() !== unit.toLowerCase()) {
+    fail(`unit: metryka ${key} jest w ${existing.unit}; przelicz wartość albo użyj innego key.`);
+  }
+  const weight = forecastByDefault(key, label, unit ?? (existing?.unit as string | null) ?? null);
+  const metric = existing ?? (await ctx.db.insert("metrics", [{
+    user_id: ctx.userId, key, label, unit, show_forecast: weight,
+  }]))[0];
+  const [entry] = await ctx.db.insert("metric_entries", [{
+    user_id: ctx.userId, metric_id: metric.id, value, meta, recorded_at: recordedAt,
+  }]);
+  const tile = await resolveTile(ctx, null, a.tile_hint, "metric", metricTemplate(key, weight));
+  const tables = ["metric_entries", ...(existing ? [] : ["metrics"]), ...(tile ? ["tiles"] : [])];
+  return {
+    result: {
+      metric_entry_id: entry.id,
+      metric_id: metric.id,
+      ...(existing ? {} : { metric_created: true }),
+      value,
+      unit: metric.unit ?? null,
+      tile_id: tile?.id ?? null,
+      tile_title: tile?.title ?? null,
+      ...(tile?.created ? { tile_created: true } : {}),
+    },
+    tables,
+    undoIds: [entry.id as string, ...(tile?.created ? [tile.id] : [])],
   };
 };
 
