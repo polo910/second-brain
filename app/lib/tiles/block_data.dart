@@ -16,7 +16,7 @@ class ProgressData extends BlockData {
 }
 
 /// Where a list entry comes from, so a tap knows what to change.
-enum EntrySource { sample, item, routine, event }
+enum EntrySource { sample, item, routine, event, pantry }
 
 class ListEntry {
   const ListEntry({

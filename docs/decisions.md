@@ -158,3 +158,4 @@
 - 2026-12-06 · Produkt widoczny ponownie liczy się jako nowy zakup tylko, gdy był `gone` albo jego `estimated_gone_at` minął; inaczej zdjęcie tylko potwierdza, że jest · zdjęcie lodówki dzień po zakupach nie może zawyżać `times_added`.
 - 2026-12-06 · „Mediana odstępów między zakupami” (10.5) liczona jako mediana z ostatniego odstępu i poprzedniego szacunku · schemat (9.2) nie przechowuje historii zakupów, a zmiana kontraktu wymagałaby decyzji (opisane w Blokerach).
 - 2026-12-06 · Pierwsze `update_pantry` tworzy kafelek „Lodówka” (szablon spiżarni z 10.2), jeśli żaden kafelek nie pokazuje źródła `pantry` · narzędzie nie ma `tile_hint` w kontrakcie, a bez kafelka spiżarnia byłaby niewidoczna.
+- 2026-12-06 · Spiżarnia w apce: „kończy się” = `estimated_gone_at` minął albo minie w ciągu 24 h; dotknięcie chipa produktu = `status = gone` (nie ma `deleted_at`) · najprostsze działanie zgodne z 10.5; produkt wraca przy kolejnym `update_pantry`.

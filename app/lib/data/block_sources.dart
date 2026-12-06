@@ -34,6 +34,7 @@ class SourceSnapshot {
     this.events = const [],
     this.metrics = const [],
     this.metricEntries = const [],
+    this.pantry = const [],
     this.rollover = '04:00',
   });
 
@@ -43,6 +44,7 @@ class SourceSnapshot {
   final List<Event> events;
   final List<Metric> metrics;
   final List<MetricEntry> metricEntries;
+  final List<PantryItem> pantry;
   final String rollover;
 }
 
@@ -134,9 +136,41 @@ class BlockSources {
           for (final (e, _) in upcoming)
             ListEntry(id: e.id, label: e.title, source: EntrySource.event),
         ];
+      case model.SourceKind.pantry:
+        return pantryEntries(source.filter);
       default:
-        return null; // metric, pantry: later stages
+        return null; // metric: values, not a list
     }
+  }
+
+  // ---- pantry (10.5) ----
+
+  /// A stock estimate, never food safety: "running out" means the
+  /// estimate passes within a day or already has.
+  bool runningOut(PantryItem p) =>
+      p.estimatedGoneAt != null &&
+      !p.estimatedGoneAt!.isAfter(now.add(const Duration(days: 1)));
+
+  /// In-stock products; `running_out` only those probably ending, the
+  /// soonest first. Tapping one marks it gone.
+  List<ListEntry> pantryEntries(String? filter) {
+    final list =
+        [
+          for (final p in snap.pantry)
+            if (p.status == 'in_stock' &&
+                (filter != 'running_out' || runningOut(p)))
+              p,
+        ]..sort((a, b) {
+          final x = a.estimatedGoneAt, y = b.estimatedGoneAt;
+          if (x == null || y == null) {
+            return x == null ? (y == null ? 0 : 1) : -1;
+          }
+          return x.compareTo(y);
+        });
+    return [
+      for (final p in list)
+        ListEntry(id: p.id, label: p.name, source: EntrySource.pantry),
+    ];
   }
 
   // ---- items ----

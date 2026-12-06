@@ -397,6 +397,7 @@ class LocalDb extends _$LocalDb {
       events: await select(events).get(),
       metrics: await select(metrics).get(),
       metricEntries: await select(metricEntries).get(),
+      pantry: await select(pantryItems).get(),
       rollover: profile?.dayRollover ?? '04:00',
     );
   }
@@ -410,6 +411,7 @@ class LocalDb extends _$LocalDb {
       events,
       metrics,
       metricEntries,
+      pantryItems,
       profiles,
     ]),
   );

@@ -412,10 +412,12 @@ class _EntryRow extends ConsumerWidget {
               title: Text(l10n.entryRename),
               onTap: () => Navigator.pop(context, 'rename'),
             ),
-            ListTile(
-              title: Text(l10n.entryMove),
-              onTap: () => Navigator.pop(context, 'move'),
-            ),
+            // Pantry products belong to the pantry, not to a tile.
+            if (entry.source != EntrySource.pantry)
+              ListTile(
+                title: Text(l10n.entryMove),
+                onTap: () => Navigator.pop(context, 'move'),
+              ),
             ListTile(
               title: Text(l10n.entryDelete),
               onTap: () => Navigator.pop(context, 'delete'),

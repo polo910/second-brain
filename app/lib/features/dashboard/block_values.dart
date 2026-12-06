@@ -49,6 +49,7 @@ class EntryActions {
     EntrySource.item => 'items',
     EntrySource.routine => 'routines',
     EntrySource.event => 'events',
+    EntrySource.pantry => 'pantry_items',
     EntrySource.sample => null,
   };
 
@@ -77,6 +78,10 @@ class EntryActions {
         });
       case EntrySource.routine:
         await _toggleRoutine(db, e);
+      case EntrySource.pantry:
+        await db.patchRow('pantry_items', e.id, {
+          'status': e.done ? 'in_stock' : 'gone',
+        });
       default:
         return; // events are not checkable
     }
@@ -160,6 +165,15 @@ class EntryActions {
       return () async =>
           _sample.insert(tileId, blockIndex, removed.$1, removed.$2);
     }
+    if (e.source == EntrySource.pantry) {
+      // Pantry rows have no deleted_at: removing one means it is gone.
+      await db.patchRow(table, e.id, {'status': 'gone'});
+      _sync();
+      return () async {
+        await db.patchRow(table, e.id, {'status': 'in_stock'});
+        _sync();
+      };
+    }
     await db.softDelete(table, e.id);
     _sync();
     return () async {
@@ -180,7 +194,9 @@ class EntryActions {
       _sample.rename(tileId, blockIndex, e.id, label);
       return;
     }
-    await db.patchRow(table, e.id, {'title': label});
+    await db.patchRow(table, e.id, {
+      e.source == EntrySource.pantry ? 'name' : 'title': label,
+    });
     _sync();
   }
 
@@ -203,6 +219,7 @@ class EntryActions {
   ) async {
     final db = _db;
     final table = tableOf(e);
+    if (e.source == EntrySource.pantry) return; // pantry rows have no tile
     if (db == null || table == null) {
       _sample.move(fromTile, blockIndex, e.id, toTile);
       return;

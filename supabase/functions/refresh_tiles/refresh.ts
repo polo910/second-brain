@@ -101,6 +101,8 @@ interface UserData {
   /** Live metrics and their entries with `day` (user day), oldest first. */
   metrics?: Row[];
   metricEntries?: Row[];
+  /** In-stock pantry items with `running_out` (estimate passed), computed by code. */
+  pantry?: Row[];
 }
 
 function routineDueToday(r: Row, logs: Row[], today: string): boolean {
@@ -130,6 +132,7 @@ export function tileInput(tile: Row, d: UserData, today: string): Row {
   const routines = new Map<string, Row>();
   const events = new Map<string, Row>();
   const metrics = new Map<string, Row>();
+  let hasPantry = false;
   const doneToday = (r: Row) => d.logs.some((l) => l.routine_id === r.id && l.done_on === today);
   for (const b of (tile.blocks as Row[]) ?? []) {
     const s = b.source as Row | undefined;
@@ -152,6 +155,7 @@ export function tileInput(tile: Row, d: UserData, today: string): Row {
     if (s.kind === "events") {
       d.events.filter((e) => s.scope === "all" || e.tile_id === tile.id).forEach((e) => events.set(e.id as string, e));
     }
+    if (s.kind === "pantry") hasPantry = true;
     if (s.kind === "metric" && !metrics.has(s.key as string)) {
       const m = (d.metrics ?? []).find((x) => x.key === s.key);
       if (m) {
@@ -184,6 +188,15 @@ export function tileInput(tile: Row, d: UserData, today: string): Row {
     })),
     events: upcoming.map(({ e, next }) => ({ id: e.id, title: e.title, date: next, days_left: daysBetween(today, next!) })),
     ...(metrics.size ? { metrics: [...metrics.values()] } : {}),
+    ...(hasPantry
+      ? {
+        pantry: {
+          // "Pewnie się kończy": a stock estimate, never food safety (10.5).
+          probably_running_out: (d.pantry ?? []).filter((p) => p.running_out).slice(0, 8).map((p) => p.name),
+          in_stock_count: (d.pantry ?? []).length,
+        },
+      }
+      : {}),
   };
 }
 
@@ -269,7 +282,7 @@ async function refreshUser(deps: RefreshDeps, userId: string, now: Date) {
   }
 
   const today = userToday(profile, now);
-  const [tiles, items, routines, logs, events, metrics, entries] = await Promise.all([
+  const [tiles, items, routines, logs, events, metrics, entries, pantryRows] = await Promise.all([
     admin.select("tiles", { eq: { user_id: userId, state: "active" } }),
     admin.select("items", { eq: { user_id: userId }, isNull: ["deleted_at"] }),
     admin.select("routines", { eq: { user_id: userId, active: true }, isNull: ["deleted_at"] }),
@@ -281,9 +294,14 @@ async function refreshUser(deps: RefreshDeps, userId: string, now: Date) {
       isNull: ["deleted_at"],
       gte: { recorded_at: iso(new Date(now.getTime() - 57 * 86_400_000)) },
     }, { order: { column: "recorded_at", ascending: true } }),
+    admin.select("pantry_items", { eq: { user_id: userId, status: "in_stock" } }),
   ]);
   const metricEntries = withUserDays(entries, profile);
-  const data = { items, routines, logs, events, metrics, metricEntries };
+  const pantry = pantryRows.map((p) => ({
+    ...p,
+    running_out: p.estimated_gone_at != null && Date.parse(String(p.estimated_gone_at)) <= now.getTime(),
+  }));
+  const data = { items, routines, logs, events, metrics, metricEntries, pantry };
   const sent = new Map(tiles.map((t) => [t.id as string, tileInput(t, data, today)]));
   const input = { today, weekday: weekday(today), name: profile.display_name ?? null, tiles: [...sent.values()] };
 
@@ -313,6 +331,12 @@ async function refreshUser(deps: RefreshDeps, userId: string, now: Date) {
     const ok = s && !valid.has(t.tile_id) ? checkText(t, s, allowed) : null;
     if (ok) valid.set(t.tile_id, ok);
     else rejected++;
+  }
+
+  // A pantry tile with a passed estimate gets a nudge from code (10.5).
+  for (const [id, v] of valid) {
+    const p = sent.get(id)?.pantry as { probably_running_out: string[] } | undefined;
+    if (p?.probably_running_out.length && v.attention === "calm") v.attention = "nudge";
   }
 
   // At most 1 urgent and 2 nudge tiles; the rest calm, in display order (4.2).

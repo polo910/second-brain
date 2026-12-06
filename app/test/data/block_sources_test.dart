@@ -654,4 +654,93 @@ void main() {
       expect(data.last7, [false, false, false, true, true, true, true]);
     });
   });
+
+  group('pantry', () {
+    PantryItem pantry(
+      String id,
+      String name, {
+      DateTime? goneAt,
+      String status = 'in_stock',
+    }) => PantryItem(
+      id: id,
+      userId: 'u',
+      name: name,
+      category: 'dairy',
+      timesAdded: 1,
+      addedAt: created,
+      estimatedGoneAt: goneAt,
+      status: status,
+      updatedAt: created,
+    );
+    final snap = SourceSnapshot(
+      pantry: [
+        pantry('k', 'kasza', goneAt: DateTime(2027, 1, 20)),
+        pantry('m', 'mleko', goneAt: DateTime(2026, 11, 24, 8)), // passed
+        pantry('c', 'chleb', goneAt: DateTime(2026, 11, 25, 9)), // within a day
+        pantry('j', 'jajka', goneAt: DateTime(2026, 11, 20), status: 'gone'),
+        pantry('s', 'sól'),
+      ],
+    );
+    model.Block chips(String filter) => model.Block(
+      type: model.BlockType.chips,
+      source: model.Source(kind: model.SourceKind.pantry, filter: filter),
+    );
+
+    test('running_out: estimate passed or within a day, soonest first', () {
+      final s = BlockSources(snap, now);
+      final b = chips('running_out');
+      expect(labels(s.forBlock(tile('pantry', [b]), b)), ['mleko', 'chleb']);
+      final all = chips('all');
+      expect(labels(s.forBlock(tile('pantry', [all]), all)), [
+        'mleko',
+        'chleb',
+        'kasza',
+        'sól',
+      ]);
+      final e = (s.forBlock(tile('pantry', [b]), b)! as EntriesData).entries;
+      expect(e.first.source, EntrySource.pantry);
+    });
+
+    test('tapping a product marks it gone; delete is undoable', () async {
+      final db = LocalDb(NativeDatabase.memory());
+      addTearDown(db.close);
+      for (final p in snap.pantry) {
+        await db.into(db.pantryItems).insert(p);
+      }
+      final container = ProviderContainer(
+        overrides: [
+          localDbProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(container.dispose);
+      final actions = container.read(entryActionsProvider);
+      const milk = ListEntry(
+        id: 'm',
+        label: 'mleko',
+        source: EntrySource.pantry,
+      );
+      await actions.toggle('pantry', 1, milk);
+      var rows = await db.select(db.pantryItems).get();
+      expect(rows.firstWhere((r) => r.id == 'm').status, 'gone');
+
+      const bread = ListEntry(
+        id: 'c',
+        label: 'chleb',
+        source: EntrySource.pantry,
+      );
+      final undo = await actions.delete('pantry', 1, bread);
+      rows = await db.select(db.pantryItems).get();
+      expect(rows.firstWhere((r) => r.id == 'c').status, 'gone');
+      await undo!();
+      rows = await db.select(db.pantryItems).get();
+      expect(rows.firstWhere((r) => r.id == 'c').status, 'in_stock');
+
+      await actions.rename('pantry', 1, bread, 'chleb żytni');
+      rows = await db.select(db.pantryItems).get();
+      expect(rows.firstWhere((r) => r.id == 'c').name, 'chleb żytni');
+      final outbox = await db.pendingOutbox();
+      expect(outbox.every((o) => o.target == 'pantry_items'), isTrue);
+    });
+  });
 }

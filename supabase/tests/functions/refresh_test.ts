@@ -162,3 +162,26 @@ Deno.test("metric tiles send the last value and the forecast as data (10.5)", ()
   }, "2026-11-30");
   assertEquals((plain.metrics as { forecast?: unknown }[])[0].forecast, undefined);
 });
+
+dbTest("pantry tile: running-out names as data and a nudge from code", async (sql) => {
+  const user = await newUser(sql);
+  await sql`update profiles set ai_consent_at = now(), ai_consent_version = ${aiConsentVersion} where id = ${user}`;
+  const [tile] = await sql`insert into tiles (user_id, key, title, position, blocks, refresh_after)
+    values (${user}, 'pantry', 'Lodówka', 5,
+            ${sql.json([{ type: "status" }, { type: "chips", source: { kind: "pantry", filter: "running_out" } }])},
+            now() - interval '1 second') returning id`;
+  await sql`insert into pantry_items (user_id, name, category, estimated_gone_at) values
+    (${user}, 'mleko', 'dairy', now() - interval '1 hour'),
+    (${user}, 'kasza', 'dry', now() + interval '30 days')`;
+  await sql`insert into pantry_items (user_id, name, category, status, estimated_gone_at)
+    values (${user}, 'jajka', 'dairy', 'gone', now() - interval '2 days')`;
+  const provider = new ScriptedProvider([], [{
+    tiles: [{ tile_id: tile.id, status: "Mleko pewnie się kończy.", next_up: null, attention: "calm", suggested_rank: null }],
+  }]);
+  await runRefresh({ admin: pgDb(sql, null), provider, now: () => new Date() });
+  const input = JSON.parse((provider.requests[0] as { input: string }).input);
+  const sent = input.tiles.find((t: { tile_id: string }) => t.tile_id === tile.id);
+  assertEquals(sent.pantry, { probably_running_out: ["mleko"], in_stock_count: 2 });
+  const [row] = await sql`select attention, status_text from tiles where id = ${tile.id}`;
+  assertEquals([row.attention, row.status_text], ["nudge", "Mleko pewnie się kończy."]);
+});
