@@ -283,3 +283,19 @@ dbTest("photo of another user or a missing file is invalid input", async (sql) =
     assertEquals(provider.requests.length, 0);
   }
 });
+
+dbTest("at most 10 photos a day; text messages still go through", async (sql) => {
+  const user = await consentingUser(sql);
+  for (let i = 0; i < 10; i++) {
+    await sql`insert into messages (user_id, role, content, channel, meta, created_at)
+      values (${user}, 'user', '[zdjęcie]', 'chat', ${sql.json({ image_path: `${user}/x${i}.jpg` })}, now() - interval '2 hours')`;
+  }
+  const files = new MemoryFiles();
+  const path = `${user}/${crypto.randomUUID()}.jpg`;
+  files.put("photos", path, new Uint8Array([1]));
+  const photo = await chat(sql, user, [text("x")], { text: null, image_path: path }, files);
+  assertEquals(event(photo.events, "error")[0], { code: "rate_limited", retryable: true });
+  assertEquals(photo.provider.requests.length, 0);
+  const plain = await chat(sql, user, [text("Jasne.")]);
+  assertEquals(plain.names.at(-1), "done");
+});

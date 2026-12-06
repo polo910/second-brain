@@ -27,6 +27,7 @@ export const limits = {
   /** Messages per user (12). */
   perMinute: 10,
   perDay: 150,
+  photosPerDay: 10,
   textMax: 2000,
   /** A request still running (platform wall clock); a retry must wait. */
   inProgressMs: 150_000,
@@ -197,7 +198,7 @@ export async function runChat(input: ChatInput, deps: ChatDeps, emit: (e: ChatEv
     }
 
     if (!hasAiConsent(profile)) throw new ApiError("consent_required");
-    await checkRateLimits(db, deps.now());
+    await checkRateLimits(db, deps.now(), input.image_path != null);
     // Context first, so the history does not contain the new message yet.
     const { context, history, today } = await buildContext(db, profile, deps.now());
     toolCtx.today = today;
@@ -356,7 +357,7 @@ async function questionOf(db: Db, token: string): Promise<string | null> {
 }
 
 /** 10 messages a minute and 150 a day per user (12). */
-async function checkRateLimits(db: Db, now: Date): Promise<void> {
+async function checkRateLimits(db: Db, now: Date, photo = false): Promise<void> {
   const since = (ms: number) => new Date(now.getTime() - ms).toISOString();
   const day = await db.select("messages", {
     eq: { role: "user" },
@@ -367,4 +368,6 @@ async function checkRateLimits(db: Db, now: Date): Promise<void> {
   if (minute.length >= limits.perMinute || day.length >= limits.perDay) {
     throw new ApiError("rate_limited", "message limit");
   }
+  const photos = day.filter((m) => (m.meta as Row | null)?.image_path != null).length;
+  if (photo && photos >= limits.photosPerDay) throw new ApiError("rate_limited", "photo limit");
 }
