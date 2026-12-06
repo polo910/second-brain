@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: **5 — Szlif i publikacja** (specyfikacja, sekcja 13)
+Bieżący etap: **6 — Później** (etap 5 zamknięty w kodzie; beta czeka na kroki ręczne z `docs/release.md`) (specyfikacja, sekcja 13)
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -98,7 +98,19 @@ Już zrobione wcześniej: eksport danych (3.12–3.13), „Zgłoś odpowiedź”
 - [x] 5.3 Przegląd kosztów: funkcja SQL `ai_usage_report(from, to)` (tylko `service_role`): na dzień i model — aktywni użytkownicy, żądania, tokeny, udział cache, średnio na użytkownika, top 10 użytkowników; `docs/costs.md` jak czytać i co sprawdzić (cache, limity). Test SQL. Spec: 12
 - [x] 5.4 Formularze prywatności sklepów: `docs/data_inventory.json` (każda tabela/dane → kategoria App Privacy i Data safety, cel, czy powiązane z użytkownikiem, podprocesor) + `docs/store_privacy.md` z odpowiedziami; test, że inwentarz obejmuje wszystkie tabele z eksportu i dane wysyłane do AI/FCM. Spec: 12
 - [x] 5.5 Przygotowanie bety: `docs/release.md` (wersjonowanie, TestFlight, Google Play test zamknięty 12 testerów × 14 dni, usuwanie konta przez WWW, kategoria wiekowa 18+, checklista przed wysyłką) + test spójności wersji z `pubspec.yaml`. Spec: 12, 13
-- [ ] 5.6 Podsumowanie etapu w dzienniku: co zrobić ręcznie przed betą.
+- [x] 5.6 Podsumowanie etapu w dzienniku: co zrobić ręcznie przed betą.
+
+## Etap 6 — Później
+
+Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w testach; natywne części do sprawdzenia na telefonie.
+
+- [ ] 6.1 Blokada biometrią: przełącznik w Ustawieniach, ekran blokady przy starcie i po powrocie po 5 min w tle, `local_auth` za interfejsem. Testy widgetu. Spec: 12
+- [ ] 6.2 Własny przycisk mikrofonu w chacie i w „Wrzuć coś…”: rozpoznawanie mowy (pl-PL) za interfejsem, tekst trafia do pola przed wysłaniem. Testy na fałszywym rozpoznawaniu. Spec: 13
+- [ ] 6.3 Widget systemowy „Na dziś” (postęp + następna rzecz): dane zapisywane przez apkę (`home_widget`) po każdej zmianie; układ natywny do zrobienia ręcznie. Test zapisu danych. Spec: 13
+- [ ] 6.4 Integracja z kalendarzem (tylko odczyt): wydarzenia z kalendarza telefonu w planie dnia (`get_day_overview` dostaje je od apki w żądaniu). Testy. Spec: 13, 10.5
+- [ ] 6.5 Realtime przez Broadcast zamiast Postgres Changes: wyzwalacz `realtime.broadcast_changes` na kanał użytkownika, apka słucha kanału. Testy SQL + Dart. Spec: 8.1, 13
+- [ ] 6.6 Adapter OpenAI-kompatybilny w `llm_provider.ts` (model open source na vLLM/innym inference) + instrukcja przebiegu `/evals` na nim. Testy na fałszywym `fetch`. Spec: 10.1, 12
+- [ ] 6.7 Podsumowanie etapu w dzienniku.
 
 ## Blokery
 
@@ -200,3 +212,5 @@ Już zrobione wcześniej: eksport danych (3.12–3.13), „Zgłoś odpowiedź”
 - 2026-12-06 · 5.3 gotowe: migracja `ai_usage_report(from, to)` (dzień × model × cel: użytkownicy, żądania, tokeny, udział cache, żądania na osobę, tokeny na żądanie) i `ai_usage_top_users` — tylko `service_role`; wiadomości ze zdjęciem liczone jako cel `photo`; `docs/costs.md` (jak czytać, co sprawdzić po wdrożeniu, jak policzyć koszt na osobę). Test SQL + asercja w teście chatu. Ręcznie po wdrożeniu: sprawdzić `cache_share` dla `chat`.
 - 2026-12-06 · 5.4 gotowe: `docs/data_inventory.json` (14 tabel z eksportu + e-mail/konto i zdjęcia, kategorie App Privacy i Data safety, cele, podprocesorzy, odpowiedzi ogólne) i `docs/store_privacy.md` (tabele do przeklejenia do App Store Connect i Play Console, podprocesorzy do polityki prywatności); testy Deno: inwentarz = tabele eksportu, wszyscy podprocesorzy, każda kategoria w odpowiedziach. Ręcznie: przegląd z prawnikiem, link WWW do usuwania konta (Google Play).
 - 2026-12-06 · 5.5 gotowe: `docs/release.md` (wersjonowanie z `pubspec.yaml`, identyfikatory do decyzji, lista „przed pierwszą betą”: prawo, backend, Firebase, logowanie, usuwanie konta przez WWW, 18+, podpis Androida; TestFlight; Google Play test zamknięty 12 testerów × 14 dni; checklista przed każdą wysyłką) + test Deno formatu wersji i jej opisu. Decyzje sklepowe w Blokerach.
+- 2026-12-06 · 5.6 Etap 5 zamknięty w kodzie. Testy: `flutter test` 301, `supabase/tests/run.sh` 17 plików SQL + 162 testy Deno — zielone. Ręcznie przed betą: kroki z `docs/release.md` (prawnik, DPA, polityka prywatności, projekt Supabase w UE, Firebase, OAuth Google/Apple, podpis Androida, strona WWW usuwania konta, identyfikatory i nazwa apki), potem TestFlight i test zamknięty Google Play (12 testerów × 14 dni). Na telefonie: ekran „Co o mnie pamiętasz”, komunikat limitu zdjęć. Etap 6 rozbity na zadania 6.1–6.7.
+- 2026-12-06 · **Podsumowanie nocy** (gałąź `night`): zrobione — cały etap 4 (siłownia: `log_metric`, źródło `metric`, prognoza Dart+TS na wspólnych wektorach, klocki `chart` line/week_bars, `stat`, `slider`; lodówka: `update_pantry` z szacowaniem zużycia, źródło `pantry` i `nudge` z kodu, zdjęcie w chacie bez EXIF + Storage + mocny model, sprzątanie zdjęć po 30 dniach, zestaw ocen `evals/fridge`; powracanie pomysłów; plan dnia/tygodnia) i cały etap 5 w kodzie (limit 10 zdjęć/dobę, „Co o mnie pamiętasz”, raport kosztów `ai_usage_report`, formularze prywatności sklepów, przewodnik bety), plus poprawka testu `daily_digest` zależnego od godziny i „Ogranicz ruch” z apki działający globalnie. Zablokowane / ręcznie: 10 zdjęć lodówek do `evals/fridge` (kryterium etapu 4), historia zakupów w spiżarni (uwaga do 9.2), decyzje sklepowe (identyfikatory, podpis, strona usuwania konta), wcześniejsze blokery (Firebase, Vault/cron). Obejrzeć na telefonie: wykresy i suwak na kafelkach (wszystkie motywy), zdjęcie lodówki z aparatu/galerii na iOS i Androidzie (nowa wtyczka `image_picker`), kafelek Lodówka, plan dnia w chacie, ekran „Co o mnie pamiętasz”. Nic nie było uruchomione na urządzeniu ani na prawdziwym Supabase.
