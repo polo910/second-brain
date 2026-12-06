@@ -223,6 +223,11 @@ dbTest("get_day_overview gathers the day", async (sql) => {
   const todayView = ok(await runTool("get_day_overview", { date: today }, withBlock)).result;
   assertEquals(todayView.weekday, 1);
   assertEquals((todayView.main_block as { label: string }).label, "praca");
+  // Windows for planning, from the profile (day 08:00, evening 19:30, quiet 22:30) and the main block.
+  assertEquals(todayView.windows, {
+    morning: "08:00–12:00", afternoon: "12:00–19:30", evening: "19:30–22:30",
+    before_main: "08:00–09:00", after_main: "17:00–19:30",
+  });
   // Earlier unfinished tasks stay on today's list; tasks with a time come first.
   assertEquals((todayView.tasks as { title: string }[]).map((t) => t.title), ["Pranie", "Rachunki"]);
   assertEquals((todayView.routines as Record<string, unknown>[]).map((r) => [r.title, r.done, r.note ?? null]), [
@@ -233,6 +238,7 @@ dbTest("get_day_overview gathers the day", async (sql) => {
   assertEquals((todayView.facts as { fact: string }[]).map((f) => f.fact), ["Pracuje zdalnie"]);
 
   const tomorrow = ok(await runTool("get_day_overview", { date: "2026-12-01" }, ctx)).result;
+  assertEquals(Object.keys(tomorrow.windows as object), ["morning", "afternoon", "evening"]);
   assertEquals((tomorrow.tasks as { title: string }[]).map((t) => t.title), ["Dentysta"]);
   assertEquals((tomorrow.events as { title: string }[]).map((e) => e.title), ["Imieniny"]);
   assertEquals((tomorrow.routines as { title: string }[]).map((r) => r.title), ["Trening"]);

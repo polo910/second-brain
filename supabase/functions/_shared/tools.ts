@@ -1362,6 +1362,28 @@ handlers.search = async (a, ctx) => {
 /** Monday of the week containing `date`. */
 const weekStart = (date: string) => addDays(date, 1 - weekday(date));
 
+/** Clock ranges of the day windows (`due_window`) for planning (10.5),
+ *  from the profile: day start, evening start, quiet hours, main block. */
+export function dayWindows(
+  profile: Row,
+  mainBlock: { from: string; to: string } | null,
+): Record<string, string> {
+  const start = hhmm(profile.day_start ?? "08:00");
+  const evening = hhmm(profile.evening_start ?? "19:30");
+  const night = hhmm(profile.quiet_from ?? "22:30");
+  const noon = start < "12:00" ? "12:00" : start;
+  const out: Record<string, string> = {
+    morning: `${start}–${noon}`,
+    afternoon: `${noon}–${evening}`,
+    evening: `${evening}–${night}`,
+  };
+  if (mainBlock) {
+    out.before_main = `${start}–${mainBlock.from}`;
+    out.after_main = `${mainBlock.to}–${evening}`;
+  }
+  return out;
+}
+
 handlers.get_day_overview = async (a, ctx) => {
   const date = day(a.date, "date", ctx.today);
   const isToday = date === ctx.today;
@@ -1426,7 +1448,16 @@ handlers.get_day_overview = async (a, ctx) => {
     .map((f) => ({ id: f.id, fact: f.fact }));
 
   return {
-    result: { date, weekday: weekday(date), main_block: mainBlock, tasks, routines: routineList, events, facts },
+    result: {
+      date,
+      weekday: weekday(date),
+      main_block: mainBlock,
+      windows: dayWindows(ctx.profile, mainBlock),
+      tasks,
+      routines: routineList,
+      events,
+      facts,
+    },
     tables: [],
     undoIds: [],
   };
