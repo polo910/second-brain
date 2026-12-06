@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: **3 — Przypomnienia i minimum prawne** (specyfikacja, sekcja 13)
+Bieżący etap: **4 — Inteligentne dodatki** (specyfikacja, sekcja 13)
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -70,6 +70,24 @@ Bieżący etap: **3 — Przypomnienia i minimum prawne** (specyfikacja, sekcja 1
 - [x] 3.12 Funkcja `account`: eksport wszystkich danych do JSON (podpisany link 15 min) i usunięcie konta (Auth → kaskada). Testy. Spec: 8.5, 12
 - [x] 3.13 Apka: w Ustawieniach „Pobierz moje dane”, „Usuń konto” (z potwierdzeniem), „Polityka prywatności” (link), „Ukryj treść powiadomień”, „Usuń historię chatu”. Testy widgetu. Spec: 11, 12
 - [x] 3.14 Podsumowanie etapu w dzienniku: co sprawdzić na telefonach przez tydzień testów (czasy przypomnień, cisza nocna, budżet 6, oszczędzanie baterii) i co załatwić prawnie (polityka prywatności, DPA).
+
+## Etap 4 — Inteligentne dodatki
+
+- [ ] 4.1 Narzędzie `log_metric` (`tools.ts`): walidacja (klucz snake_case, liczba, jednostka, `recorded_at` w zakresie), metryka tworzona, gdy jej nie ma (`show_forecast` domyślnie dla ciężarów, nie dla masy ciała), pomiar, `tile_hint` → kafelek z szablonu metryki, „Cofnij”. Testy Deno. Spec: 10.2, 10.5
+- [ ] 4.2 Źródło `metric` w apce (`block_sources.dart`): seria z `metric_entries` po `range_days`, `agg` (max/avg/sum/last) i `bucket` (day/week, doba z `day_rollover`), najwyżej 12 punktów; seria dni dla `stat` streak/number. Testy jednostkowe. Spec: 4.2, 7
+- [ ] 4.3 Prognoza: regresja liniowa po agregacji tygodniowej z 8 tygodni (min. 5 punktów z 14 dni, płasko/malejąco → brak), 4 tygodnie naprzód; `lib/tiles/forecast.dart` i `_shared/forecast.ts` na wspólnych wektorach JSON. Testy w obu. Spec: 10.5
+- [ ] 4.4 Klocek `chart` line: `CustomPainter` low-poly (trójkąty pod linią, odcień z nachylenia, sześciokątne punkty, przerywana prognoza, 2–3 podpisy osi X, stany 0/1 pomiaru, duża liczba, opis dla czytnika, wejście sprężyną). Test widgetu + golden. Spec: 7
+- [ ] 4.5 Klocki `chart` week_bars i `stat` (number / streak: nigdy zero, po przerwie „5 z ostatnich 7 dni”). Testy widgetów + golden. Spec: 7, 4.1
+- [ ] 4.6 Klocek `slider`: gruby tor, kulka-kryształ, zapis do `metric_entries` (jeden na dobę, kolejny ruch nadpisuje) przez lokalną bazę i outbox. Testy. Spec: 4.1, 7, 8.6
+- [ ] 4.7 Dane metryk dla AI: `refresh_tiles` i kontekst chatu dostają ostatnie wartości i prognozę jako dane (`forecast: {value, month}`). Testy Deno. Spec: 10.4, 10.5
+- [ ] 4.8 Narzędzie `update_pantry`: dodanie/odświeżenie (`times_added`), usunięcie (`status = gone`), `estimated_gone_at` z tabeli trwałości albo mediany odstępów (3+ zakupy); szablon kafelka spiżarni. Testy Deno. Spec: 10.2, 10.5, 9.2
+- [ ] 4.9 Źródło `pantry` w apce (all / running_out) dla `chips` i `checklist`; kafelek spiżarni dostaje `nudge`, gdy termin minął (kod, nie AI). Testy. Spec: 4.2, 10.5
+- [ ] 4.10 Zdjęcie w chacie: wybór/aparat za interfejsem, zmniejszenie (1568 px, JPEG ~80%, ≤ 2 MB), bez EXIF, upload do `photos/{user_id}/…`, `image_path` w żądaniu. Testy na fałszywym pickerze i Storage. Spec: 8.5, 12
+- [ ] 4.11 `chat` ze zdjęciem: mocny model dostaje obraz z instrukcją z 10.5, wywołuje `update_pantry` (tylko dodaje), propozycja listy zakupów z produktów stałych; `maintenance` kasuje zdjęcia po 30 dniach (i stare eksporty). Testy Deno. Spec: 10.5, 12
+- [ ] 4.12 Zestaw ocen lodówki: `evals/fridge/` (format: zdjęcie + oczekiwana lista), skrypt liczący poprawki na zdjęcie (dopasowanie nazw z odmianą). Test skryptu na danych przykładowych; same zdjęcia → do zrobienia ręcznie. Spec: 13
+- [ ] 4.13 Powracanie pomysłów: `resurface_at` +3 dni przy zapisie, po przypomnieniu +14, po dwóch koniec (`resurface_count`); w digest i `next_up` kafelka Pomysły. Testy. Spec: 10.5
+- [ ] 4.14 Plan dnia i tygodnia: `get_day_overview` z oknami (`due_window`, `main_block`) i zadaniami bez `estimated_min`; prompt planowania (~ przy szacunkach, 1 ulepszenie); tydzień = kolejne wywołania dla dni. Testy Deno + przypadki w `/evals`. Spec: 10.5, 10.2
+- [ ] 4.15 Podsumowanie etapu w dzienniku: co obejrzeć na telefonie (wykresy, suwak, zdjęcie lodówki) i co zrobić ręcznie (10 zdjęć do ocen).
 
 ## Blokery
 
@@ -143,3 +161,4 @@ Bieżący etap: **3 — Przypomnienia i minimum prawne** (specyfikacja, sekcja 1
 - 2026-11-30 · 3.12 gotowe: Edge Function `account` (`account/account.ts` + `index.ts`): `export` → plik JSON ze wszystkich tabel w `exports/`, podpisany link 15 min; `delete` → pliki z `photos/` i `exports/`, potem użytkownik Auth (kaskada) → 204; buckety `photos` i `exports` w `config.toml`. Testy Deno na bazie: eksport tylko własnych danych bez tokenów, po usunięciu żadna z 14 tabel nie ma wierszy konta, inne konto nietknięte. Ręcznie: utworzyć buckety na projekcie (`supabase db push` / panel), sprawdzić link eksportu i usunięcie konta.
 - 2026-11-30 · 3.13 gotowe: `lib/data/account_api.dart` (eksport i usunięcie przez funkcję `account`, czyszczenie chatu, `setProfileSetting` dla `profiles.settings`), `features/settings/privacy_section.dart` w Ustawieniach: „Ukryj treść powiadomień” (planer i push to respektują), „Pobierz moje dane” (okno z linkiem: otwórz / kopiuj), „Usuń historię chatu”, „Polityka prywatności” (gdy jest adres), „Usuń konto” z potwierdzeniem → wylogowanie. Testy widgetów na fałszywym API i zapisu ustawienia. Na telefonie: czytelność ostrzeżenia przed usunięciem konta, otwarcie linku eksportu, przełącznik ukrywania treści i wygląd powiadomienia na ekranie blokady.
 - 2026-11-30 · 3.14 Etap 3 zamknięty w kodzie (przypomnienia i minimum prawne). Testy: `flutter test` 251 zielonych, `supabase/tests/run.sh` 20 plików SQL + 127 testów Deno zielone. Nic nie było uruchomione na telefonie ani na prawdziwym Supabase/Firebase. Przed tygodniem testów (kryterium z 13): (1) zbudować apkę na Androida i iOS (`flutter build apk`, Xcode) — nowe natywne elementy: `flutter_local_notifications` (receivery, desugaring), `url_launcher`; (2) Firebase + `FirebasePushTokenSource` + sekret `FCM_SERVICE_ACCOUNT` (Blokery); (3) deploy funkcji `chat quick_add refresh_tiles send_reminders daily_digest maintenance account`, Vault + `supabase/cron.sql`, buckety `photos` i `exports`; (4) przez tydzień na iOS i Androidzie (także z oszczędzaniem baterii): czy lokalne przypomnienia przychodzą w ciągu 15 min od planu (również offline), push o wydarzeniach w ciągu 2 min, nic w ciszy nocnej 22:30–7:30 (poza godziną podaną wprost), najwyżej 4 lokalne + 2 serwerowe dziennie, akcje Zrobione / Za godzinę / Jutro przy zamkniętej apce, podsumowanie wieczorne o ustawionej godzinie; (5) prawnie przed testerami: polityka prywatności pod adresem w `PRIVACY_POLICY_URL`, DPA z dostawcą AI i z Supabase, sprawdzenie treści zgody na AI; (6) „Usuń konto” i „Pobierz moje dane” na prawdziwym koncie.
+- 2026-12-06 · Etap 4 rozbity na zadania 4.1–4.15. Poprawiony test `daily_digest` zależny od godziny (zadanie „na dziś” z `current_date` nie było „dziś” u użytkownika między 0:00 a 4:00 czasu polskiego) — teraz termin wczorajszy.

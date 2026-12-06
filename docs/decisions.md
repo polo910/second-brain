@@ -144,3 +144,4 @@
 - 2026-11-30 · Adres polityki prywatności z `PRIVACY_POLICY_URL` (`.env`, `--dart-define`), pozycja ukryta, dopóki pusty; linki otwiera `url_launcher` 6.3.3 · treść polityki to sprawa prawna (12), apka tylko do niej prowadzi.
 - 2026-11-30 · „Usuń historię chatu” kasuje wiersze `messages` bezpośrednio przez klienta Supabase (RLS), a pamięć czatu w apce jest czyszczona · `messages` nie są w lokalnej bazie; usunięcie jest trwałe (nie ma `deleted_at`).
 - 2026-11-30 · Sekcja „Prywatność i dane” tylko po zalogowaniu; po usunięciu konta apka czyści lokalną bazę i wylogowuje; przy błędzie zostaje zalogowana z komunikatem · w trybie demo nie ma konta ani danych na serwerze.
+- 2026-12-06 · Plan tygodnia bez nowego narzędzia: model woła `get_day_overview` dla kolejnych dni (mieści się w limicie 12 wywołań) · kontrakt 10.2 zostaje bez zmian.

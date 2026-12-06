@@ -42,7 +42,7 @@ Deno.test("next digest time: tomorrow at evening_digest_at in the user's zone", 
 dbTest("open tasks: strong model writes push and chat message with ids; next digest planned", async (sql) => {
   const user = await userWithDigestDue(sql);
   const [item] = await sql`insert into items (user_id, kind, title, due_date)
-    values (${user}, 'task', 'Pranie', current_date) returning id`;
+    values (${user}, 'task', 'Pranie', current_date - 1) returning id`;
   const provider = new ScriptedProvider([], [{
     push: "Zostało pranie — może jutro rano?",
     message: "Dziś zostało pranie. Przenieść je na jutro?",
@@ -73,7 +73,7 @@ dbTest("everything done: short confirmation without the model", async (sql) => {
 
 dbTest("away 7+ days: fixed text every 3 days; 30+ days: one farewell, then silence", async (sql) => {
   const away = await userWithDigestDue(sql, { lastSeenDaysAgo: 8 });
-  await sql`insert into items (user_id, kind, title, due_date) values (${away}, 'task', 'Pranie', current_date)`;
+  await sql`insert into items (user_id, kind, title, due_date) values (${away}, 'task', 'Pranie', current_date - 1)`;
   const gone = await userWithDigestDue(sql, { lastSeenDaysAgo: 31 });
   const { provider, fcm } = await run(sql);
   assertEquals(provider.requests.length, 0);
@@ -90,7 +90,7 @@ dbTest("away 7+ days: fixed text every 3 days; 30+ days: one farewell, then sile
 
 dbTest("no AI consent: fixed text, no model call; hidden content respected", async (sql) => {
   const user = await userWithDigestDue(sql, { consent: false });
-  await sql`insert into items (user_id, kind, title, due_date) values (${user}, 'task', 'Pranie', current_date)`;
+  await sql`insert into items (user_id, kind, title, due_date) values (${user}, 'task', 'Pranie', current_date - 1)`;
   const hidden = await userWithDigestDue(sql);
   await sql`update profiles set settings = '{"hide_notification_content": true}' where id = ${hidden}`;
   const { provider, fcm } = await run(sql);
