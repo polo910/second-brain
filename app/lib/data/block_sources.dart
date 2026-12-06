@@ -31,6 +31,8 @@ class SourceSnapshot {
     this.routines = const [],
     this.logs = const [],
     this.events = const [],
+    this.metrics = const [],
+    this.metricEntries = const [],
     this.rollover = '04:00',
   });
 
@@ -38,6 +40,8 @@ class SourceSnapshot {
   final List<Routine> routines;
   final List<RoutineLog> logs;
   final List<Event> events;
+  final List<Metric> metrics;
+  final List<MetricEntry> metricEntries;
   final String rollover;
 }
 
@@ -75,8 +79,14 @@ class BlockSources {
         return entries == null ? null : EntriesData(entries);
       case model.BlockType.countdown:
         return countdown(tile, source);
+      case model.BlockType.chart:
+        return source.kind == model.SourceKind.metric
+            ? metricSeries(source)
+            : null;
+      case model.BlockType.stat:
+        return stat(tile, block);
       default:
-        return null; // chart, stat, slider: later stages
+        return null; // slider writes, it shows no computed value
     }
   }
 
@@ -247,5 +257,115 @@ class BlockSources {
     final next = upcomingEvents(tile, source).firstOrNull;
     if (next == null) return null;
     return CountdownData(title: next.$1.title, date: next.$2);
+  }
+
+  // ---- metrics (4.2, 7) ----
+
+  Metric? _metric(String? key) =>
+      snap.metrics.where((m) => m.key == key).firstOrNull;
+
+  /// Live entries of a metric within the last [rangeDays] user days, as
+  /// (user day, entry), oldest first.
+  List<(DateTime, MetricEntry)> _entriesIn(Metric m, int rangeDays) {
+    final from = today.subtract(Duration(days: rangeDays - 1));
+    final list =
+        [
+            for (final e in snap.metricEntries)
+              if (e.metricId == m.id && e.deletedAt == null)
+                (userDay(e.recordedAt.toLocal(), snap.rollover), e),
+          ].where((p) => !p.$1.isBefore(from) && !p.$1.isAfter(today)).toList()
+          ..sort((a, b) => a.$2.recordedAt.compareTo(b.$2.recordedAt));
+    return list;
+  }
+
+  static const maxPoints = 12;
+
+  /// Series of a metric after `agg` per `bucket` (day, or week from
+  /// Monday), at most the last 12 buckets (spec 7).
+  MetricSeriesData? metricSeries(model.Source source) {
+    final m = _metric(source.key);
+    if (m == null) return null;
+    final buckets = <DateTime, List<double>>{};
+    for (final (day, e) in _entriesIn(m, source.rangeDays ?? 56)) {
+      final start = source.bucket == 'week'
+          ? day.subtract(Duration(days: day.weekday - 1))
+          : day;
+      (buckets[start] ??= []).add(e.value);
+    }
+    final points = [
+      for (final b in buckets.entries)
+        SeriesPoint(b.key, aggregate(b.value, source.agg ?? 'last')),
+    ]..sort((a, b) => a.day.compareTo(b.day));
+    return MetricSeriesData(
+      label: m.label,
+      unit: m.unit,
+      showForecast: m.showForecast,
+      points: points.length > maxPoints
+          ? points.sublist(points.length - maxPoints)
+          : points,
+    );
+  }
+
+  /// [values] in recording order.
+  static double aggregate(List<double> values, String agg) => switch (agg) {
+    'max' => values.reduce((a, b) => a > b ? a : b),
+    'sum' => values.reduce((a, b) => a + b),
+    'avg' => values.reduce((a, b) => a + b) / values.length,
+    _ => values.last,
+  };
+
+  /// `stat`: metric → latest value and days with a measurement;
+  /// routines → days with a routine of the scope checked.
+  StatData? stat(model.Tile tile, model.Block block) {
+    final source = block.source!;
+    final Set<String> days;
+    double? value;
+    String? unit;
+    String? label = block.label;
+    switch (source.kind) {
+      case model.SourceKind.metric:
+        final m = _metric(source.key);
+        if (m == null) return null;
+        final entries = _entriesIn(m, source.rangeDays ?? 56);
+        days = {for (final (d, _) in entries) isoDay(d)};
+        value = entries.isEmpty ? null : entries.last.$2.value;
+        unit = m.unit;
+        label ??= m.label;
+      case model.SourceKind.routines:
+        final ids = {
+          for (final r in switch (source.scope) {
+            'tile' => _liveRoutines().where((r) => r.tileId == tile.id),
+            'bare_minimum' => _liveRoutines().where((r) => r.isBareMinimum),
+            _ => _liveRoutines(),
+          })
+            r.id,
+        };
+        days = {
+          for (final l in snap.logs)
+            if (ids.contains(l.routineId)) l.doneOn,
+        };
+      default:
+        return null;
+    }
+    final last7 = [
+      for (var i = 6; i >= 0; i--)
+        days.contains(isoDay(today.subtract(Duration(days: i)))),
+    ];
+    // Today may still be open: the streak counts from yesterday then.
+    var streak = 0;
+    var d = days.contains(_today)
+        ? today
+        : today.subtract(const Duration(days: 1));
+    while (days.contains(isoDay(d))) {
+      streak++;
+      d = d.subtract(const Duration(days: 1));
+    }
+    return StatData(
+      value: value,
+      unit: unit,
+      label: label,
+      last7: last7,
+      streak: streak,
+    );
   }
 }

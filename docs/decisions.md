@@ -149,3 +149,4 @@
 - 2026-12-06 · `show_forecast` domyślnie: jednostka kg/lb i klucz/nazwa bez „waga/masa/weight/body” · 10.5: „tak dla ciężarów, nie dla masy ciała”.
 - 2026-12-06 · Pomiar z `recorded_at` z wcześniejszego dnia zapisany na 12:00 czasu użytkownika; inna jednostka niż istniejąca metryka = błąd do modelu · południe jest bezpieczne względem `day_rollover`; błąd jednostki chroni serię przed mieszaniem kg i lb.
 - 2026-12-06 · `log_metric` dostępne też w `quick_add` („przysiad 80 kg” w polu „Wrzuć coś…”) · to zapis nowej rzeczy, tak jak pozostałe narzędzia sortera.
+- 2026-12-06 · `stat` z rutyn: dzień „zrobiony”, gdy odhaczono którąkolwiek rutynę z zakresu; seria liczy się od wczoraj, jeśli dziś jeszcze nic · najprostsza reguła; dzisiejszy brak nie przerywa serii przed końcem doby.

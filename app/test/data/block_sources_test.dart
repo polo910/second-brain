@@ -400,4 +400,157 @@ void main() {
       expect((await db.pendingOutbox()).last.op, 'delete');
     });
   });
+
+  group('metric', () {
+    final squat = Metric(
+      id: 'm1',
+      userId: 'u',
+      key: 'squat_kg',
+      label: 'Przysiad',
+      unit: 'kg',
+      showForecast: true,
+      updatedAt: created,
+    );
+    var n = 0;
+    MetricEntry entry(DateTime at, double value, {bool deleted = false}) =>
+        MetricEntry(
+          id: 'e${n++}',
+          userId: 'u',
+          metricId: 'm1',
+          value: value,
+          recordedAt: at,
+          deletedAt: deleted ? created : null,
+          updatedAt: created,
+        );
+    model.Block chart({
+      String agg = 'max',
+      String bucket = 'week',
+      int range = 56,
+    }) => model.Block(
+      type: model.BlockType.chart,
+      variant: 'line',
+      source: model.Source(
+        kind: model.SourceKind.metric,
+        key: 'squat_kg',
+        rangeDays: range,
+        agg: agg,
+        bucket: bucket,
+      ),
+    );
+    MetricSeriesData series(List<MetricEntry> entries, model.Block b) =>
+        BlockSources(
+              SourceSnapshot(metrics: [squat], metricEntries: entries),
+              now,
+            ).forBlock(tile('gym', [b]), b)!
+            as MetricSeriesData;
+
+    test('weekly max from Monday, oldest first, deleted ignored', () {
+      final data = series([
+        entry(DateTime(2026, 11, 16, 18), 75), // Mon
+        entry(DateTime(2026, 11, 19, 18), 77.5), // Thu, same week
+        entry(DateTime(2026, 11, 23, 18), 80), // Mon this week
+        entry(DateTime(2026, 11, 24, 8), 90, deleted: true),
+      ], chart());
+      expect(data.label, 'Przysiad');
+      expect(data.unit, 'kg');
+      expect(data.showForecast, isTrue);
+      expect(data.points, [
+        SeriesPoint(DateTime(2026, 11, 16), 77.5),
+        SeriesPoint(DateTime(2026, 11, 23), 80),
+      ]);
+    });
+
+    test('daily buckets use day_rollover; avg, sum and last', () {
+      final entries = [
+        entry(DateTime(2026, 11, 22, 20), 6),
+        entry(DateTime(2026, 11, 23, 1), 2), // 01:00 belongs to the 22nd
+        entry(DateTime(2026, 11, 23, 9), 7),
+      ];
+      expect(series(entries, chart(agg: 'avg', bucket: 'day')).points, [
+        SeriesPoint(DateTime(2026, 11, 22), 4),
+        SeriesPoint(DateTime(2026, 11, 23), 7),
+      ]);
+      expect(
+        series(entries, chart(agg: 'sum', bucket: 'day')).points.first.value,
+        8,
+      );
+      expect(
+        series(entries, chart(agg: 'last', bucket: 'day')).points.first.value,
+        2,
+      );
+    });
+
+    test('range_days cuts old entries; at most 12 points', () {
+      final daily = [
+        for (var i = 0; i < 20; i++)
+          entry(DateTime(2026, 11, 24 - i, 12), i.toDouble()),
+      ];
+      final data = series(daily, chart(agg: 'last', bucket: 'day', range: 30));
+      expect(data.points.length, 12);
+      expect(data.points.last, SeriesPoint(DateTime(2026, 11, 24), 0));
+      expect(series(daily, chart(bucket: 'day', range: 3)).points.length, 3);
+    });
+
+    test('unknown metric or no entries', () {
+      final b = chart();
+      final none = BlockSources(const SourceSnapshot(), now);
+      expect(none.forBlock(tile('gym', [b]), b), isNull);
+      expect(series([], b).points, isEmpty);
+    });
+
+    test('stat: latest value, last 7 days and streak', () {
+      const b = model.Block(
+        type: model.BlockType.stat,
+        variant: 'number',
+        source: model.Source(kind: model.SourceKind.metric, key: 'squat_kg'),
+      );
+      final s = BlockSources(
+        SourceSnapshot(
+          metrics: [squat],
+          metricEntries: [
+            entry(DateTime(2026, 11, 20, 18), 75),
+            entry(DateTime(2026, 11, 22, 18), 77.5),
+            entry(DateTime(2026, 11, 23, 18), 80),
+          ],
+        ),
+        now,
+      );
+      final data = s.forBlock(tile('gym', [b]), b)! as StatData;
+      expect(data.value, 80);
+      expect(data.unit, 'kg');
+      expect(data.label, 'Przysiad');
+      // 18..24 Nov: measured on 20, 22, 23; today (24) still open.
+      expect(data.last7, [false, false, true, false, true, true, false]);
+      expect(data.streak, 2);
+    });
+
+    test('stat streak from routines of a tile', () {
+      const b = model.Block(
+        type: model.BlockType.stat,
+        variant: 'streak',
+        source: model.Source(kind: model.SourceKind.routines, scope: 'tile'),
+      );
+      final snap = SourceSnapshot(
+        routines: [
+          routine('r', 'Woda', tileId: 'water'),
+          routine('x', 'Inna'),
+        ],
+        logs: [
+          for (final d in [
+            '2026-11-21',
+            '2026-11-22',
+            '2026-11-23',
+            '2026-11-24',
+          ])
+            log('r', d),
+          log('x', '2026-11-19'),
+        ],
+      );
+      final data =
+          BlockSources(snap, now).forBlock(tile('water', [b]), b)! as StatData;
+      expect(data.value, isNull);
+      expect(data.streak, 4);
+      expect(data.last7, [false, false, false, true, true, true, true]);
+    });
+  });
 }

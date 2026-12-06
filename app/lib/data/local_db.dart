@@ -395,6 +395,8 @@ class LocalDb extends _$LocalDb {
       routines: await select(routines).get(),
       logs: await select(routineLogs).get(),
       events: await select(events).get(),
+      metrics: await select(metrics).get(),
+      metricEntries: await select(metricEntries).get(),
       rollover: profile?.dayRollover ?? '04:00',
     );
   }
@@ -406,6 +408,8 @@ class LocalDb extends _$LocalDb {
       routines,
       routineLogs,
       events,
+      metrics,
+      metricEntries,
       profiles,
     ]),
   );

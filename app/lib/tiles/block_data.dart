@@ -50,3 +50,53 @@ class CountdownData extends BlockData {
     return b.difference(a).inDays;
   }
 }
+
+/// One point of a metric series: the start of its bucket and the value.
+class SeriesPoint {
+  const SeriesPoint(this.day, this.value);
+  final DateTime day;
+  final double value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SeriesPoint && other.day == day && other.value == value;
+
+  @override
+  int get hashCode => Object.hash(day, value);
+
+  @override
+  String toString() => 'SeriesPoint($day, $value)';
+}
+
+/// Data for `chart` (source `metric`): the aggregated series, oldest first.
+class MetricSeriesData extends BlockData {
+  const MetricSeriesData({
+    required this.label,
+    required this.points,
+    this.unit,
+    this.showForecast = false,
+  });
+  final String label;
+  final String? unit;
+  final List<SeriesPoint> points;
+  final bool showForecast;
+}
+
+/// Data for `stat`: the latest value (metric) and the last 7 user days,
+/// oldest first, with whether something was done or measured that day.
+class StatData extends BlockData {
+  const StatData({
+    required this.last7,
+    required this.streak,
+    this.value,
+    this.unit,
+    this.label,
+  });
+  final double? value;
+  final String? unit;
+  final String? label;
+  final List<bool> last7;
+
+  /// Days in a row up to today (today may still be open).
+  final int streak;
+}
