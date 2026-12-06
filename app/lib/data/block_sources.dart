@@ -81,9 +81,10 @@ class BlockSources {
       case model.BlockType.countdown:
         return countdown(tile, source);
       case model.BlockType.chart:
-        return source.kind == model.SourceKind.metric
-            ? metricSeries(source)
-            : null;
+        if (source.kind != model.SourceKind.metric) return null;
+        return block.variant == 'week_bars'
+            ? weekBars(source)
+            : metricSeries(source);
       case model.BlockType.stat:
         return stat(tile, block);
       default:
@@ -312,6 +313,31 @@ class BlockSources {
       points: points.length > maxPoints
           ? points.sublist(points.length - maxPoints)
           : points,
+    );
+  }
+
+  /// `chart` week_bars: the last 7 user days, oldest first, one value per
+  /// day by `agg` (0 when nothing was recorded).
+  MetricSeriesData? weekBars(model.Source source) {
+    final m = _metric(source.key);
+    if (m == null) return null;
+    final byDay = <String, List<double>>{};
+    for (final (day, e) in _entriesIn(m, 7)) {
+      (byDay[isoDay(day)] ??= []).add(e.value);
+    }
+    final days = [
+      for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i)),
+    ];
+    return MetricSeriesData(
+      label: m.label,
+      unit: m.unit,
+      points: [
+        for (final d in days)
+          SeriesPoint(d, switch (byDay[isoDay(d)]) {
+            null => 0,
+            final values => aggregate(values, source.agg ?? 'sum'),
+          }),
+      ],
     );
   }
 

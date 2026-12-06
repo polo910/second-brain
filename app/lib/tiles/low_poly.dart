@@ -273,3 +273,103 @@ class ChartLinePainter extends CustomPainter {
       !listEquals(old.forecast, forecast) ||
       !listEquals(old.shades, shades);
 }
+
+/// 7 low crystal bars with cut tops (spec 7, `chart` week_bars): the left
+/// facet lighter, the right darker. A day without a value is a low stub.
+class WeekBarsPainter extends CustomPainter {
+  WeekBarsPainter({required this.values, required this.shades});
+
+  final List<double> values;
+  final List<Color> shades;
+
+  static const stub = 3.0;
+
+  /// Bar rectangles in canvas coordinates.
+  List<Rect> bars(Size size) {
+    if (values.isEmpty) return const [];
+    final hi = values.reduce(math.max);
+    final slot = size.width / values.length;
+    final width = slot * 0.62;
+    return [
+      for (var i = 0; i < values.length; i++)
+        () {
+          final h = hi <= 0 || values[i] <= 0
+              ? stub
+              : math.max(stub, size.height * values[i] / hi);
+          final left = i * slot + (slot - width) / 2;
+          return Rect.fromLTWH(left, size.height - h, width, h);
+        }(),
+    ];
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final r in bars(size)) {
+      final cut = math.min(r.width * 0.3, r.height / 2);
+      final mid = r.center.dx;
+      // Left facet: bottom-left, cut corner, top middle, bottom middle.
+      canvas.drawPath(
+        Path()..addPolygon([
+          r.bottomLeft,
+          Offset(r.left, r.top + cut),
+          Offset(r.left + cut, r.top),
+          Offset(mid, r.top),
+          Offset(mid, r.bottom),
+        ], true),
+        Paint()..color = shades[1],
+      );
+      canvas.drawPath(
+        Path()..addPolygon([
+          Offset(mid, r.bottom),
+          Offset(mid, r.top),
+          Offset(r.right - cut, r.top),
+          Offset(r.right, r.top + cut),
+          r.bottomRight,
+        ], true),
+        Paint()..color = shades[2],
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(WeekBarsPainter old) =>
+      !listEquals(old.values, values) || !listEquals(old.shades, shades);
+}
+
+/// A row of small hexagon pebbles for the last 7 days (spec 7, `stat`
+/// streak): filled = done, outlined = not (never a warning colour).
+class StreakPebblesPainter extends CustomPainter {
+  StreakPebblesPainter({
+    required this.days,
+    required this.filled,
+    required this.empty,
+  });
+
+  final List<bool> days;
+  final Color filled;
+  final Color empty;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (days.isEmpty) return;
+    final slot = size.width / days.length;
+    final r = math.min(slot * 0.4, size.height / 2);
+    for (var i = 0; i < days.length; i++) {
+      final c = Offset(slot * (i + 0.5), size.height / 2);
+      final hex = Path()..addPolygon(ChartLinePainter.hexagon(c, r), true);
+      canvas.drawPath(
+        hex,
+        days[i]
+            ? (Paint()..color = filled)
+            : (Paint()
+                ..color = empty
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 1.5),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(StreakPebblesPainter old) =>
+      !listEquals(old.days, days) || old.filled != filled || old.empty != empty;
+}

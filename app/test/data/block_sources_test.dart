@@ -512,6 +512,28 @@ void main() {
       expect(flat.forecast, isNull);
     });
 
+    test('week bars: 7 days ending today, 0 on empty days', () {
+      const b = model.Block(
+        type: model.BlockType.chart,
+        variant: 'week_bars',
+        source: model.Source(
+          kind: model.SourceKind.metric,
+          key: 'squat_kg',
+          agg: 'sum',
+        ),
+      );
+      final data = series([
+        entry(DateTime(2026, 11, 17, 18), 50), // 8 days ago: out
+        entry(DateTime(2026, 11, 18, 18), 10),
+        entry(DateTime(2026, 11, 24, 8), 20),
+        entry(DateTime(2026, 11, 24, 9), 5),
+      ], b);
+      expect(data.points.length, 7);
+      expect(data.points.first, SeriesPoint(DateTime(2026, 11, 18), 10));
+      expect(data.points.last, SeriesPoint(DateTime(2026, 11, 24), 25));
+      expect(data.points[3].value, 0);
+    });
+
     test('unknown metric or no entries', () {
       final b = chart();
       final none = BlockSources(const SourceSnapshot(), now);

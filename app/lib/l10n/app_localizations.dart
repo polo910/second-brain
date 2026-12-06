@@ -978,6 +978,24 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'przy tym tempie {value} za 4 tygodnie'**
   String chartForecast(String value);
+
+  /// No description provided for @weekBarsDays.
+  ///
+  /// In pl, this message translates to:
+  /// **'{count, plural, one{1 dzień} other{{count} dni}} w tygodniu'**
+  String weekBarsDays(int count);
+
+  /// No description provided for @statStreak.
+  ///
+  /// In pl, this message translates to:
+  /// **'{count} dni z rzędu'**
+  String statStreak(int count);
+
+  /// No description provided for @statOfLast7.
+  ///
+  /// In pl, this message translates to:
+  /// **'{count} z ostatnich 7 dni'**
+  String statOfLast7(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -69,6 +69,34 @@ String chartSemanticText(AppLocalizations l10n, MetricSeriesData data) {
   return text;
 }
 
+/// Days with a value in week bars.
+int activeDays(MetricSeriesData data) =>
+    data.points.where((p) => p.value > 0).length;
+
+/// Text of a streak (spec 7): never zero, never "streak broken". From
+/// 2 days in a row it counts them; otherwise "5 z ostatnich 7 dni";
+/// null when the week is empty (only the pebbles show).
+String? streakText(AppLocalizations l10n, StatData data) {
+  if (data.streak >= 2) return l10n.statStreak(data.streak);
+  final done = data.last7.where((d) => d).length;
+  return done == 0 ? null : l10n.statOfLast7(done);
+}
+
+/// Screen reader text of a `stat` block.
+String? statSemanticText(
+  AppLocalizations l10n,
+  StatData data,
+  String? variant,
+) {
+  if (variant == 'streak') {
+    final t = streakText(l10n, data);
+    return t == null ? data.label : [?data.label, t].join(': ');
+  }
+  if (data.value == null) return null;
+  final v = formatValue(data.value!, data.unit);
+  return data.label == null ? v : l10n.chartValue(data.label!, v);
+}
+
 /// Builds the widget of one block. Returns null when there is nothing
 /// to show (e.g. an expired AI text or missing data).
 Widget? buildBlock({
@@ -139,8 +167,15 @@ Widget? _buildBlock({
       return CountdownBlock(data: data, now: now);
     case BlockType.chart:
       if (data is! MetricSeriesData) return null;
-      return ChartLineBlock(data: data, tint: tile.tint);
+      return block.variant == 'week_bars'
+          ? WeekBarsBlock(data: data, tint: tile.tint)
+          : ChartLineBlock(data: data, tint: tile.tint);
     case BlockType.stat:
+      if (data is! StatData) return null;
+      if (block.variant != 'streak' && data.value == null) return null;
+      return block.variant == 'streak'
+          ? StreakBlock(data: data)
+          : StatNumberBlock(data: data);
     case BlockType.slider:
       return null; // Later stages.
   }
@@ -542,6 +577,111 @@ class ChartLineBlock extends StatelessWidget {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// `chart` week_bars (spec 7): days with a value in big type next to
+/// 7 crystal bars.
+class WeekBarsBlock extends StatelessWidget {
+  const WeekBarsBlock({super.key, required this.data, required this.tint});
+
+  final MetricSeriesData data;
+  final TileTint tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = AppColors.of(context);
+    final palette = LowPolyPalette(tokens.tint(tint), dark: tokens.isDark);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Flexible(
+          child: Text(
+            l10n.weekBarsDays(activeDays(data)),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 112,
+          height: 36,
+          child: CustomPaint(
+            painter: WeekBarsPainter(
+              values: [for (final p in data.points) p.value],
+              shades: palette.shades,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// `stat` number: one big number with its label ("80 kg · Przysiad").
+class StatNumberBlock extends StatelessWidget {
+  const StatNumberBlock({super.key, required this.data});
+
+  final StatData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          formatValue(data.value!, data.unit),
+          style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        if (data.label != null) ...[
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              data.label!,
+              style: textTheme.bodyMedium,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// `stat` streak: 7 pebbles and a kind sentence.
+class StreakBlock extends StatelessWidget {
+  const StreakBlock({super.key, required this.data});
+
+  final StatData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = AppColors.of(context);
+    final text = streakText(l10n, data);
+    return Row(
+      children: [
+        SizedBox(
+          width: 112,
+          height: 16,
+          child: CustomPaint(
+            painter: StreakPebblesPainter(
+              days: data.last7,
+              filled: tokens.positive,
+              empty: tokens.textMuted,
+            ),
+          ),
+        ),
+        if (text != null) ...[
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(text, style: Theme.of(context).textTheme.labelLarge),
+          ),
+        ],
       ],
     );
   }

@@ -558,5 +558,29 @@
         "type": "String"
       }
     }
+  },
+  "weekBarsDays": "{count, plural, one{1 dzień} other{{count} dni}} w tygodniu",
+  "@weekBarsDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statStreak": "{count} dni z rzędu",
+  "@statStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statOfLast7": "{count} z ostatnich 7 dni",
+  "@statOfLast7": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

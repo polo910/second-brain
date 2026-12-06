@@ -505,4 +505,162 @@ void main() {
       );
     });
   });
+
+  group('week bars and stat', () {
+    final week = MetricSeriesData(
+      label: 'Trening',
+      unit: 'min',
+      points: [
+        for (final (i, v) in [60.0, 0.0, 45.0, 0.0, 0.0, 75.0, 30.0].indexed)
+          SeriesPoint(DateTime(2026, 11, 18 + i), v),
+      ],
+    );
+    Widget? stat(String variant, StatData data) => buildBlock(
+      tile: tileWith(),
+      block: Block(type: BlockType.stat, variant: variant),
+      size: TileSize.medium,
+      now: now,
+      data: data,
+    );
+    const days5of7 = [true, true, false, true, true, false, true];
+
+    testWidgets('week bars show active days', (tester) async {
+      await pumpBlock(
+        tester,
+        buildBlock(
+          tile: tileWith(),
+          block: const Block(type: BlockType.chart, variant: 'week_bars'),
+          size: TileSize.medium,
+          now: now,
+          data: week,
+        ),
+      );
+      expect(find.text('4 dni w tygodniu'), findsOneWidget);
+      final bars = WeekBarsPainter(
+        values: [for (final p in week.points) p.value],
+        shades: const [Color(0xFF111111), Color(0xFF222222), Color(0xFF333333)],
+      ).bars(const Size(70, 30));
+      expect(bars.length, 7);
+      expect(bars[5].height, 30); // the highest day fills the height
+      expect(bars[1].height, WeekBarsPainter.stub);
+    });
+
+    testWidgets('stat number: value with unit and label', (tester) async {
+      await pumpBlock(
+        tester,
+        stat(
+          'number',
+          const StatData(
+            value: 80,
+            unit: 'kg',
+            label: 'Przysiad',
+            last7: [],
+            streak: 0,
+          ),
+        ),
+      );
+      expect(find.text('80 kg'), findsOneWidget);
+      expect(find.text('Przysiad'), findsOneWidget);
+      expect(
+        stat('number', const StatData(last7: [], streak: 0)),
+        isNull,
+        reason: 'no value yet → no block',
+      );
+    });
+
+    testWidgets('streak never shows zero or a broken streak', (tester) async {
+      await pumpBlock(
+        tester,
+        stat('streak', const StatData(last7: days5of7, streak: 4)),
+      );
+      expect(find.text('4 dni z rzędu'), findsOneWidget);
+      await pumpBlock(
+        tester,
+        stat('streak', const StatData(last7: days5of7, streak: 1)),
+      );
+      expect(find.text('5 z ostatnich 7 dni'), findsOneWidget);
+      await pumpBlock(
+        tester,
+        stat('streak', StatData(last7: List.filled(7, false), streak: 0)),
+      );
+      expect(find.textContaining('0'), findsNothing);
+      expect(find.byType(CustomPaint), findsWidgets);
+    });
+
+    test('screen reader texts', () {
+      final l10n = AppLocalizationsPl();
+      expect(
+        statSemanticText(
+          l10n,
+          const StatData(last7: days5of7, streak: 4, label: 'Woda'),
+          'streak',
+        ),
+        'Woda: 4 dni z rzędu',
+      );
+      expect(
+        statSemanticText(
+          l10n,
+          const StatData(
+            value: 72.5,
+            unit: 'kg',
+            label: 'Waga',
+            last7: [],
+            streak: 0,
+          ),
+          'number',
+        ),
+        'Waga: 72,5 kg',
+      );
+    });
+
+    testWidgets('golden: week bars and stats', (tester) async {
+      tester.view.physicalSize = const Size(400, 220);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpThemed(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => Container(
+              color: AppColors.of(context).tint(TileTint.mint),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ?buildBlock(
+                    tile: tileWith(),
+                    block: const Block(
+                      type: BlockType.chart,
+                      variant: 'week_bars',
+                    ),
+                    size: TileSize.medium,
+                    now: now,
+                    data: week,
+                  ),
+                  const SizedBox(height: 12),
+                  ?stat(
+                    'number',
+                    const StatData(
+                      value: 80,
+                      unit: 'kg',
+                      label: 'Przysiad',
+                      last7: [],
+                      streak: 0,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ?stat('streak', const StatData(last7: days5of7, streak: 1)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile('goldens/week_bars_stat.png'),
+      );
+    });
+  });
 }

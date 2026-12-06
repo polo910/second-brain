@@ -34,7 +34,19 @@ String tileSemanticLabel({
       case BlockType.countdown:
         if (d is CountdownData) parts.add(countdownText(l10n, d, now));
       case BlockType.chart:
-        if (d is MetricSeriesData) parts.add(chartSemanticText(l10n, d));
+        if (d is MetricSeriesData) {
+          parts.add(
+            block.variant == 'week_bars'
+                ? '${d.label}: ${l10n.weekBarsDays(activeDays(d))}'
+                : chartSemanticText(l10n, d),
+          );
+        }
+      case BlockType.stat:
+        if (d is StatData) {
+          if (statSemanticText(l10n, d, block.variant) case final t?) {
+            parts.add(t);
+          }
+        }
       default:
         break;
     }

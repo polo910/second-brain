@@ -548,4 +548,25 @@ class AppLocalizationsPl extends AppLocalizations {
   String chartForecast(String value) {
     return 'przy tym tempie $value za 4 tygodnie';
   }
+
+  @override
+  String weekBarsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dni',
+      one: '1 dzień',
+    );
+    return '$_temp0 w tygodniu';
+  }
+
+  @override
+  String statStreak(int count) {
+    return '$count dni z rzędu';
+  }
+
+  @override
+  String statOfLast7(int count) {
+    return '$count z ostatnich 7 dni';
+  }
 }
