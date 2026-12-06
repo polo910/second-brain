@@ -244,7 +244,7 @@ export async function runChat(input: ChatInput, deps: ChatDeps, emit: (e: ChatEv
           if (e.type === "text") say(e.delta);
         },
       );
-      await recordUsage(sink, userId, "chat", res.model, res.usage);
+      await recordUsage(sink, userId, photoPart ? "photo" : "chat", res.model, res.usage);
       messages.push(res.message);
       const toolCalls = res.message.parts.filter((p) => p.type === "tool_call") as Extract<Part, { type: "tool_call" }>[];
       if (res.stopReason === "refusal" && !out.text.trim()) say("Z tym nie mogę pomóc.");

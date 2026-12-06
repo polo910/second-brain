@@ -270,6 +270,8 @@ dbTest("fridge photo: strong model gets the image, pantry only grows, path stays
   assertEquals(rows.map((r) => [r.name, r.status]), [["jajka", "gone"], ["mleko", "in_stock"]]);
   const [m] = await sql`select content, meta from messages where client_msg_id = ${input.client_msg_id} and role = 'user'`;
   assertEquals([m.content, m.meta], ["[zdjęcie]", { image_path: path }]);
+  const usage = await sql`select purpose, requests from ai_usage where user_id = ${user}`;
+  assertEquals(usage.map((u) => [u.purpose, u.requests]), [["photo", 3]]);
 });
 
 dbTest("photo of another user or a missing file is invalid input", async (sql) => {
