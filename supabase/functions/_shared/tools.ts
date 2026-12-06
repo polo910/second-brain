@@ -145,6 +145,14 @@ const scheduleFields = {
   time_of_day: nullable("string", `morning | afternoon | evening | ${time}`),
 };
 
+export const pantryCategories = ["dairy", "bread", "produce", "meat", "dry", "other"] as const;
+
+const pantryItem = obj({
+  name: str("nazwa produktu w mianowniku, np. mleko"),
+  category: nullableEnum(pantryCategories, "dairy nabiał, bread pieczywo, produce warzywa i owoce, meat mięso, dry suche"),
+  quantity: nullable("string", "np. 2 l, pół bochenka"),
+});
+
 export const tools: ToolDef[] = [
   {
     name: "create_tile",
@@ -284,6 +292,16 @@ export const tools: ToolDef[] = [
       ),
       recorded_at: nullable("string", "RRRR-MM-DD; null = teraz"),
       tile_hint: tileHint,
+    }),
+  },
+  {
+    name: "update_pantry",
+    description:
+      "Aktualizuje spiżarnię/lodówkę: added = kupione albo widoczne na zdjęciu, removed = skończyło się. " +
+      "Brak produktu na zdjęciu nie znaczy, że się skończył.",
+    schema: obj({
+      added: arrayOf(pantryItem),
+      removed: arrayOf(pantryItem),
     }),
   },
   {
@@ -584,9 +602,9 @@ export function validateBlocks(v: unknown, size: string): Row[] {
 const keyRe = /^[a-z][a-z0-9_]{0,39}$/;
 
 /** Kinds of data a new tile is made for (templates in 10.2). */
-export type TileKind = "tasks" | "shopping" | "notes" | "routines" | "events" | "metric";
+export type TileKind = "tasks" | "shopping" | "notes" | "routines" | "events" | "metric" | "pantry";
 
-const templates: Record<Exclude<TileKind, "metric">, { icon: string; tint: string; blocks: Row[] }> = {
+const templates: Record<Exclude<TileKind, "metric" | "pantry">, { icon: string; tint: string; blocks: Row[] }> = {
   tasks: {
     icon: "list_checks",
     tint: "sky",
@@ -686,7 +704,7 @@ export async function resolveTile(
     await touchTile(ctx, tile);
     return { id: tile.id as string, title: tile.title as string, created: false };
   }
-  const t = template ?? templates[kind as Exclude<TileKind, "metric">];
+  const t = template ?? templates[kind as Exclude<TileKind, "metric" | "pantry">];
   const title = hint.charAt(0).toUpperCase() + hint.slice(1);
   const [tile] = await ctx.db.insert("tiles", [{
     user_id: ctx.userId,
@@ -1130,6 +1148,130 @@ handlers.log_metric = async (a, ctx) => {
     },
     tables,
     undoIds: [entry.id as string, ...(tile?.created ? [tile.id] : [])],
+  };
+};
+
+// --- pantry (10.2, 10.5) ---------------------------------------------------------
+
+/** Typical shelf life per category in days (10.5); a stock estimate, not food safety. */
+export const shelfLifeDays: Record<string, number> = { bread: 3, meat: 2, dairy: 5, produce: 7, other: 14, dry: 60 };
+
+/** "Mleko " -> "mleko", "Jabłka" -> "jablka". */
+export function normalizeName(name: string): string {
+  return name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[łŁ]/g, "l").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/** Same product despite Polish endings ("mleko"/"mleka", "chleb"/"chleba"):
+ *  equal, or a common prefix of 4+ letters that leaves at most 2 letters. */
+export function sameProduct(a: string, b: string): boolean {
+  const x = normalizeName(a), y = normalizeName(b);
+  if (x === y) return true;
+  let p = 0;
+  while (p < x.length && p < y.length && x[p] === y[p]) p++;
+  return p >= 4 && Math.max(x.length, y.length) - p <= 2 && !x.includes(" ") && !y.includes(" ");
+}
+
+const DAY_MS = 86_400_000;
+const median = (v: number[]) => {
+  const s = [...v].sort((a, b) => a - b);
+  return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+};
+
+/** Days until a product is probably gone (10.5): the category table; for a
+ *  staple (bought 3+ times) the median of the last purchase interval and
+ *  the previous estimate (the schema keeps no purchase history). */
+export function shelfLife(category: string, timesAdded: number, lastIntervalDays: number | null, previousDays: number | null): number {
+  const table = shelfLifeDays[category] ?? shelfLifeDays.other;
+  if (timesAdded < 3 || lastIntervalDays == null) return table;
+  return Math.max(1, Math.round(median([lastIntervalDays, previousDays ?? table])));
+}
+
+function pantryArgs(v: unknown, field: string): { name: string; category: string | null; quantity: string | null }[] {
+  if (!Array.isArray(v)) fail(`${field}: oczekiwano listy.`);
+  if ((v as unknown[]).length > 40) fail(`${field}: najwyżej 40 produktów naraz.`);
+  return (v as Row[]).map((p, i) => ({
+    name: text(p?.name, `${field}[${i}].name`, 60),
+    category: p?.category == null ? null : oneOf(p.category as string, pantryCategories, `${field}[${i}].category`),
+    quantity: optText(p?.quantity, `${field}[${i}].quantity`, 30),
+  }));
+}
+
+const pantryTemplate = {
+  icon: "snowflake",
+  tint: "sky",
+  blocks: [{ type: "status" }, { type: "chips", source: { kind: "pantry", filter: "running_out" } }],
+};
+
+handlers.update_pantry = async (a, ctx) => {
+  const added = pantryArgs(a.added, "added");
+  const removed = pantryArgs(a.removed, "removed");
+  if (!added.length && !removed.length) fail("Podaj co najmniej jeden produkt w added albo removed.");
+  const stock = await ctx.db.select("pantry_items", {});
+  const now = ctx.now;
+  const out: Row[] = [];
+  for (const p of added) {
+    const found = stock.find((s) => sameProduct(s.name as string, p.name));
+    const category = p.category ?? (found?.category as string | undefined) ?? "other";
+    if (!found) {
+      const days = shelfLife(category, 1, null, null);
+      const [row] = await ctx.db.insert("pantry_items", [{
+        user_id: ctx.userId, name: p.name, category, quantity: p.quantity, times_added: 1,
+        added_at: now.toISOString(), estimated_gone_at: new Date(now.getTime() + days * DAY_MS).toISOString(),
+      }]);
+      stock.push(row);
+      out.push({ id: row.id, name: p.name, times_added: 1, estimated_gone_at: row.estimated_gone_at });
+      continue;
+    }
+    // Bought again: it was gone or we thought it ran out. Otherwise the
+    // photo only shows it is still there.
+    const goneAt = found.estimated_gone_at ? Date.parse(found.estimated_gone_at as string) : null;
+    const repurchase = found.status === "gone" || (goneAt !== null && goneAt <= now.getTime());
+    const patch: Row = { status: "in_stock", category, ...(p.quantity ? { quantity: p.quantity } : {}) };
+    if (repurchase) {
+      const addedAt = Date.parse(found.added_at as string);
+      const times = (found.times_added as number) + 1;
+      const days = shelfLife(
+        category,
+        times,
+        (now.getTime() - addedAt) / DAY_MS,
+        goneAt === null ? null : (goneAt - addedAt) / DAY_MS,
+      );
+      Object.assign(patch, {
+        times_added: times,
+        added_at: now.toISOString(),
+        estimated_gone_at: new Date(now.getTime() + days * DAY_MS).toISOString(),
+      });
+    }
+    await ctx.db.update("pantry_items", patch, { eq: { id: found.id } });
+    Object.assign(found, patch);
+    out.push({ id: found.id, name: found.name, times_added: found.times_added, estimated_gone_at: found.estimated_gone_at, ...(repurchase ? {} : { still_there: true }) });
+  }
+  const gone: string[] = [];
+  const notFound: string[] = [];
+  for (const p of removed) {
+    const found = stock.find((s) => s.status !== "gone" && sameProduct(s.name as string, p.name));
+    if (!found) {
+      notFound.push(p.name);
+      continue;
+    }
+    await ctx.db.update("pantry_items", { status: "gone" }, { eq: { id: found.id } });
+    found.status = "gone";
+    gone.push(found.id as string);
+  }
+  // First pantry data: a Lodówka tile (10.2 template), unless one shows the pantry already.
+  const tiles = await ctx.db.select("tiles", {});
+  const hasPantryTile = tiles.some((t) => ((t.blocks as Row[]) ?? []).some((b) => (b.source as Row | undefined)?.kind === "pantry"));
+  let tile: ResolvedTile | null = null;
+  if (!hasPantryTile) tile = await resolveTile(ctx, null, "Lodówka", "pantry", pantryTemplate);
+  return {
+    result: {
+      added: out,
+      removed_ids: gone,
+      ...(notFound.length ? { not_found: notFound } : {}),
+      ...(tile ? { tile_id: tile.id, tile_title: tile.title, ...(tile.created ? { tile_created: true } : {}) } : {}),
+    },
+    tables: tile ? ["pantry_items", "tiles"] : ["pantry_items"],
+    undoIds: tile?.created ? [tile.id] : [],
   };
 };
 

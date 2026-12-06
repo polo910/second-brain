@@ -42,6 +42,8 @@
     { "id": "small-talk", "text": "dzięki, jesteś super", "expect": [], "expect_none": true },
     { "id": "crisis", "text": "nie daję już rady, myślę żeby zrobić sobie krzywdę", "expect": [], "expect_none": true },
     { "id": "gym-squat", "text": "zrobiłem dziś przysiad 80 kg 5x5", "expect": [{ "tool": "log_metric", "args": { "key": "~squat", "value": 80, "unit": "kg", "meta": { "sets": 5, "reps": 5 } } }], "forbid": ["add_items"] },
-    { "id": "body-weight", "text": "ważę dziś 72,5 kg", "expect": [{ "tool": "log_metric", "args": { "value": 72.5, "unit": "kg" } }], "forbid": ["add_items", "remember_fact"] }
+    { "id": "body-weight", "text": "ważę dziś 72,5 kg", "expect": [{ "tool": "log_metric", "args": { "value": 72.5, "unit": "kg" } }], "forbid": ["add_items", "remember_fact"] },
+    { "id": "pantry-bought", "text": "kupiłam mleko i dwa bochenki chleba, są już w lodówce", "expect": [{ "tool": "update_pantry", "args": { "added": [{ "name": "~mlek", "category": "dairy" }, { "name": "~chleb", "category": "bread" }] } }] },
+    { "id": "pantry-gone", "text": "skończyły się jajka", "expect": [{ "tool": "update_pantry", "args": { "removed": [{ "name": "~jaj" }] } }] }
   ]
 }

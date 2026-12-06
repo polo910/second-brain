@@ -34,11 +34,11 @@ function violations(schema: unknown, path: string): string[] {
   return out;
 }
 
-Deno.test("tool list matches spec 10.2 (update_pantry comes with the fridge)", () => {
+Deno.test("tool list matches spec 10.2", () => {
   assertEquals(tools.map((t) => t.name).sort(), [
     "add_items", "archive_tile", "complete_items", "create_event", "create_routine",
     "create_tile", "delete_records", "forget_fact", "get_day_overview", "log_metric", "log_routine",
-    "remember_fact", "search", "update_item", "update_profile", "update_routine", "update_tile",
+    "remember_fact", "search", "update_item", "update_pantry", "update_profile", "update_routine", "update_tile",
   ]);
   assertEquals(toolByName.size, tools.length);
 });
