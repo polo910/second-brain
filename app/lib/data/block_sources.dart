@@ -64,6 +64,9 @@ class BlockSources {
   };
 
   BlockData? forBlock(model.Tile tile, model.Block block) {
+    if (block.type == model.BlockType.slider) {
+      return SliderData(todayEntry(block.metricKey)?.value);
+    }
     final source = block.source;
     if (source == null) return null;
     switch (block.type) {
@@ -278,6 +281,15 @@ class BlockSources {
           ].where((p) => !p.$1.isBefore(from) && !p.$1.isAfter(today)).toList()
           ..sort((a, b) => a.$2.recordedAt.compareTo(b.$2.recordedAt));
     return list;
+  }
+
+  /// The live entry of a metric recorded in the current user day (the
+  /// slider keeps one per day).
+  MetricEntry? todayEntry(String? key) {
+    final m = _metric(key);
+    if (m == null) return null;
+    final list = _entriesIn(m, 1);
+    return list.isEmpty ? null : list.last.$2;
   }
 
   static const maxPoints = 12;

@@ -106,6 +106,7 @@ Widget? buildBlock({
   required DateTime now,
   BlockData? data,
   void Function(ListEntry entry)? onToggle,
+  void Function(double value)? onSlide,
 }) {
   final widget = _buildBlock(
     tile: tile,
@@ -114,12 +115,15 @@ Widget? buildBlock({
     now: now,
     data: data,
     onToggle: onToggle,
+    onSlide: onSlide,
   );
   if (widget == null) return null;
   // Text-only blocks are read as part of the tile label (tileSemanticLabel);
   // lists stay separate controls for screen readers.
   final interactive =
-      block.type == BlockType.checklist || block.type == BlockType.chips;
+      block.type == BlockType.checklist ||
+      block.type == BlockType.chips ||
+      block.type == BlockType.slider;
   return interactive ? widget : ExcludeSemantics(child: widget);
 }
 
@@ -130,6 +134,7 @@ Widget? _buildBlock({
   required DateTime now,
   BlockData? data,
   void Function(ListEntry entry)? onToggle,
+  void Function(double value)? onSlide,
 }) {
   final maxVisible = block.maxVisible ?? defaultMaxVisible(size);
   switch (block.type) {
@@ -177,7 +182,17 @@ Widget? _buildBlock({
           ? StreakBlock(data: data)
           : StatNumberBlock(data: data);
     case BlockType.slider:
-      return null; // Later stages.
+      final min = block.min?.toDouble(), max = block.max?.toDouble();
+      if (min == null || max == null || min >= max) return null;
+      return SliderBlock(
+        label: block.label ?? '',
+        min: min,
+        max: max,
+        step: block.step?.toDouble() ?? 1,
+        value: data is SliderData ? data.value : null,
+        tint: tile.tint,
+        onChanged: onSlide,
+      );
   }
 }
 
@@ -682,6 +697,118 @@ class StreakBlock extends StatelessWidget {
             child: Text(text, style: Theme.of(context).textTheme.labelLarge),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// `slider` (spec 4.1, 7): a thick rounded track with a crystal knob. The
+/// value is saved when the finger lifts (one entry per day, overwritten).
+class SliderBlock extends StatefulWidget {
+  const SliderBlock({
+    super.key,
+    required this.label,
+    required this.min,
+    required this.max,
+    required this.step,
+    required this.tint,
+    this.value,
+    this.onChanged,
+  });
+
+  final String label;
+  final double min;
+  final double max;
+  final double step;
+  final TileTint tint;
+
+  /// Today's saved value; null = not rated yet (the knob waits in the middle).
+  final double? value;
+  final void Function(double value)? onChanged;
+
+  @override
+  State<SliderBlock> createState() => _SliderBlockState();
+}
+
+class _SliderBlockState extends State<SliderBlock> {
+  double? _dragging;
+
+  @override
+  void didUpdateWidget(SliderBlock old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value) _dragging = null;
+  }
+
+  double get _shown =>
+      (_dragging ?? widget.value ?? (widget.min + widget.max) / 2).clamp(
+        widget.min,
+        widget.max,
+      );
+
+  int? get _divisions {
+    final n = ((widget.max - widget.min) / widget.step).round();
+    return n > 0 && n <= 100 ? n : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppColors.of(context);
+    final palette = LowPolyPalette(
+      tokens.tint(widget.tint),
+      dark: tokens.isDark,
+    );
+    final textTheme = Theme.of(context).textTheme;
+    final rated = _dragging != null || widget.value != null;
+    final valueText = formatValue(_shown, null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                widget.label,
+                style: textTheme.bodyMedium,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (rated) Text(valueText, style: textTheme.labelLarge),
+          ],
+        ),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 12,
+            activeTrackColor: palette.shades[1],
+            inactiveTrackColor: palette.shades[0],
+            thumbShape: CrystalThumbShape(
+              shades: [
+                tokens.text.withValues(alpha: 0.75),
+                tokens.text.withValues(alpha: 0.88),
+                tokens.text,
+              ],
+            ),
+            overlayShape: SliderComponentShape.noOverlay,
+            tickMarkShape: SliderTickMarkShape.noTickMark,
+            showValueIndicator: ShowValueIndicator.never,
+          ),
+          child: SizedBox(
+            height: 48,
+            child: Slider(
+              value: _shown,
+              min: widget.min,
+              max: widget.max,
+              divisions: _divisions,
+              semanticFormatterCallback: (v) =>
+                  '${widget.label}: ${formatValue(v, null)}',
+              onChanged: widget.onChanged == null
+                  ? null
+                  : (v) => setState(() => _dragging = v),
+              // The dragged value stays until the saved one comes back.
+              onChangeEnd: (v) => widget.onChanged?.call(v),
+            ),
+          ),
+        ),
       ],
     );
   }

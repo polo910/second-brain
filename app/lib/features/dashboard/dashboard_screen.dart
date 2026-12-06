@@ -508,6 +508,9 @@ List<Widget> _blocks(
         data: i < values.length ? values[i] : null,
         onToggle: (entry) =>
             ref.read(entryActionsProvider).toggle(p.tile.id, i, entry),
+        onSlide: (value) => ref
+            .read(entryActionsProvider)
+            .setSlider(p.tile, p.tile.blocks[i], value),
       ),
   ];
 }

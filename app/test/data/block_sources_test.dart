@@ -336,6 +336,64 @@ void main() {
   group('signed in: values from the local db and entry actions', () {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
+    test('slider: one entry per user day, later moves overwrite', () async {
+      final db = LocalDb(NativeDatabase.memory());
+      addTearDown(db.close);
+      const slider = model.Block(
+        type: model.BlockType.slider,
+        metricKey: 'energy',
+        min: 1,
+        max: 5,
+        step: 1,
+        label: 'Energia dziś',
+      );
+      final energyTile = tile('mood', [slider]);
+      var clock = now;
+      final container = ProviderContainer(
+        overrides: [
+          localDbProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(() => clock),
+        ],
+      );
+      addTearDown(container.dispose);
+      final actions = container.read(entryActionsProvider);
+
+      await actions.setSlider(energyTile, slider, 3);
+      await actions.setSlider(energyTile, slider, 4);
+      final metrics = await db.select(db.metrics).get();
+      expect(metrics.single.key, 'energy');
+      expect(metrics.single.label, 'Energia dziś');
+      var entries = await db.select(db.metricEntries).get();
+      expect(entries.single.value, 4);
+      var snap = await db.sourceSnapshot();
+      expect(
+        (BlockSources(snap, clock).forBlock(energyTile, slider)! as SliderData)
+            .value,
+        4,
+      );
+
+      // 01:00 the next night still belongs to the same day; 10:00 does not.
+      clock = DateTime(2026, 11, 25, 1);
+      await actions.setSlider(energyTile, slider, 2);
+      expect((await db.select(db.metricEntries).get()).single.value, 2);
+      clock = DateTime(2026, 11, 25, 10);
+      await actions.setSlider(energyTile, slider, 5);
+      entries = await db.select(db.metricEntries).get();
+      expect(entries.map((e) => e.value), unorderedEquals([2, 5]));
+      snap = await db.sourceSnapshot();
+      expect(snap.metrics.length, 1);
+
+      final outbox = await db.pendingOutbox();
+      expect(
+        outbox.map((o) => '${o.op} ${o.target}'),
+        containsAll([
+          'upsert metrics',
+          'upsert metric_entries',
+          'patch metric_entries',
+        ]),
+      );
+    });
+
     test('computed values update and toggles go to the outbox', () async {
       final db = LocalDb(NativeDatabase.memory());
       addTearDown(db.close);

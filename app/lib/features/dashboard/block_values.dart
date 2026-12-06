@@ -105,6 +105,47 @@ class EntryActions {
     });
   }
 
+  /// A slider move (spec 4.1): one entry per user day in `metric_entries`,
+  /// a later move overwrites it. The metric is created when it is new.
+  Future<void> setSlider(Tile tile, Block block, double value) async {
+    final db = _db;
+    final key = block.metricKey;
+    if (db == null || key == null) return; // sample data: nothing to save
+    final now = ref.read(clockProvider)();
+    final snap = await db.sourceSnapshot();
+    final sources = BlockSources(snap, now);
+    final today = sources.todayEntry(key);
+    if (today != null) {
+      await db.patchRow('metric_entries', today.id, {'value': value});
+    } else {
+      var metric = snap.metrics.where((m) => m.key == key).firstOrNull;
+      final metricId = metric?.id ?? const Uuid().v4();
+      if (metric == null) {
+        await db.insertRow('metrics', {
+          'id': metricId,
+          'user_id': tile.userId,
+          'key': key,
+          'label': block.label ?? key,
+          'unit': null,
+          'show_forecast': false,
+        });
+      }
+      await db.insertRow('metric_entries', {
+        // Same id for the same day on every device: the server upsert
+        // keeps one entry.
+        'id': const Uuid().v5(
+          Namespace.url.value,
+          'metric-entry:${tile.userId}:$key:${isoDay(sources.today)}',
+        ),
+        'user_id': tile.userId,
+        'metric_id': metricId,
+        'value': value,
+        'recorded_at': now.toUtc().toIso8601String(),
+      });
+    }
+    _sync();
+  }
+
   /// Deletes an entry (soft, 8.6); returns how to undo it.
   Future<Future<void> Function()?> delete(
     String tileId,

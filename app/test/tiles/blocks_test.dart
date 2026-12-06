@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/tile.dart';
@@ -613,8 +615,8 @@ void main() {
       );
     });
 
-    testWidgets('golden: week bars and stats', (tester) async {
-      tester.view.physicalSize = const Size(400, 220);
+    testWidgets('golden: week bars, stats and slider', (tester) async {
+      tester.view.physicalSize = const Size(400, 300);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await pumpThemed(
@@ -651,6 +653,22 @@ void main() {
                   ),
                   const SizedBox(height: 12),
                   ?stat('streak', const StatData(last7: days5of7, streak: 1)),
+                  const SizedBox(height: 12),
+                  ?buildBlock(
+                    tile: tileWith(),
+                    block: const Block(
+                      type: BlockType.slider,
+                      metricKey: 'energy',
+                      min: 1,
+                      max: 5,
+                      step: 1,
+                      label: 'Energia dziś',
+                    ),
+                    size: TileSize.medium,
+                    now: now,
+                    data: const SliderData(4),
+                    onSlide: (_) {},
+                  ),
                 ],
               ),
             ),
@@ -659,8 +677,64 @@ void main() {
       );
       await expectLater(
         find.byType(Scaffold),
-        matchesGoldenFile('goldens/week_bars_stat.png'),
+        matchesGoldenFile('goldens/week_bars_stat_slider.png'),
       );
+    });
+  });
+
+  group('slider', () {
+    Widget? slider({double? value, void Function(double)? onSlide}) =>
+        buildBlock(
+          tile: tileWith(),
+          block: const Block(
+            type: BlockType.slider,
+            metricKey: 'energy',
+            min: 1,
+            max: 5,
+            step: 1,
+            label: 'Energia dziś',
+          ),
+          size: TileSize.medium,
+          now: now,
+          data: SliderData(value),
+          onSlide: onSlide,
+        );
+
+    testWidgets('shows the label, saves on release', (tester) async {
+      final saved = <double>[];
+      await pumpBlock(tester, slider(onSlide: saved.add));
+      expect(find.text('Energia dziś'), findsOneWidget);
+      expect(find.text('3'), findsNothing, reason: 'not rated yet');
+      final box = tester.getRect(find.byType(Slider));
+      await tester.tapAt(Offset(box.right - 4, box.center.dy));
+      await tester.pumpAndSettle();
+      expect(saved, [5]);
+      expect(find.text('5'), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(Slider)).height,
+        greaterThanOrEqualTo(48),
+      );
+    });
+
+    testWidgets('today value and a slider for screen readers', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpBlock(tester, slider(value: 2, onSlide: (_) {}));
+      expect(find.text('2'), findsOneWidget);
+      expect(find.semantics.byValue('Energia dziś: 2'), findsOne);
+      final node = find.semantics.byValue('Energia dziś: 2').evaluate().single;
+      expect(node.increasedValue, 'Energia dziś: 3');
+      expect(node.decreasedValue, 'Energia dziś: 1');
+      handle.dispose();
+    });
+
+    test('crystal knob flattens while dragged', () {
+      final still = CrystalThumbShape.corners(Offset.zero, 10, 0);
+      final pressed = CrystalThumbShape.corners(Offset.zero, 10, 1);
+      double height(List<Offset> p) =>
+          p.map((o) => o.dy).reduce(math.max) -
+          p.map((o) => o.dy).reduce(math.min);
+      expect(still.length, 8);
+      expect(height(pressed), lessThan(height(still)));
     });
   });
 }

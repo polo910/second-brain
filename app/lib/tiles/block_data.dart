@@ -106,3 +106,9 @@ class StatData extends BlockData {
   /// Days in a row up to today (today may still be open).
   final int streak;
 }
+
+/// Data for `slider`: today's value of its metric, if any (4.1).
+class SliderData extends BlockData {
+  const SliderData(this.value);
+  final double? value;
+}

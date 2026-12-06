@@ -373,3 +373,54 @@ class StreakPebblesPainter extends CustomPainter {
   bool shouldRepaint(StreakPebblesPainter old) =>
       !listEquals(old.days, days) || old.filled != filled || old.empty != empty;
 }
+
+/// Slider knob as a soft crystal of 8 facets (spec 7) that flattens a
+/// little while it is dragged.
+class CrystalThumbShape extends SliderComponentShape {
+  const CrystalThumbShape({required this.shades, this.radius = 13});
+
+  final List<Color> shades;
+  final double radius;
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      Size.fromRadius(radius);
+
+  /// Facet corners around [c]; [squash] 0–1 flattens up to 20%.
+  static List<Offset> corners(Offset c, double r, double squash) => [
+    for (var i = 0; i < 8; i++)
+      c +
+          Offset(
+            r * (1 + 0.1 * squash) * math.cos(math.pi / 4 * i + math.pi / 8),
+            r * (1 - 0.2 * squash) * math.sin(math.pi / 4 * i + math.pi / 8),
+          ),
+  ];
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final canvas = context.canvas;
+    final pts = corners(center, radius, activationAnimation.value);
+    for (var i = 0; i < pts.length; i++) {
+      // Upper-left facets lighter, lower-right darker (light from top left).
+      final a = math.pi / 4 * i + math.pi / 4;
+      final shade = math.sin(a) > 0.3 ? 2 : (math.cos(a) > 0 ? 1 : 0);
+      canvas.drawPath(
+        Path()..addPolygon([center, pts[i], pts[(i + 1) % pts.length]], true),
+        Paint()..color = shades[shade],
+      );
+    }
+  }
+}
