@@ -168,3 +168,4 @@
 - 2026-12-06 · „Co o mnie pamiętasz” czyta fakty prosto z serwera (bez kopii w lokalnej bazie) · `memory_facts` nie są synchronizowane (8.6 ich nie wymienia), a ekran jest rzadko używany; offline pokazuje komunikat.
 - 2026-12-06 · Pomiary (`metric_entries`: waga, sen, energia) deklarowane w sklepach jako Health & Fitness · ostrożniej zadeklarować więcej niż za mało; ostateczna decyzja z prawnikiem.
 - 2026-12-06 · Blokada biometrią: ustawienie urządzenia (`shared_preferences`), nie konta; dozwolony kod telefonu jako zapas; ponowna blokada po 5 min w tle · biometria różni się między telefonami; zapas chroni przed zablokowaniem się.
+- 2026-12-06 · Widget „Na dziś” liczy to samo co źródło `today` (zadania na dziś + rutyny na dziś), „następna rzecz” = pierwsza niezrobiona w tej kolejności; zapis tylko po zmianie danych i tylko gdy wynik się różni; przestarzałą dobę rozpoznaje widget po `today_day` · bez osobnego harmonogramu w tle, prościej i bez zużycia baterii.

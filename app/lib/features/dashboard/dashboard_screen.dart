@@ -9,6 +9,7 @@ import '../../data/auth_service.dart';
 import '../../data/last_seen.dart';
 import '../../data/local_db.dart';
 import '../../data/realtime.dart';
+import '../../data/today_widget.dart';
 import '../../data/sync.dart';
 import '../../data/tile.dart';
 import '../../l10n/app_localizations.dart';
@@ -385,6 +386,8 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     reduceMotion = reduceMotionOf(context, ref);
     // Keeps the Realtime subscription alive while the dashboard is shown.
     ref.watch(realtimeSyncProvider);
+    // Keeps the system widget's "Na dziś" data up to date.
+    ref.watch(todayWidgetSyncProvider);
 
     return Scaffold(
       body: SafeArea(
