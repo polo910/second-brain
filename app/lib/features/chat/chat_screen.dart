@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../../tiles/icons.dart';
 import 'chat_controller.dart';
+import 'mic_button.dart';
 
 /// Chat with the assistant (spec 5.3, 8.5, 12). The title says it is an AI.
 class ChatScreen extends ConsumerStatefulWidget {
@@ -163,6 +164,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       ),
                     ),
                   ),
+                  MicButton(controller: _input),
                   IconButton(
                     tooltip: l10n.chatSend,
                     onPressed: busy ? null : _send,

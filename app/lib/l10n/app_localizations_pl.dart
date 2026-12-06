@@ -633,4 +633,14 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get lockUnavailable =>
       'Ten telefon nie ma ustawionej blokady ekranu ani biometrii.';
+
+  @override
+  String get micStart => 'Mów';
+
+  @override
+  String get micStop => 'Zatrzymaj';
+
+  @override
+  String get micUnavailable =>
+      'Rozpoznawanie mowy nie jest dostępne. Sprawdź zgodę na mikrofon.';
 }

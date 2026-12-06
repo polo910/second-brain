@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/chat_api.dart';
 import 'package:second_brain/data/photo.dart';
 import 'package:second_brain/features/chat/chat_screen.dart';
+import 'package:second_brain/tiles/icons.dart';
 
 import '../../helpers/fake_chat_api.dart';
 import '../../helpers/pump_app.dart';
@@ -64,7 +65,11 @@ void main() {
     expect(find.text('Zapisuję…'), findsOneWidget);
     // Send is disabled while the answer is coming.
     expect(
-      tester.widget<IconButton>(find.byType(IconButton)).onPressed,
+      tester
+          .widget<IconButton>(
+            find.widgetWithIcon(IconButton, AppIcons.paperPlane),
+          )
+          .onPressed,
       isNull,
     );
 
@@ -78,7 +83,11 @@ void main() {
     expect(find.text('Zapisuję…'), findsNothing);
     expect(find.text('Dodane do Zakupów.'), findsOneWidget);
     expect(
-      tester.widget<IconButton>(find.byType(IconButton)).onPressed,
+      tester
+          .widget<IconButton>(
+            find.widgetWithIcon(IconButton, AppIcons.paperPlane),
+          )
+          .onPressed,
       isNotNull,
     );
   });

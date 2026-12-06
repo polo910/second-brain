@@ -1116,6 +1116,24 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Ten telefon nie ma ustawionej blokady ekranu ani biometrii.'**
   String get lockUnavailable;
+
+  /// No description provided for @micStart.
+  ///
+  /// In pl, this message translates to:
+  /// **'Mów'**
+  String get micStart;
+
+  /// No description provided for @micStop.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zatrzymaj'**
+  String get micStop;
+
+  /// No description provided for @micUnavailable.
+  ///
+  /// In pl, this message translates to:
+  /// **'Rozpoznawanie mowy nie jest dostępne. Sprawdź zgodę na mikrofon.'**
+  String get micUnavailable;
 }
 
 class _AppLocalizationsDelegate

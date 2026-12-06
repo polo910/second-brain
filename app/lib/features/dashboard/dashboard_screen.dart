@@ -25,6 +25,7 @@ import '../../tiles/soft_tile.dart';
 import '../../tiles/tile_card.dart';
 import '../../tiles/tile_semantics.dart';
 import '../chat/chat_screen.dart';
+import '../chat/mic_button.dart';
 import '../onboarding/ai_consent.dart';
 import '../settings/motion.dart';
 import '../settings/settings_screen.dart';
@@ -577,6 +578,7 @@ class _QuickAddFieldState extends ConsumerState<QuickAddField> {
         hintText: AppLocalizations.of(context).quickAddHint,
         hintStyle: textTheme.bodyMedium!.copyWith(color: tokens.textMuted),
         prefixIcon: Icon(AppIcons.plus, color: tokens.textMuted),
+        suffixIcon: MicButton(controller: _controller),
         counterText: '',
         filled: true,
         fillColor: tokens.surface,

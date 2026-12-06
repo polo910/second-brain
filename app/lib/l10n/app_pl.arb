@@ -602,5 +602,8 @@
   "lockReason": "Odblokuj Second Brain",
   "lockTitle": "Apka jest zablokowana",
   "lockUnlock": "Odblokuj",
-  "lockUnavailable": "Ten telefon nie ma ustawionej blokady ekranu ani biometrii."
+  "lockUnavailable": "Ten telefon nie ma ustawionej blokady ekranu ani biometrii.",
+  "micStart": "Mów",
+  "micStop": "Zatrzymaj",
+  "micUnavailable": "Rozpoznawanie mowy nie jest dostępne. Sprawdź zgodę na mikrofon."
 }
