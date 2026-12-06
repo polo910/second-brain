@@ -4,8 +4,11 @@
 //
 //   cd evals && ANTHROPIC_API_KEY=… npx deno@2.9.6 run \
 //     --config ../supabase/functions/deno.json --allow-env --allow-net --allow-read run.ts [case-id…]
+//
+// Open-source model on an OpenAI-compatible server: see docs/open_model.md
+// (LLM_PROVIDER=openai_compatible, LLM_BASE_URL, LLM_MODEL_FAST/STRONG).
 
-import { AnthropicProvider, type Part } from "../supabase/functions/_shared/llm_provider.ts";
+import { providerFromEnv, type Part } from "../supabase/functions/_shared/llm_provider.ts";
 import { chatSystemPrompt, onboardingSystemPrompt } from "../supabase/functions/_shared/prompts.ts";
 import { tools } from "../supabase/functions/_shared/tools.ts";
 import cases from "./cases.json" with { type: "json" };
@@ -14,7 +17,7 @@ import { type Call, type Case, grade } from "./match.ts";
 
 const only = new Set(Deno.args);
 const list = (cases.cases as Case[]).filter((c) => only.size === 0 || only.has(c.id));
-const provider = AnthropicProvider.fromEnv();
+const provider = providerFromEnv();
 
 let passed = 0;
 for (const c of list) {

@@ -113,7 +113,7 @@ export class AnthropicProvider implements LlmProvider {
     this.models = { ...defaultModels, ...opts.models };
   }
 
-  static fromEnv(env = Deno.env): AnthropicProvider {
+  static fromEnv(env: { get(key: string): string | undefined } = Deno.env): AnthropicProvider {
     return new AnthropicProvider({
       apiKey: env.get("ANTHROPIC_API_KEY"),
       models: {
@@ -260,6 +260,256 @@ export class AnthropicProvider implements LlmProvider {
     if (!text || text.type !== "text") throw new LlmUnavailable("no text");
     return { data: JSON.parse(text.text) as T, usage: AnthropicProvider.usage(res.usage), model: res.model ?? model };
   }
+}
+
+// ---------------------------------------------------------------------------
+// OpenAI-compatible adapter (spec 10.1, 13): any server with the Chat
+// Completions API, e.g. an open-source model on vLLM. Plain fetch, no SDK.
+
+export interface OpenAiCompatibleOptions {
+  /** API root, e.g. `http://vllm:8000/v1`. */
+  baseUrl: string;
+  apiKey?: string;
+  models: Record<Tier, string>;
+  /** For tests: a fetch that never leaves the process. */
+  fetch?: typeof fetch;
+  /** Extra attempts after a 429 / 5xx / network error. */
+  retries?: number;
+}
+
+type OaMessage = Record<string, unknown>;
+
+export class OpenAiCompatibleProvider implements LlmProvider {
+  readonly models: Record<Tier, string>;
+  private readonly fetch: typeof fetch;
+  private readonly retries: number;
+
+  constructor(private readonly opts: OpenAiCompatibleOptions) {
+    this.models = opts.models;
+    this.fetch = opts.fetch ?? fetch;
+    this.retries = opts.retries ?? 2;
+  }
+
+  /** Neutral tool → `function` tool; the schema goes to `parameters`. */
+  static tool(t: ToolDef): Record<string, unknown> {
+    return {
+      type: "function",
+      function: { name: t.name, description: t.description, parameters: t.schema, strict: true },
+    };
+  }
+
+  /** One system message (many chat templates allow only one): the stable
+   *  part first, so a prefix cache (vLLM) can reuse it. */
+  static messages(system: string, context: string | undefined, msgs: Msg[]): OaMessage[] {
+    const out: OaMessage[] = [{ role: "system", content: context ? `${system}\n\n${context}` : system }];
+    for (const m of msgs) {
+      if (m.role === "assistant") {
+        const text = m.parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join("");
+        const calls = m.parts.filter((p) => p.type === "tool_call") as Extract<Part, { type: "tool_call" }>[];
+        out.push({
+          role: "assistant",
+          content: text || null,
+          ...(calls.length
+            ? {
+              tool_calls: calls.map((c) => ({
+                id: c.id,
+                type: "function",
+                function: { name: c.name, arguments: JSON.stringify(c.args) },
+              })),
+            }
+            : {}),
+        });
+        continue;
+      }
+      // Tool results must follow the assistant turn directly, as `tool` messages.
+      const content: Record<string, unknown>[] = [];
+      for (const p of m.parts) {
+        if (p.type === "tool_result") {
+          out.push({ role: "tool", tool_call_id: p.id, content: p.isError ? `Błąd: ${p.content}` : p.content });
+        } else if (p.type === "text") {
+          content.push({ type: "text", text: p.text });
+        } else if (p.type === "image") {
+          content.push({ type: "image_url", image_url: { url: `data:${p.mediaType};base64,${p.base64}` } });
+        }
+      }
+      if (content.length) {
+        const onlyText = content.every((c) => c.type === "text");
+        out.push({ role: "user", content: onlyText ? content.map((c) => c.text).join("\n\n") : content });
+      }
+    }
+    return out;
+  }
+
+  static usage(u: Record<string, unknown> | undefined): Usage {
+    const prompt = Number(u?.prompt_tokens ?? 0);
+    const cached = Number((u?.prompt_tokens_details as Record<string, unknown> | undefined)?.cached_tokens ?? 0);
+    return { inputTokens: prompt - cached, cachedTokens: cached, outputTokens: Number(u?.completion_tokens ?? 0) };
+  }
+
+  static stopReason(r: unknown): StopReason {
+    switch (r) {
+      case "tool_calls":
+        return "tool_use";
+      case "length":
+        return "max_tokens";
+      case "content_filter":
+        return "refusal";
+      default:
+        return "end";
+    }
+  }
+
+  /** POST with retries on rate limits, server errors and lost connections. */
+  private async post(body: Record<string, unknown>): Promise<Response> {
+    const url = `${this.opts.baseUrl.replace(/\/+$/, "")}/chat/completions`;
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (this.opts.apiKey) headers.authorization = `Bearer ${this.opts.apiKey}`;
+    for (let attempt = 0;; attempt++) {
+      let res: Response | null = null;
+      try {
+        res = await this.fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
+      } catch {
+        res = null;
+      }
+      if (res?.ok) return res;
+      const retryable = res == null || res.status === 429 || res.status >= 500;
+      await res?.body?.cancel();
+      if (!retryable || attempt >= this.retries) throw new LlmUnavailable(res ? `http ${res.status}` : "network");
+    }
+  }
+
+  async chatWithTools(req: ChatRequest, onEvent?: (e: ChatEvent) => void): Promise<ChatResult> {
+    const model = this.models[req.tier];
+    const res = await this.post({
+      model,
+      max_tokens: req.maxTokens ?? 16000,
+      stream: true,
+      stream_options: { include_usage: true },
+      messages: OpenAiCompatibleProvider.messages(req.system, req.context, req.messages),
+      ...(req.tools.length ? { tools: req.tools.map(OpenAiCompatibleProvider.tool) } : {}),
+    });
+
+    let text = "";
+    let finish: unknown = null;
+    let usage: Record<string, unknown> | undefined;
+    let served = model;
+    const calls: { id: string; name: string; args: string }[] = [];
+    try {
+      for await (const chunk of sseData(res.body!)) {
+        if (typeof chunk.model === "string") served = chunk.model;
+        if (chunk.usage) usage = chunk.usage as Record<string, unknown>;
+        const choice = (chunk.choices as Record<string, unknown>[] | undefined)?.[0];
+        if (!choice) continue;
+        if (choice.finish_reason) finish = choice.finish_reason;
+        const delta = (choice.delta ?? {}) as Record<string, unknown>;
+        if (typeof delta.content === "string" && delta.content) {
+          text += delta.content;
+          onEvent?.({ type: "text", delta: delta.content });
+        }
+        for (const tc of (delta.tool_calls as Record<string, unknown>[] | undefined) ?? []) {
+          const i = Number(tc.index ?? calls.length);
+          const fn = (tc.function ?? {}) as Record<string, unknown>;
+          calls[i] ??= { id: "", name: "", args: "" };
+          if (typeof tc.id === "string") calls[i].id = tc.id;
+          if (typeof fn.name === "string") calls[i].name += fn.name;
+          if (typeof fn.arguments === "string") calls[i].args += fn.arguments;
+        }
+      }
+    } catch {
+      throw new LlmUnavailable("stream");
+    }
+
+    const parts: Part[] = [];
+    if (text) parts.push({ type: "text", text });
+    for (const [i, c] of calls.entries()) {
+      if (!c) continue;
+      let args: unknown;
+      try {
+        args = c.args ? JSON.parse(c.args) : {};
+      } catch {
+        args = c.args; // fails argument checks and goes back to the model (10.2)
+      }
+      const call = { type: "tool_call" as const, id: c.id || `call_${i}`, name: c.name, args };
+      parts.push(call);
+      onEvent?.(call);
+    }
+    const stopReason = calls.length && finish !== "length" ? "tool_use" : OpenAiCompatibleProvider.stopReason(finish);
+    return {
+      message: { role: "assistant", parts },
+      stopReason,
+      usage: OpenAiCompatibleProvider.usage(usage),
+      model: served,
+    };
+  }
+
+  async generateStructured<T>(req: StructuredRequest): Promise<{ data: T; usage: Usage; model: string }> {
+    const model = this.models[req.tier];
+    const res = await this.post({
+      model,
+      max_tokens: req.maxTokens ?? 16000,
+      messages: [{ role: "system", content: req.system }, { role: "user", content: req.input }],
+      response_format: { type: "json_schema", json_schema: { name: "output", schema: req.schema, strict: true } },
+    });
+    let body: Record<string, unknown>;
+    try {
+      body = await res.json();
+    } catch {
+      throw new LlmUnavailable("bad json");
+    }
+    const choice = (body.choices as Record<string, unknown>[] | undefined)?.[0];
+    const reason = OpenAiCompatibleProvider.stopReason(choice?.finish_reason);
+    if (reason === "max_tokens" || reason === "refusal") throw new LlmUnavailable(reason);
+    const content = (choice?.message as Record<string, unknown> | undefined)?.content;
+    if (typeof content !== "string") throw new LlmUnavailable("no text");
+    let data: T;
+    try {
+      data = JSON.parse(content) as T;
+    } catch {
+      throw new LlmUnavailable("not json");
+    }
+    return {
+      data,
+      usage: OpenAiCompatibleProvider.usage(body.usage as Record<string, unknown> | undefined),
+      model: typeof body.model === "string" ? body.model : model,
+    };
+  }
+}
+
+/** JSON objects from `data:` lines of an SSE body, until `[DONE]`. */
+async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator<Record<string, unknown>> {
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (value) buf += value;
+    let nl: number;
+    while ((nl = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, nl).replace(/\r$/, "");
+      buf = buf.slice(nl + 1);
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if (data === "[DONE]") return;
+      if (data) yield JSON.parse(data);
+    }
+    if (done) return;
+  }
+}
+
+/** The provider chosen by the environment: `LLM_PROVIDER` = `anthropic`
+ *  (default) or `openai_compatible` (with `LLM_BASE_URL`, `LLM_API_KEY`,
+ *  `LLM_MODEL_FAST`, `LLM_MODEL_STRONG`). */
+export function providerFromEnv(env: { get(key: string): string | undefined } = Deno.env): LlmProvider {
+  const kind = env.get("LLM_PROVIDER") ?? "anthropic";
+  if (kind === "anthropic") return AnthropicProvider.fromEnv(env);
+  if (kind !== "openai_compatible") throw new Error(`unknown LLM_PROVIDER: ${kind}`);
+  const baseUrl = env.get("LLM_BASE_URL");
+  const fast = env.get("LLM_MODEL_FAST");
+  if (!baseUrl || !fast) throw new Error("openai_compatible needs LLM_BASE_URL and LLM_MODEL_FAST");
+  return new OpenAiCompatibleProvider({
+    baseUrl,
+    apiKey: env.get("LLM_API_KEY"),
+    models: { fast, strong: env.get("LLM_MODEL_STRONG") ?? fast },
+  });
 }
 
 // ---------------------------------------------------------------------------

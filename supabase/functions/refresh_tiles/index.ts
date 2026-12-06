@@ -5,7 +5,7 @@
 import { adminClient, requireSecret } from "../_shared/auth.ts";
 import { supabaseDb } from "../_shared/db.ts";
 import { corsHeaders, errorResponse, json } from "../_shared/errors.ts";
-import { AnthropicProvider } from "../_shared/llm_provider.ts";
+import { providerFromEnv } from "../_shared/llm_provider.ts";
 import { runRefresh } from "./refresh.ts";
 
 Deno.serve(async (req) => {
@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
     requireSecret(req);
     return json(await runRefresh({
       admin: supabaseDb(adminClient()),
-      provider: AnthropicProvider.fromEnv(),
+      provider: providerFromEnv(),
       now: () => new Date(),
     }));
   } catch (e) {

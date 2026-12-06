@@ -4,8 +4,11 @@
 //
 //   cd evals/fridge && ANTHROPIC_API_KEY=… npx deno@2.9.6 run \
 //     --config ../../supabase/functions/deno.json --allow-env --allow-net --allow-read run.ts
+//
+// Open-source model on an OpenAI-compatible server: see docs/open_model.md
+// (LLM_PROVIDER=openai_compatible, LLM_BASE_URL, LLM_MODEL_FAST/STRONG).
 
-import { AnthropicProvider, type Part } from "../../supabase/functions/_shared/llm_provider.ts";
+import { providerFromEnv, type Part } from "../../supabase/functions/_shared/llm_provider.ts";
 import { chatSystemPrompt, photoInstruction } from "../../supabase/functions/_shared/prompts.ts";
 import { base64 } from "../../supabase/functions/_shared/storage.ts";
 import { tools } from "../../supabase/functions/_shared/tools.ts";
@@ -13,7 +16,7 @@ import { fixtureContext } from "../fixture.ts";
 import cases from "./cases.json" with { type: "json" };
 import { type FridgeCase, type Score, score, summary } from "./score.ts";
 
-const provider = AnthropicProvider.fromEnv();
+const provider = providerFromEnv();
 const scores: Score[] = [];
 for (const c of cases.cases as FridgeCase[]) {
   let bytes: Uint8Array;
