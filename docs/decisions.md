@@ -150,3 +150,4 @@
 - 2026-12-06 · Pomiar z `recorded_at` z wcześniejszego dnia zapisany na 12:00 czasu użytkownika; inna jednostka niż istniejąca metryka = błąd do modelu · południe jest bezpieczne względem `day_rollover`; błąd jednostki chroni serię przed mieszaniem kg i lb.
 - 2026-12-06 · `log_metric` dostępne też w `quick_add` („przysiad 80 kg” w polu „Wrzuć coś…”) · to zapis nowej rzeczy, tak jak pozostałe narzędzia sortera.
 - 2026-12-06 · `stat` z rutyn: dzień „zrobiony”, gdy odhaczono którąkolwiek rutynę z zakresu; seria liczy się od wczoraj, jeśli dziś jeszcze nic · najprostsza reguła; dzisiejszy brak nie przerywa serii przed końcem doby.
+- 2026-12-06 · Prognoza: „5 punktów z 14 dni” = co najmniej 5 pomiarów, między pierwszym a ostatnim ≥ 14 dni; „płasko” = przyrost w 4 tygodnie < 1% ostatniej wartości z dopasowania; agregacja tygodnia wg `agg` klocka · 10.5 nie podaje progów; to najprostsze czytelne reguły.

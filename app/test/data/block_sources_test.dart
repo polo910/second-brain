@@ -491,6 +491,27 @@ void main() {
       expect(series(daily, chart(bucket: 'day', range: 3)).points.length, 3);
     });
 
+    test('forecast only for metrics that show it', () {
+      final weekly = [
+        for (var i = 0; i < 6; i++)
+          entry(DateTime(2026, 10, 19 + 7 * i, 18), 70 + 2.0 * i),
+      ];
+      final data = series(weekly, chart());
+      expect(
+        data.forecast!.points.first,
+        SeriesPoint(DateTime(2026, 11, 30), 82),
+      );
+      expect(data.forecast!.month, '2026-12');
+      final flat = BlockSources(
+        SourceSnapshot(
+          metrics: [squat.copyWith(showForecast: false)],
+          metricEntries: weekly,
+        ),
+        now,
+      ).metricSeries(chart().source!)!;
+      expect(flat.forecast, isNull);
+    });
+
     test('unknown metric or no entries', () {
       final b = chart();
       final none = BlockSources(const SourceSnapshot(), now);

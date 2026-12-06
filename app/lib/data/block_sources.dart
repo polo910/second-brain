@@ -1,4 +1,5 @@
 import '../tiles/block_data.dart';
+import '../tiles/forecast.dart';
 import 'local_db.dart';
 import 'tile.dart' as model;
 
@@ -286,7 +287,8 @@ class BlockSources {
     final m = _metric(source.key);
     if (m == null) return null;
     final buckets = <DateTime, List<double>>{};
-    for (final (day, e) in _entriesIn(m, source.rangeDays ?? 56)) {
+    final entries = _entriesIn(m, source.rangeDays ?? 56);
+    for (final (day, e) in entries) {
       final start = source.bucket == 'week'
           ? day.subtract(Duration(days: day.weekday - 1))
           : day;
@@ -300,6 +302,13 @@ class BlockSources {
       label: m.label,
       unit: m.unit,
       showForecast: m.showForecast,
+      forecast: m.showForecast
+          ? forecast(
+              [for (final (d, e) in _entriesIn(m, 56)) (d, e.value)],
+              today,
+              source.agg ?? 'last',
+            )
+          : null,
       points: points.length > maxPoints
           ? points.sublist(points.length - maxPoints)
           : points,

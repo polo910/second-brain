@@ -1,0 +1,454 @@
+{
+ "_comment": "Shared test vectors for the training forecast (spec 10.5): linear regression over weekly buckets from the last 8 weeks (56 user days up to today); at least 5 entries spanning 14+ days; no forecast when flat (4-week gain < 1%) or falling; 4 weekly points after the last bucket, rounded to 0.1. Used by supabase/functions/_shared/forecast.ts and app/lib/tiles/forecast.dart.",
+ "cases": [
+  {
+   "name": "równy wzrost 2,5 kg tygodniowo",
+   "today": "2026-11-24",
+   "agg": "max",
+   "entries": [
+    {
+     "day": "2026-10-05",
+     "value": 60.0
+    },
+    {
+     "day": "2026-10-12",
+     "value": 62.5
+    },
+    {
+     "day": "2026-10-19",
+     "value": 65.0
+    },
+    {
+     "day": "2026-10-26",
+     "value": 67.5
+    },
+    {
+     "day": "2026-11-02",
+     "value": 70.0
+    },
+    {
+     "day": "2026-11-09",
+     "value": 72.5
+    },
+    {
+     "day": "2026-11-16",
+     "value": 75.0
+    },
+    {
+     "day": "2026-11-23",
+     "value": 77.5
+    }
+   ],
+   "expect": {
+    "points": [
+     {
+      "day": "2026-11-30",
+      "value": 80.0
+     },
+     {
+      "day": "2026-12-07",
+      "value": 82.5
+     },
+     {
+      "day": "2026-12-14",
+      "value": 85.0
+     },
+     {
+      "day": "2026-12-21",
+      "value": 87.5
+     }
+    ],
+    "value": 87.5,
+    "month": "2026-12"
+   }
+  },
+  {
+   "name": "za mało pomiarów (4)",
+   "today": "2026-11-24",
+   "agg": "max",
+   "entries": [
+    {
+     "day": "2026-11-02",
+     "value": 60.0
+    },
+    {
+     "day": "2026-11-09",
+     "value": 62.5
+    },
+    {
+     "day": "2026-11-16",
+     "value": 65.0
+    },
+    {
+     "day": "2026-11-23",
+     "value": 67.5
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "5 pomiarów, ale z 10 dni",
+   "today": "2026-11-24",
+   "agg": "max",
+   "entries": [
+    {
+     "day": "2026-11-14",
+     "value": 70
+    },
+    {
+     "day": "2026-11-16",
+     "value": 71
+    },
+    {
+     "day": "2026-11-18",
+     "value": 72
+    },
+    {
+     "day": "2026-11-21",
+     "value": 73
+    },
+    {
+     "day": "2026-11-24",
+     "value": 74
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "płasko",
+   "today": "2026-11-24",
+   "agg": "max",
+   "entries": [
+    {
+     "day": "2026-10-19",
+     "value": 80
+    },
+    {
+     "day": "2026-10-26",
+     "value": 80
+    },
+    {
+     "day": "2026-11-02",
+     "value": 80
+    },
+    {
+     "day": "2026-11-09",
+     "value": 80
+    },
+    {
+     "day": "2026-11-16",
+     "value": 80
+    },
+    {
+     "day": "2026-11-23",
+     "value": 80
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "spadek",
+   "today": "2026-11-24",
+   "agg": "max",
+   "entries": [
+    {
+     "day": "2026-10-05",
+     "value": 80
+    },
+    {
+     "day": "2026-10-12",
+     "value": 79
+    },
+    {
+     "day": "2026-10-19",
+     "value": 78
+    },
+    {
+     "day": "2026-10-26",
+     "value": 77
+    },
+    {
+     "day": "2026-11-02",
+     "value": 76
+    },
+    {
+     "day": "2026-11-09",
+     "value": 75
+    },
+    {
+     "day": "2026-11-16",
+     "value": 74
+    },
+    {
+     "day": "2026-11-23",
+     "value": 73
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "prawie płasko (< 1% w 4 tygodnie)",
+   "today": "2026-11-24",
+   "agg": "max",
+   "entries": [
+    {
+     "day": "2026-10-05",
+     "value": 100.0
+    },
+    {
+     "day": "2026-10-12",
+     "value": 100.1
+    },
+    {
+     "day": "2026-10-19",
+     "value": 100.2
+    },
+    {
+     "day": "2026-10-26",
+     "value": 100.3
+    },
+    {
+     "day": "2026-11-02",
+     "value": 100.4
+    },
+    {
+     "day": "2026-11-09",
+     "value": 100.5
+    },
+    {
+     "day": "2026-11-16",
+     "value": 100.6
+    },
+    {
+     "day": "2026-11-23",
+     "value": 100.7
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "kilka w tygodniu, max tygodnia",
+   "today": "2026-11-24",
+   "agg": "max",
+   "entries": [
+    {
+     "day": "2026-11-02",
+     "value": 70
+    },
+    {
+     "day": "2026-11-05",
+     "value": 72
+    },
+    {
+     "day": "2026-11-09",
+     "value": 74
+    },
+    {
+     "day": "2026-11-16",
+     "value": 75
+    },
+    {
+     "day": "2026-11-19",
+     "value": 76
+    },
+    {
+     "day": "2026-11-23",
+     "value": 78.3
+    }
+   ],
+   "expect": {
+    "points": [
+     {
+      "day": "2026-11-30",
+      "value": 80.3
+     },
+     {
+      "day": "2026-12-07",
+      "value": 82.4
+     },
+     {
+      "day": "2026-12-14",
+      "value": 84.5
+     },
+     {
+      "day": "2026-12-21",
+      "value": 86.6
+     }
+    ],
+    "value": 86.6,
+    "month": "2026-12"
+   }
+  },
+  {
+   "name": "średnia tygodnia, nieregularnie",
+   "today": "2026-11-24",
+   "agg": "avg",
+   "entries": [
+    {
+     "day": "2026-10-20",
+     "value": 50
+    },
+    {
+     "day": "2026-10-22",
+     "value": 54
+    },
+    {
+     "day": "2026-11-03",
+     "value": 55
+    },
+    {
+     "day": "2026-11-11",
+     "value": 57
+    },
+    {
+     "day": "2026-11-12",
+     "value": 59
+    },
+    {
+     "day": "2026-11-24",
+     "value": 61
+    }
+   ],
+   "expect": {
+    "points": [
+     {
+      "day": "2026-11-30",
+      "value": 63.0
+     },
+     {
+      "day": "2026-12-07",
+      "value": 64.8
+     },
+     {
+      "day": "2026-12-14",
+      "value": 66.7
+     },
+     {
+      "day": "2026-12-21",
+      "value": 68.5
+     }
+    ],
+    "value": 68.5,
+    "month": "2026-12"
+   }
+  },
+  {
+   "name": "starsze niż 8 tygodni pomijane",
+   "today": "2026-11-24",
+   "agg": "max",
+   "entries": [
+    {
+     "day": "2026-08-03",
+     "value": 10
+    },
+    {
+     "day": "2026-08-10",
+     "value": 200
+    },
+    {
+     "day": "2026-10-05",
+     "value": 60.0
+    },
+    {
+     "day": "2026-10-12",
+     "value": 62.5
+    },
+    {
+     "day": "2026-10-19",
+     "value": 65.0
+    },
+    {
+     "day": "2026-10-26",
+     "value": 67.5
+    },
+    {
+     "day": "2026-11-02",
+     "value": 70.0
+    },
+    {
+     "day": "2026-11-09",
+     "value": 72.5
+    },
+    {
+     "day": "2026-11-16",
+     "value": 75.0
+    },
+    {
+     "day": "2026-11-23",
+     "value": 77.5
+    }
+   ],
+   "expect": {
+    "points": [
+     {
+      "day": "2026-11-30",
+      "value": 80.0
+     },
+     {
+      "day": "2026-12-07",
+      "value": 82.5
+     },
+     {
+      "day": "2026-12-14",
+      "value": 85.0
+     },
+     {
+      "day": "2026-12-21",
+      "value": 87.5
+     }
+    ],
+    "value": 87.5,
+    "month": "2026-12"
+   }
+  },
+  {
+   "name": "przejście przez nowy rok",
+   "today": "2026-12-29",
+   "agg": "last",
+   "entries": [
+    {
+     "day": "2026-11-30",
+     "value": 40
+    },
+    {
+     "day": "2026-12-07",
+     "value": 41
+    },
+    {
+     "day": "2026-12-14",
+     "value": 42
+    },
+    {
+     "day": "2026-12-21",
+     "value": 43
+    },
+    {
+     "day": "2026-12-28",
+     "value": 44
+    }
+   ],
+   "expect": {
+    "points": [
+     {
+      "day": "2027-01-04",
+      "value": 45.0
+     },
+     {
+      "day": "2027-01-11",
+      "value": 46.0
+     },
+     {
+      "day": "2027-01-18",
+      "value": 47.0
+     },
+     {
+      "day": "2027-01-25",
+      "value": 48.0
+     }
+    ],
+    "value": 48.0,
+    "month": "2027-01"
+   }
+  }
+ ]
+}

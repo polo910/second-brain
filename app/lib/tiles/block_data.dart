@@ -1,3 +1,5 @@
+import 'forecast.dart';
+
 /// Values of computed blocks. In stage 0 they come from sample data;
 /// from task 1.10 they are computed from the local database.
 sealed class BlockData {
@@ -75,11 +77,15 @@ class MetricSeriesData extends BlockData {
     required this.points,
     this.unit,
     this.showForecast = false,
+    this.forecast,
   });
   final String label;
   final String? unit;
   final List<SeriesPoint> points;
   final bool showForecast;
+
+  /// Dashed continuation (10.5); only when the metric shows a forecast.
+  final Forecast? forecast;
 }
 
 /// Data for `stat`: the latest value (metric) and the last 7 user days,
