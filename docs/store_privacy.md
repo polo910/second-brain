@@ -23,7 +23,7 @@ razem z polityką prywatności — to opis techniczny, nie opinia prawna.
 | Contact Info › Email Address | tak (logowanie) | App Functionality | tak |
 | Contact Info › Name | opcjonalnie (imię w profilu) | App Functionality | tak |
 | User Content › Photos or Videos | tak (zdjęcie lodówki, 30 dni) | App Functionality | tak |
-| User Content › Other User Content | tak (rozmowa, zadania, rutyny, wydarzenia, spiżarnia, fakty) | App Functionality | tak |
+| User Content › Other User Content | tak (rozmowa, zadania, rutyny, wydarzenia, spiżarnia, fakty; opcjonalnie wydarzenia z kalendarza telefonu wysyłane do AI) | App Functionality | tak |
 | Health & Fitness › Fitness / Health | opcjonalnie (pomiary: ciężary, masa ciała, sen, energia) | App Functionality | tak |
 | Identifiers › User ID | tak (konto) | App Functionality | tak |
 | Identifiers › Device ID | tak (token push) | App Functionality | tak |
@@ -44,6 +44,7 @@ Wytyczna 5.1.2(i): przed pierwszym wysłaniem danych do AI jest osobny ekran zgo
 | App activity › Other user-generated content | zbierane, przetwarzane przez dostawcę AI | App functionality | nie |
 | App activity › App interactions | zbierane (licznik AI) | Analytics, App functionality | nie |
 | Health and fitness › Fitness info / Health info | zbierane, przetwarzane przez dostawcę AI | App functionality | tak |
+| Calendar › Calendar events | przetwarzane przez dostawcę AI (przy wiadomości, bez zapisu na serwerze) | App functionality | tak |
 | Device or other IDs | zbierane (token push) | App functionality | tak |
 
 „Udostępnianie” (sharing) w rozumieniu Google nie obejmuje podprocesorów działających w naszym imieniu
@@ -52,6 +53,6 @@ Google Play wprost obejmuje integracje z zewnętrzną AI: w polityce prywatnośc
 
 ## Podprocesorzy (do polityki prywatności)
 
-Supabase (baza, pliki, logowanie; region UE) · dostawca LLM (wiadomości, kontekst, zdjęcia; bez
+Supabase (baza, pliki, logowanie; region UE) · dostawca LLM (wiadomości, kontekst, zdjęcia, wydarzenia z kalendarza telefonu po włączeniu; bez
 trenowania, DPA) · Google FCM i Apple APNs (powiadomienia push; tytuł powiadomienia, chyba że włączone
 „Ukryj treść powiadomień”) · narzędzie do błędów, jeśli zostanie dodane.

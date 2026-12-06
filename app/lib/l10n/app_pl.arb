@@ -605,5 +605,8 @@
   "lockUnavailable": "Ten telefon nie ma ustawionej blokady ekranu ani biometrii.",
   "micStart": "Mów",
   "micStop": "Zatrzymaj",
-  "micUnavailable": "Rozpoznawanie mowy nie jest dostępne. Sprawdź zgodę na mikrofon."
+  "micUnavailable": "Rozpoznawanie mowy nie jest dostępne. Sprawdź zgodę na mikrofon.",
+  "calendarSetting": "Kalendarz telefonu w planie dnia",
+  "calendarSettingHint": "Asystent widzi zajęcia i spotkania z najbliższego tygodnia, gdy z nim piszesz. Tylko odczyt, nic nie zapisujemy.",
+  "calendarDenied": "Brak zgody na kalendarz. Możesz ją dać w ustawieniach telefonu."
 }

@@ -1,7 +1,7 @@
 // Edge Function `chat` (spec 8.3, 8.5, 10.2, 12) with the scripted provider
 // on a real database (role authenticated, RLS).
 
-import { assert, assertEquals, assertMatch, assertThrows } from "@std/assert";
+import { assert, assertEquals, assertMatch, assertStringIncludes, assertThrows } from "@std/assert";
 import { type ChatEvent, type ChatInput, limits, parseChatInput, runChat, sseFrame } from "../../functions/chat/chat.ts";
 import { photoInstruction } from "../../functions/_shared/prompts.ts";
 import { MemoryFiles } from "../../functions/_shared/storage.ts";
@@ -24,7 +24,7 @@ async function chat(sql: Sql, user: string, turns: Turn[], input: Partial<ChatIn
   const provider = new ScriptedProvider(turns);
   const events: ChatEvent[] = [];
   const full: ChatInput = {
-    client_msg_id: crypto.randomUUID(), text: "hej", mode: "chat", tile_id: null, confirm: null, image_path: null, ...input,
+    client_msg_id: crypto.randomUUID(), text: "hej", mode: "chat", tile_id: null, confirm: null, image_path: null, calendar: null, ...input,
   };
   await runChat(full, {
     db: pgDb(sql, user), admin: pgDb(sql, null), userId: user, provider, now: () => new Date(), files,
@@ -201,6 +201,20 @@ dbTest("get_day_overview switches to the strong model", async (sql) => {
   assertEquals(provider.requests.map((r) => r.tier), ["fast", "strong"]);
 });
 
+dbTest("phone calendar reaches the model through get_day_overview and is not stored", async (sql) => {
+  const user = await consentingUser(sql);
+  const date = new Date().toISOString().slice(0, 10);
+  const { provider, input } = await chat(sql, user, [
+    calls(call("get_day_overview", { date })),
+    text("Plan dnia."),
+  ], { text: "co mam dziś?", calendar: [{ title: "Dentysta", date, start: "16:00", end: null }] });
+  const sent = JSON.stringify(provider.requests[1]);
+  assertStringIncludes(sent, "Dentysta");
+  const rows = await sql`select content, meta::text as meta from messages where client_msg_id = ${input.client_msg_id}`;
+  assertEquals(rows.length, 2);
+  for (const r of rows) assert(!`${r.content}${r.meta}`.includes("Dentysta"));
+});
+
 dbTest("onboarding: own prompt, strong model; onboarded_at after the first saved thing", async (sql) => {
   const user = await consentingUser(sql, false);
   const onboardedAt = async () => (await sql`select onboarded_at from profiles where id = ${user}`)[0].onboarded_at;
@@ -241,7 +255,18 @@ Deno.test("request validation and SSE frames", () => {
     { client_msg_id: id, image_path: `${id}/../x.jpg` },
     { client_msg_id: id, text: null },
     { client_msg_id: id, confirm: { token: "t" } },
+    { client_msg_id: id, text: "x", calendar: "jutro" },
+    { client_msg_id: id, text: "x", calendar: [{ title: "", date: "2026-12-07" }] },
+    { client_msg_id: id, text: "x", calendar: [{ title: "a", date: "7.12" }] },
+    { client_msg_id: id, text: "x", calendar: [{ title: "a", date: "2026-12-07", start: "25:00" }] },
+    { client_msg_id: id, text: "x", calendar: [{ title: "a".repeat(121), date: "2026-12-07" }] },
+    { client_msg_id: id, text: "x", calendar: Array(61).fill({ title: "a", date: "2026-12-07" }) },
   ]) assertThrows(() => parseChatInput(body), ApiError);
+  assertEquals(parseChatInput({ client_msg_id: id, text: "x" }).calendar, null);
+  assertEquals(
+    parseChatInput({ client_msg_id: id, text: "x", calendar: [{ title: " Wykład ", date: "2026-12-07", start: "10:15" }] }).calendar,
+    [{ title: "Wykład", date: "2026-12-07", start: "10:15", end: null }],
+  );
   assertEquals(sseFrame({ event: "delta", data: { text: "a\nb" } }), 'event: delta\ndata: {"text":"a\\nb"}\n\n');
 });
 

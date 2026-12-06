@@ -113,6 +113,7 @@ class ChatRequest {
     this.confirmToken,
     this.confirmAccept,
     this.imagePath,
+    this.calendar,
   });
 
   final String clientMsgId;
@@ -125,12 +126,33 @@ class ChatRequest {
   final String? confirmToken;
   final bool? confirmAccept;
 
+  /// Events from the phone's calendar for the next days (spec 13, read
+  /// only), when the user turned it on; see `phone_calendar.dart`.
+  final List<Map<String, Object?>>? calendar;
+
+  /// Whether this request may carry the phone's calendar: typed chat
+  /// messages only, not button taps, photos or onboarding.
+  bool get wantsCalendar =>
+      mode == 'chat' && confirmToken == null && imagePath == null;
+
+  ChatRequest withCalendar(List<Map<String, Object?>>? calendar) => ChatRequest(
+    clientMsgId: clientMsgId,
+    text: text,
+    mode: mode,
+    tileId: tileId,
+    confirmToken: confirmToken,
+    confirmAccept: confirmAccept,
+    imagePath: imagePath,
+    calendar: calendar,
+  );
+
   Map<String, Object?> toJson() => {
     'client_msg_id': clientMsgId,
     'text': ?text,
     'mode': mode,
     'tile_id': ?tileId,
     'image_path': ?imagePath,
+    'calendar': ?calendar,
     if (confirmToken != null)
       'confirm': {'token': confirmToken, 'accept': confirmAccept ?? false},
   };

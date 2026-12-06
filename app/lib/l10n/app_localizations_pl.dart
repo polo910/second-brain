@@ -643,4 +643,15 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get micUnavailable =>
       'Rozpoznawanie mowy nie jest dostępne. Sprawdź zgodę na mikrofon.';
+
+  @override
+  String get calendarSetting => 'Kalendarz telefonu w planie dnia';
+
+  @override
+  String get calendarSettingHint =>
+      'Asystent widzi zajęcia i spotkania z najbliższego tygodnia, gdy z nim piszesz. Tylko odczyt, nic nie zapisujemy.';
+
+  @override
+  String get calendarDenied =>
+      'Brak zgody na kalendarz. Możesz ją dać w ustawieniach telefonu.';
 }

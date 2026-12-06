@@ -17,7 +17,15 @@ import {
 } from "../_shared/llm_provider.ts";
 import { chatSystemPrompt, onboardingSystemPrompt, photoInstruction } from "../_shared/prompts.ts";
 import { base64, type Files, photoBucket, photoPathRe } from "../_shared/storage.ts";
-import { confirmMeta, type PendingConfirm, resolveConfirm, runTool, type ToolCtx, tools } from "../_shared/tools.ts";
+import {
+  type CalendarEntry,
+  confirmMeta,
+  type PendingConfirm,
+  resolveConfirm,
+  runTool,
+  type ToolCtx,
+  tools,
+} from "../_shared/tools.ts";
 
 export const limits = {
   /** Model → tools turns per message (10.2). */
@@ -29,6 +37,9 @@ export const limits = {
   perDay: 150,
   photosPerDay: 10,
   textMax: 2000,
+  /** Phone calendar entries in one request (spec 13, `calendar`). */
+  calendarMax: 60,
+  calendarTitleMax: 120,
   /** A request still running (platform wall clock); a retry must wait. */
   inProgressMs: 150_000,
 };
@@ -54,6 +65,9 @@ export interface ChatInput {
   confirm: { token: string; accept: boolean } | null;
   /** Fridge photo in Storage (`photos`), `{user_id}/{uuid}.jpg` (8.5). */
   image_path: string | null;
+  /** Events from the phone's calendar for the next days (spec 13), read only:
+   *  only `get_day_overview` shows them to the model, nothing is stored. */
+  calendar: CalendarEntry[] | null;
 }
 
 export interface ChatDeps {
@@ -102,6 +116,7 @@ export function parseChatInput(body: Row): ChatInput {
     if (text && text.length > limits.textMax) bad(`text longer than ${limits.textMax}`);
   }
   return {
+    calendar: confirm ? null : parseCalendar(body.calendar, bad),
     client_msg_id: (id as string).toLowerCase(),
     text,
     mode: mode as ChatInput["mode"],
@@ -109,6 +124,30 @@ export function parseChatInput(body: Row): ChatInput {
     confirm,
     image_path: confirm ? null : imagePath as string | null,
   };
+}
+
+const dayRe = /^\d{4}-\d{2}-\d{2}$/;
+const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** `calendar` of a chat request: `[{title, date, start?, end?}]`, local dates and times. */
+function parseCalendar(raw: unknown, bad: (msg: string) => never): CalendarEntry[] | null {
+  if (raw == null) return null;
+  if (!Array.isArray(raw) || raw.length > limits.calendarMax) bad(`calendar must be a list of up to ${limits.calendarMax}`);
+  return (raw as unknown[]).map((e) => {
+    const r = e as Row;
+    const ok = r != null && typeof r === "object" &&
+      typeof r.title === "string" && r.title.trim() !== "" && r.title.length <= limits.calendarTitleMax &&
+      typeof r.date === "string" && dayRe.test(r.date) &&
+      (r.start == null || (typeof r.start === "string" && timeRe.test(r.start))) &&
+      (r.end == null || (typeof r.end === "string" && timeRe.test(r.end)));
+    if (!ok) bad("calendar entry must be {title, date, start?, end?}");
+    return {
+      title: (r.title as string).trim(),
+      date: r.date as string,
+      start: (r.start as string | null) ?? null,
+      end: (r.end as string | null) ?? null,
+    };
+  });
 }
 
 /** One-line trace of a tool's effect, kept in meta and shown to the model in later turns (10.3). */
@@ -202,6 +241,7 @@ export async function runChat(input: ChatInput, deps: ChatDeps, emit: (e: ChatEv
     // Context first, so the history does not contain the new message yet.
     const { context, history, today } = await buildContext(db, profile, deps.now());
     toolCtx.today = today;
+    if (input.calendar) toolCtx.calendar = input.calendar;
     const photo = input.image_path;
     let photoPart: Part | null = null;
     if (photo) {

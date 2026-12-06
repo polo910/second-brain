@@ -246,3 +246,26 @@ dbTest("get_day_overview gathers the day", async (sql) => {
   const saturday = ok(await runTool("get_day_overview", { date: "2026-12-05" }, ctx)).result;
   assertEquals((saturday.routines as { title: string }[]).map((r) => r.title).sort(), ["Mycie włosów", "Paznokcie", "Trening"]);
 });
+
+dbTest("get_day_overview shows the phone calendar only when the app sent it", async (sql) => {
+  const ctx = ctxFor(sql, await newUser(sql));
+  const without = ok(await runTool("get_day_overview", { date: today }, ctx)).result;
+  assert(!("calendar" in without));
+  const withCalendar = {
+    ...ctx,
+    calendar: [
+      { title: "Dentysta", date: today, start: "16:00", end: "16:30" },
+      { title: "Wyjazd", date: today, start: null, end: null },
+      { title: "Wykład", date: today, start: "10:15", end: "11:45" },
+      { title: "Jutro", date: "2026-12-01", start: "09:00", end: null },
+    ],
+  };
+  const view = ok(await runTool("get_day_overview", { date: today }, withCalendar)).result;
+  assertEquals(view.calendar, [
+    { title: "Wyjazd", start: null, end: null },
+    { title: "Wykład", start: "10:15", end: "11:45" },
+    { title: "Dentysta", start: "16:00", end: "16:30" },
+  ]);
+  // Read only: nothing lands in the user's events.
+  assertEquals(ok(await runTool("get_day_overview", { date: "2026-12-01" }, withCalendar)).result.events, []);
+});

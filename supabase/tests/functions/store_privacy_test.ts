@@ -14,9 +14,9 @@ Deno.test("inventory covers every exported table once", () => {
   }
 });
 
-Deno.test("photos, account e-mail and every processor are declared", () => {
+Deno.test("photos, account e-mail, phone calendar and every processor are declared", () => {
   const other = inventory.other_data.map((d) => d.data).join(" ");
-  assert(other.includes("zdjęcia") && other.includes("e-mail"));
+  assert(other.includes("zdjęcia") && other.includes("e-mail") && other.includes("kalendarza"));
   const to = inventory.flows.map((f) => f.to);
   for (const p of ["Supabase", "dostawca LLM", "Google (FCM)", "Apple (APNs)"]) assert(to.includes(p), p);
   assertEquals(inventory.answers.tracking, false);

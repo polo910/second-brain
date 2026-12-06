@@ -357,7 +357,7 @@ export const tools: ToolDef[] = [
   {
     name: "get_day_overview",
     description:
-      "Zwraca dane dnia: zadania, rutyny, wydarzenia, główny blok dnia i znane fakty. Plan układasz sam.",
+      "Zwraca dane dnia: zadania, rutyny, wydarzenia, główny blok dnia, zajęcia z kalendarza telefonu (jeśli są) i znane fakty. Plan układasz sam.",
     schema: obj({ date: date("dzień") }),
   },
 ];
@@ -384,6 +384,16 @@ export interface ToolCtx {
   admin: Db;
   /** The message carries a fridge photo: the pantry may only grow (10.5). */
   photo?: boolean;
+  /** Events from the phone's calendar sent by the app (spec 13, read only). */
+  calendar?: CalendarEntry[];
+}
+
+/** One phone calendar event: local date, optional HH:MM times. */
+export interface CalendarEntry {
+  title: string;
+  date: string;
+  start: string | null;
+  end: string | null;
 }
 
 /** An action that waits for the user's button (10.2): the chat stores it in
@@ -1456,6 +1466,15 @@ handlers.get_day_overview = async (a, ctx) => {
       tasks,
       routines: routineList,
       events,
+      // Classes and meetings from the phone's calendar, when the app sent them.
+      ...(ctx.calendar
+        ? {
+          calendar: ctx.calendar
+            .filter((c) => c.date === date)
+            .sort((x, y) => (x.start ?? "").localeCompare(y.start ?? ""))
+            .map((c) => ({ title: c.title, start: c.start, end: c.end })),
+        }
+        : {}),
       facts,
     },
     tables: [],

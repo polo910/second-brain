@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/chat_api.dart';
+import '../../data/phone_calendar.dart';
 import '../../data/photo.dart';
 import '../../data/sync.dart';
+import '../dashboard/dashboard_screen.dart' show clockProvider;
 
 /// One bubble in the chat.
 class ChatEntry {
@@ -85,7 +87,11 @@ class ChatController extends Notifier<List<ChatEntry>> {
   static const _uuid = Uuid();
 
   @override
-  List<ChatEntry> build() => const [];
+  List<ChatEntry> build() {
+    // Read the calendar setting early, so sending never waits for it.
+    ref.read(calendarSettingProvider);
+    return const [];
+  }
 
   bool get busy => state.any((e) => e.streaming);
 
@@ -201,6 +207,11 @@ class ChatController extends Notifier<List<ChatEntry>> {
 
   Future<void> _listen(String id, ChatRequest request) async {
     try {
+      if (request.wantsCalendar &&
+          ref.read(calendarSettingProvider).value == true) {
+        final now = ref.read(clockProvider)();
+        request = request.withCalendar(await calendarForChat(ref, now));
+      }
       await for (final event in ref.read(chatApiProvider).send(request)) {
         switch (event) {
           case ChatDelta(:final text):

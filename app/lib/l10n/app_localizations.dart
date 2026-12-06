@@ -1134,6 +1134,24 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Rozpoznawanie mowy nie jest dostępne. Sprawdź zgodę na mikrofon.'**
   String get micUnavailable;
+
+  /// No description provided for @calendarSetting.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kalendarz telefonu w planie dnia'**
+  String get calendarSetting;
+
+  /// No description provided for @calendarSettingHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Asystent widzi zajęcia i spotkania z najbliższego tygodnia, gdy z nim piszesz. Tylko odczyt, nic nie zapisujemy.'**
+  String get calendarSettingHint;
+
+  /// No description provided for @calendarDenied.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak zgody na kalendarz. Możesz ją dać w ustawieniach telefonu.'**
+  String get calendarDenied;
 }
 
 class _AppLocalizationsDelegate

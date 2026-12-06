@@ -18,11 +18,12 @@
   ],
   "other_data": [
     { "data": "adres e-mail i identyfikator konta (Supabase Auth, logowanie Google/Apple)", "app_privacy": "Contact Info › Email Address; Identifiers › User ID", "data_safety": "Personal info › Email address; Personal info › User IDs", "purpose": "App Functionality (konto)" },
-    { "data": "zdjęcia lodówki (Storage `photos`, bez EXIF, kasowane po 30 dniach)", "app_privacy": "User Content › Photos or Videos", "data_safety": "Photos and videos › Photos", "purpose": "App Functionality" }
+    { "data": "zdjęcia lodówki (Storage `photos`, bez EXIF, kasowane po 30 dniach)", "app_privacy": "User Content › Photos or Videos", "data_safety": "Photos and videos › Photos", "purpose": "App Functionality" },
+    { "data": "wydarzenia z kalendarza telefonu (tytuł, data, godziny; tylko po włączeniu w ustawieniach, najbliższe 7 dni, wysyłane z wiadomością do AI, nie zapisywane na serwerze)", "app_privacy": "User Content › Other User Content", "data_safety": "Calendar › Calendar events", "purpose": "App Functionality" }
   ],
   "flows": [
     { "to": "Supabase", "role": "baza danych, pliki, logowanie (region UE)", "data": "wszystkie dane konta" },
-    { "to": "dostawca LLM", "role": "przetwarzanie wiadomości przez AI (po zgodzie, bez trenowania — DPA)", "data": "wiadomości, kontekst kafelków i rzeczy, fakty, zdjęcia lodówki, pomiary" },
+    { "to": "dostawca LLM", "role": "przetwarzanie wiadomości przez AI (po zgodzie, bez trenowania — DPA)", "data": "wiadomości, kontekst kafelków i rzeczy, fakty, zdjęcia lodówki, pomiary, wydarzenia z kalendarza telefonu (jeśli włączone)" },
     { "to": "Google (FCM)", "role": "dostarczanie powiadomień push", "data": "token urządzenia, tytuł powiadomienia (chyba że „ukryj treść”)" },
     { "to": "Apple (APNs)", "role": "dostarczanie powiadomień push na iOS (przez FCM)", "data": "token urządzenia, tytuł powiadomienia (chyba że „ukryj treść”)" }
   ],

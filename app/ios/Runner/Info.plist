@@ -8,6 +8,10 @@
 	<string>Rozpoznawanie mowy zamienia to, co mówisz, na tekst wiadomości.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID odblokowuje apkę, gdy włączysz blokadę w ustawieniach.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Kalendarz pozwala asystentowi ułożyć plan dnia wokół zajęć i spotkań. Apka niczego w nim nie zmienia.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Kalendarz pozwala asystentowi ułożyć plan dnia wokół zajęć i spotkań. Apka niczego w nim nie zmienia.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Zdjęcie lodówki pomaga zapisać, co masz w domu.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

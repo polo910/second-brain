@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../onboarding/ai_consent.dart';
 import 'app_lock.dart';
+import 'calendar_switch.dart';
 import 'motion.dart';
 import 'privacy_section.dart';
 
@@ -69,6 +70,7 @@ class SettingsScreen extends ConsumerWidget {
             onChanged: ref.read(reduceMotionSettingProvider.notifier).set,
           ),
           const AppLockSwitch(),
+          const CalendarSwitch(),
           const Divider(),
           SwitchListTile(
             title: Text(l10n.settingsAiConsent, style: textTheme.bodyMedium),
