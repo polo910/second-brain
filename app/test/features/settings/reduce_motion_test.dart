@@ -5,6 +5,7 @@ import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/settings/motion.dart';
 import 'package:second_brain/features/settings/settings_screen.dart';
+import 'package:second_brain/main.dart';
 import 'package:second_brain/theme/app_theme.dart';
 import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/soft_tile.dart';
@@ -188,6 +189,26 @@ void main() {
     await tester.tap(find.text('Ogranicz ruch'));
     await tester.pump();
     expect(container.read(reduceMotionSettingProvider), isTrue);
+  });
+
+  testWidgets('app switch turns animations off for every widget', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    Widget probe() => SecondBrainApp(
+      home: Builder(
+        builder: (context) =>
+            Text('${MediaQuery.disableAnimationsOf(context)}'),
+      ),
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: probe()),
+    );
+    expect(find.text('false'), findsOneWidget);
+    container.read(reduceMotionSettingProvider.notifier).set(true);
+    await tester.pump();
+    expect(find.text('true'), findsOneWidget);
   });
 }
 

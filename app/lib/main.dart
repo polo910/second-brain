@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 import 'data/app_config.dart';
 import 'features/dashboard/dashboard_screen.dart';
+import 'features/settings/motion.dart';
 import 'features/onboarding/auth_gate.dart';
 import 'l10n/app_localizations.dart';
 import 'theme/app_theme.dart';
@@ -43,6 +44,14 @@ class SecondBrainApp extends ConsumerWidget {
         AppLocalizations.delegate,
         ...GlobalMaterialLocalizations.delegates,
       ],
+      // "Ogranicz ruch" in the app acts like the system switch everywhere,
+      // also in widgets without access to providers (e.g. chart entry).
+      builder: (context, child) => ref.watch(reduceMotionSettingProvider)
+          ? MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: child!,
+            )
+          : child!,
       home: home,
     );
   }
