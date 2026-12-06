@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tile_colors.dart';
@@ -129,4 +131,145 @@ class ProgressDropPainter extends CustomPainter {
   @override
   bool shouldRepaint(ProgressDropPainter old) =>
       old.fraction != fraction || old.fill != fill || old.shades != shades;
+}
+
+/// Low-poly line chart (spec 7, `chart` line): a polyline through the
+/// points, the area under it cut into triangles in the palette shades,
+/// small hexagons as points and a dashed forecast continuation.
+///
+/// Triangulation: each segment forms a quad with the base, split by the
+/// diagonal from its left point to its right base corner. The shade comes
+/// from the slope (rising = lightest, flat = middle, falling = darkest);
+/// the lower triangle is one step darker. Deterministic on every repaint.
+class ChartLinePainter extends CustomPainter {
+  ChartLinePainter({
+    required this.values,
+    required this.shades,
+    required this.line,
+    this.forecast = const [],
+    this.grow = 1,
+  });
+
+  final List<double> values;
+  final List<double> forecast;
+
+  /// 3 shades, closest to the tint first (LowPolyPalette).
+  final List<Color> shades;
+  final Color line;
+
+  /// Entry animation: 0 = flat on the base, 1 = full height.
+  final double grow;
+
+  static const _top = 6.0;
+
+  /// Points of [values] followed by [forecast], in canvas coordinates.
+  List<Offset> layout(Size size) {
+    final all = [...values, ...forecast];
+    if (all.isEmpty) return const [];
+    final lo = all.reduce(math.min);
+    final hi = all.reduce(math.max);
+    final base = size.height;
+    // The lowest value sits at 55% of the height, so the hills have body.
+    final low = size.height * 0.55;
+    final span = low - _top;
+    double y(double v) {
+      final t = hi == lo ? 0.5 : (v - lo) / (hi - lo);
+      final full = low - t * span;
+      return base - (base - full) * grow;
+    }
+
+    if (all.length == 1) return [Offset(size.width / 2, y(all.single))];
+    const pad = 4.0;
+    final step = (size.width - 2 * pad) / (all.length - 1);
+    return [
+      for (var i = 0; i < all.length; i++) Offset(pad + i * step, y(all[i])),
+    ];
+  }
+
+  /// Shade index of a segment from its slope in value units.
+  static int slopeShade(double from, double to, double range) {
+    final d = to - from;
+    if (range == 0 || d.abs() < range * 0.02) return 1;
+    return d > 0 ? 0 : 2;
+  }
+
+  static List<Offset> hexagon(Offset c, double r) => [
+    for (var i = 0; i < 6; i++)
+      c + Offset(r * math.cos(math.pi / 3 * i), r * math.sin(math.pi / 3 * i)),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final points = layout(size);
+    if (points.isEmpty) return;
+    final measured = points.take(values.length).toList();
+    final base = size.height;
+
+    if (measured.length == 1 && forecast.isEmpty) {
+      canvas.drawPath(
+        Path()..addPolygon(hexagon(measured.single, 6), true),
+        Paint()..color = line,
+      );
+      return;
+    }
+
+    final all = [...values, ...forecast];
+    final range = all.reduce(math.max) - all.reduce(math.min);
+    for (var i = 0; i + 1 < measured.length; i++) {
+      final a = measured[i];
+      final b = measured[i + 1];
+      final shade = slopeShade(values[i], values[i + 1], range);
+      final aBase = Offset(a.dx, base);
+      final bBase = Offset(b.dx, base);
+      canvas.drawPath(
+        Path()..addPolygon([a, b, bBase], true),
+        Paint()..color = shades[shade],
+      );
+      canvas.drawPath(
+        Path()..addPolygon([a, bBase, aBase], true),
+        Paint()..color = shades[math.min(shade + 1, shades.length - 1)],
+      );
+    }
+
+    final stroke = Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.75
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    if (measured.length > 1) {
+      canvas.drawPath(Path()..addPolygon(measured, false), stroke);
+    }
+
+    if (forecast.isNotEmpty) {
+      final dashed = stroke..color = line.withValues(alpha: 0.4);
+      final path = [measured.last, ...points.skip(values.length)];
+      for (var i = 0; i + 1 < path.length; i++) {
+        _dash(canvas, path[i], path[i + 1], dashed);
+      }
+    }
+
+    final dot = Paint()..color = line;
+    for (final p in measured) {
+      canvas.drawPath(Path()..addPolygon(hexagon(p, 3.5), true), dot);
+    }
+  }
+
+  static void _dash(Canvas canvas, Offset a, Offset b, Paint paint) {
+    const on = 4.0, off = 5.0;
+    final length = (b - a).distance;
+    if (length == 0) return;
+    final dir = (b - a) / length;
+    for (var d = 0.0; d < length; d += on + off) {
+      canvas.drawLine(a + dir * d, a + dir * math.min(d + on, length), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(ChartLinePainter old) =>
+      old.grow != grow ||
+      old.line != line ||
+      !listEquals(old.values, values) ||
+      !listEquals(old.forecast, forecast) ||
+      !listEquals(old.shades, shades);
 }

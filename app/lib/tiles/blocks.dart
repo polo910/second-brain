@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/tile.dart';
@@ -36,6 +37,36 @@ String countdownText(AppLocalizations l10n, CountdownData data, DateTime now) {
     1 => l10n.countdownTomorrow(data.title),
     _ => l10n.countdownInDays(data.title, days),
   };
+}
+
+/// "80", "72,5", "1 200 kg": at most one decimal, Polish separators.
+String formatValue(double value, String? unit) {
+  final n = NumberFormat('#,##0.#', 'pl').format(value);
+  return unit == null || unit.isEmpty ? n : '$n $unit';
+}
+
+/// Screen reader text of a chart (spec 7): "Przysiad: 80 kg, o 5 kg
+/// więcej niż 8 tygodni temu", plus the forecast when there is one.
+String chartSemanticText(AppLocalizations l10n, MetricSeriesData data) {
+  final points = data.points;
+  if (points.isEmpty) return '${data.label}. ${l10n.chartEmpty}';
+  final last = points.last;
+  final value = formatValue(last.value, data.unit);
+  final weeks = (last.day.difference(points.first.day).inHours / 24 / 7)
+      .round();
+  final diff = last.value - points.first.value;
+  final diffText = formatValue(diff.abs(), data.unit);
+  var text = weeks < 1
+      ? l10n.chartValue(data.label, value)
+      : diff > 0
+      ? l10n.chartChangeUp(data.label, value, diffText, weeks)
+      : diff < 0
+      ? l10n.chartChangeDown(data.label, value, diffText, weeks)
+      : l10n.chartChangeSame(data.label, value, diffText, weeks);
+  if (data.forecast case final f?) {
+    text += ', ${l10n.chartForecast(formatValue(f.value, data.unit))}';
+  }
+  return text;
 }
 
 /// Builds the widget of one block. Returns null when there is nothing
@@ -107,6 +138,8 @@ Widget? _buildBlock({
       if (data is! CountdownData) return null;
       return CountdownBlock(data: data, now: now);
     case BlockType.chart:
+      if (data is! MetricSeriesData) return null;
+      return ChartLineBlock(data: data, tint: tile.tint);
     case BlockType.stat:
     case BlockType.slider:
       return null; // Later stages.
@@ -419,6 +452,97 @@ class CountdownBlock extends StatelessWidget {
     return Text(
       countdownText(l10n, data, now),
       style: Theme.of(context).textTheme.bodyMedium,
+    );
+  }
+}
+
+/// `chart` line (spec 7): the big latest number next to a low-poly chart
+/// that grows from the base with a spring; 0 points → one sentence,
+/// 1 point → a single hexagon. At most 3 month labels under it.
+class ChartLineBlock extends StatelessWidget {
+  const ChartLineBlock({super.key, required this.data, required this.tint});
+
+  final MetricSeriesData data;
+  final TileTint tint;
+
+  static const growDuration = Duration(milliseconds: 500);
+
+  /// Month labels under the chart: first, middle and last distinct month.
+  static List<String> monthLabels(List<DateTime> days, String locale) {
+    final months = <String>[];
+    for (final d in days) {
+      final m = DateFormat('LLL', locale).format(d);
+      if (months.isEmpty || months.last != m) months.add(m);
+    }
+    if (months.length <= 3) return months;
+    return [months.first, months[months.length ~/ 2], months.last];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    if (data.points.isEmpty) {
+      return Text(l10n.chartEmpty, style: textTheme.bodyMedium);
+    }
+    final palette = LowPolyPalette(tokens.tint(tint), dark: tokens.isDark);
+    final forecast = [
+      for (final p in data.forecast?.points ?? const <SeriesPoint>[]) p.value,
+    ];
+    final labels = monthLabels([
+      for (final p in data.points) p.day,
+      for (final p in data.forecast?.points ?? const <SeriesPoint>[]) p.day,
+    ], l10n.localeName);
+    final still = MediaQuery.disableAnimationsOf(context);
+
+    Widget chart(double grow) => CustomPaint(
+      painter: ChartLinePainter(
+        values: [for (final p in data.points) p.value],
+        forecast: forecast,
+        shades: palette.shades,
+        line: tokens.text,
+        grow: grow,
+      ),
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          formatValue(data.points.last.value, data.unit),
+          style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 56,
+                width: double.infinity,
+                child: still
+                    ? chart(1)
+                    : TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: growDuration,
+                        curve: Curves.easeOutBack,
+                        builder: (_, grow, _) => chart(grow),
+                      ),
+              ),
+              if (labels.length > 1 || data.points.length > 1)
+                Row(
+                  mainAxisAlignment: labels.length == 1
+                      ? MainAxisAlignment.center
+                      : MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (final m in labels) Text(m, style: textTheme.bodySmall),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

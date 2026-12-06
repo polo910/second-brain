@@ -942,6 +942,42 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Nie udało się. Sprawdź połączenie i spróbuj ponownie.'**
   String get settingsActionFailed;
+
+  /// No description provided for @chartEmpty.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pierwszy pomiar pojawi się tu po zapisaniu.'**
+  String get chartEmpty;
+
+  /// No description provided for @chartValue.
+  ///
+  /// In pl, this message translates to:
+  /// **'{label}: {value}'**
+  String chartValue(String label, String value);
+
+  /// No description provided for @chartChangeUp.
+  ///
+  /// In pl, this message translates to:
+  /// **'{label}: {value}, o {diff} więcej niż {weeks, plural, one{tydzień} few{{weeks} tygodnie} other{{weeks} tygodni}} temu'**
+  String chartChangeUp(String label, String value, String diff, int weeks);
+
+  /// No description provided for @chartChangeDown.
+  ///
+  /// In pl, this message translates to:
+  /// **'{label}: {value}, o {diff} mniej niż {weeks, plural, one{tydzień} few{{weeks} tygodnie} other{{weeks} tygodni}} temu'**
+  String chartChangeDown(String label, String value, String diff, int weeks);
+
+  /// No description provided for @chartChangeSame.
+  ///
+  /// In pl, this message translates to:
+  /// **'{label}: {value}, tyle samo co {weeks, plural, one{tydzień} few{{weeks} tygodnie} other{{weeks} tygodni}} temu'**
+  String chartChangeSame(String label, String value, String diff, int weeks);
+
+  /// No description provided for @chartForecast.
+  ///
+  /// In pl, this message translates to:
+  /// **'przy tym tempie {value} za 4 tygodnie'**
+  String chartForecast(String value);
 }
 
 class _AppLocalizationsDelegate

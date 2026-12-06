@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/tile.dart';
+import 'package:second_brain/l10n/app_localizations_pl.dart';
+import 'package:second_brain/theme/app_theme.dart';
 import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/block_data.dart';
 import 'package:second_brain/tiles/blocks.dart';
+import 'package:second_brain/tiles/forecast.dart';
 import 'package:second_brain/tiles/icons.dart';
 import 'package:second_brain/tiles/low_poly.dart';
 
@@ -358,5 +361,148 @@ void main() {
       find.byType(Scaffold),
       matchesGoldenFile('goldens/blocks_powder.png'),
     );
+  });
+
+  group('chart line', () {
+    final weekly = [
+      for (var i = 0; i < 9; i++)
+        SeriesPoint(DateTime(2026, 9, 28 + 7 * i), 75 + i * 5 / 8),
+    ];
+    final squat = MetricSeriesData(
+      label: 'Przysiad',
+      unit: 'kg',
+      points: weekly,
+      showForecast: true,
+      forecast: Forecast([
+        for (var k = 1; k <= 4; k++)
+          SeriesPoint(DateTime(2026, 11, 23 + 7 * k), 80 + k * 0.6),
+      ]),
+    );
+
+    testWidgets('big number and at most 3 month labels', (tester) async {
+      await pumpBlock(tester, block(BlockType.chart, data: squat));
+      await tester.pumpAndSettle();
+      expect(find.text('80 kg'), findsOneWidget);
+      // Sep–Nov measured, forecast into December: first, middle, last.
+      expect(find.text('wrz'), findsOneWidget);
+      expect(find.text('lis'), findsOneWidget);
+      expect(find.text('gru'), findsOneWidget);
+      expect(find.text('paź'), findsNothing);
+      expect(find.byType(CustomPaint), findsWidgets);
+    });
+
+    testWidgets('no points: one encouraging sentence', (tester) async {
+      await pumpBlock(
+        tester,
+        block(
+          BlockType.chart,
+          data: const MetricSeriesData(label: 'Przysiad', points: []),
+        ),
+      );
+      expect(
+        find.text('Pierwszy pomiar pojawi się tu po zapisaniu.'),
+        findsOneWidget,
+      );
+    });
+
+    test('screen reader text with change and forecast', () {
+      final l10n = AppLocalizationsPl();
+      expect(
+        chartSemanticText(l10n, squat),
+        'Przysiad: 80 kg, o 5 kg więcej niż 8 tygodni temu, '
+        'przy tym tempie 82,4 kg za 4 tygodnie',
+      );
+      expect(
+        chartSemanticText(
+          l10n,
+          MetricSeriesData(
+            label: 'Waga',
+            unit: 'kg',
+            points: [
+              SeriesPoint(DateTime(2026, 11, 2), 74),
+              SeriesPoint(DateTime(2026, 11, 16), 72.5),
+            ],
+          ),
+        ),
+        'Waga: 72,5 kg, o 1,5 kg mniej niż 2 tygodnie temu',
+      );
+      expect(
+        chartSemanticText(
+          l10n,
+          MetricSeriesData(
+            label: 'Sen',
+            unit: 'h',
+            points: [SeriesPoint(DateTime(2026, 11, 23), 7)],
+          ),
+        ),
+        'Sen: 7 h',
+      );
+    });
+
+    test('painter: grows from the base, shades follow the slope', () {
+      final painter = ChartLinePainter(
+        values: const [1, 2, 2, 1],
+        shades: const [Color(0xFF111111), Color(0xFF222222), Color(0xFF333333)],
+        line: const Color(0xFF000000),
+        grow: 0,
+      );
+      const size = Size(100, 50);
+      expect(painter.layout(size).every((p) => p.dy == 50), isTrue);
+      final full = ChartLinePainter(
+        values: const [1, 2],
+        forecast: const [3],
+        shades: const [Color(0xFF111111), Color(0xFF222222), Color(0xFF333333)],
+        line: const Color(0xFF000000),
+      ).layout(size);
+      expect(full.length, 3);
+      expect(full.first.dy, greaterThan(full.last.dy)); // higher value = up
+      expect(ChartLinePainter.slopeShade(1, 2, 1), 0);
+      expect(ChartLinePainter.slopeShade(2, 2, 1), 1);
+      expect(ChartLinePainter.slopeShade(2, 1, 1), 2);
+      expect(ChartLinePainter.hexagon(Offset.zero, 3).length, 6);
+    });
+
+    testWidgets('golden: chart line in Powder and Dark', (tester) async {
+      tester.view.physicalSize = const Size(400, 420);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Widget panel(AppThemeId theme) => Theme(
+        data: buildTheme(themeTokens[theme]!),
+        child: Builder(
+          builder: (context) => Container(
+            color: AppColors.of(context).tint(TileTint.lavender),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ?block(BlockType.chart, data: squat),
+                const SizedBox(height: 12),
+                ?block(
+                  BlockType.chart,
+                  data: MetricSeriesData(
+                    label: 'Sen',
+                    unit: 'h',
+                    points: [SeriesPoint(DateTime(2026, 11, 23), 7)],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await pumpThemed(
+        tester,
+        Scaffold(
+          body: Column(
+            children: [panel(AppThemeId.powder), panel(AppThemeId.dark)],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile('goldens/chart_line.png'),
+      );
+    });
   });
 }

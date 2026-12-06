@@ -487,5 +487,76 @@
   "settingsActionFailed": "Nie udało się. Sprawdź połączenie i spróbuj ponownie.",
   "@settingsActionFailed": {
     "description": "Account action failed"
+  },
+  "chartEmpty": "Pierwszy pomiar pojawi się tu po zapisaniu.",
+  "chartValue": "{label}: {value}",
+  "@chartValue": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chartChangeUp": "{label}: {value}, o {diff} więcej niż {weeks, plural, one{tydzień} few{{weeks} tygodnie} other{{weeks} tygodni}} temu",
+  "@chartChangeUp": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "chartChangeDown": "{label}: {value}, o {diff} mniej niż {weeks, plural, one{tydzień} few{{weeks} tygodnie} other{{weeks} tygodni}} temu",
+  "@chartChangeDown": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "chartChangeSame": "{label}: {value}, tyle samo co {weeks, plural, one{tydzień} few{{weeks} tygodnie} other{{weeks} tygodni}} temu",
+  "@chartChangeSame": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "chartForecast": "przy tym tempie {value} za 4 tygodnie",
+  "@chartForecast": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
   }
 }

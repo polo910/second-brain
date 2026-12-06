@@ -33,6 +33,8 @@ String tileSemanticLabel({
         }
       case BlockType.countdown:
         if (d is CountdownData) parts.add(countdownText(l10n, d, now));
+      case BlockType.chart:
+        if (d is MetricSeriesData) parts.add(chartSemanticText(l10n, d));
       default:
         break;
     }

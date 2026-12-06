@@ -499,4 +499,53 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get settingsActionFailed =>
       'Nie udało się. Sprawdź połączenie i spróbuj ponownie.';
+
+  @override
+  String get chartEmpty => 'Pierwszy pomiar pojawi się tu po zapisaniu.';
+
+  @override
+  String chartValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String chartChangeUp(String label, String value, String diff, int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks tygodni',
+      few: '$weeks tygodnie',
+      one: 'tydzień',
+    );
+    return '$label: $value, o $diff więcej niż $_temp0 temu';
+  }
+
+  @override
+  String chartChangeDown(String label, String value, String diff, int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks tygodni',
+      few: '$weeks tygodnie',
+      one: 'tydzień',
+    );
+    return '$label: $value, o $diff mniej niż $_temp0 temu';
+  }
+
+  @override
+  String chartChangeSame(String label, String value, String diff, int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks tygodni',
+      few: '$weeks tygodnie',
+      one: 'tydzień',
+    );
+    return '$label: $value, tyle samo co $_temp0 temu';
+  }
+
+  @override
+  String chartForecast(String value) {
+    return 'przy tym tempie $value za 4 tygodnie';
+  }
 }
