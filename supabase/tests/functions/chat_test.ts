@@ -3,6 +3,8 @@
 
 import { assert, assertEquals, assertMatch, assertThrows } from "@std/assert";
 import { type ChatEvent, type ChatInput, limits, parseChatInput, runChat, sseFrame } from "../../functions/chat/chat.ts";
+import { photoInstruction } from "../../functions/_shared/prompts.ts";
+import { MemoryFiles } from "../../functions/_shared/storage.ts";
 import { aiConsentVersion } from "../../functions/_shared/consent.ts";
 import { ApiError } from "../../functions/_shared/errors.ts";
 import { LlmUnavailable, type Part, ScriptedProvider } from "../../functions/_shared/llm_provider.ts";
@@ -18,14 +20,15 @@ async function consentingUser(sql: Sql, onboarded = true): Promise<string> {
   return user;
 }
 
-async function chat(sql: Sql, user: string, turns: Turn[], input: Partial<ChatInput> = {}) {
+async function chat(sql: Sql, user: string, turns: Turn[], input: Partial<ChatInput> = {}, files?: MemoryFiles) {
   const provider = new ScriptedProvider(turns);
   const events: ChatEvent[] = [];
   const full: ChatInput = {
-    client_msg_id: crypto.randomUUID(), text: "hej", mode: "chat", tile_id: null, confirm: null, ...input,
+    client_msg_id: crypto.randomUUID(), text: "hej", mode: "chat", tile_id: null, confirm: null, image_path: null, ...input,
   };
-  await runChat(full, { db: pgDb(sql, user), admin: pgDb(sql, null), userId: user, provider, now: () => new Date() }, (e) =>
-    events.push(e));
+  await runChat(full, {
+    db: pgDb(sql, user), admin: pgDb(sql, null), userId: user, provider, now: () => new Date(), files,
+  }, (e) => events.push(e));
   return { events, provider, input: full, names: events.map((e) => e.event) };
 }
 
@@ -235,7 +238,48 @@ Deno.test("request validation and SSE frames", () => {
     { client_msg_id: id, text: "x".repeat(2001) },
     { client_msg_id: id, text: "x", mode: "admin" },
     { client_msg_id: id, text: "x", image_path: "a.jpg" },
+    { client_msg_id: id, image_path: `${id}/../x.jpg` },
+    { client_msg_id: id, text: null },
     { client_msg_id: id, confirm: { token: "t" } },
   ]) assertThrows(() => parseChatInput(body), ApiError);
   assertEquals(sseFrame({ event: "delta", data: { text: "a\nb" } }), 'event: delta\ndata: {"text":"a\\nb"}\n\n');
+});
+
+dbTest("fridge photo: strong model gets the image, pantry only grows, path stays in meta", async (sql) => {
+  const user = await consentingUser(sql);
+  const files = new MemoryFiles();
+  const path = `${user}/${crypto.randomUUID()}.jpg`;
+  files.put("photos", path, new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
+  await sql`insert into pantry_items (user_id, name, category, times_added, status)
+    values (${user}, 'jajka', 'dairy', 4, 'gone')`;
+  const { provider, input, events } = await chat(sql, user, [
+    calls(call("update_pantry", { added: [{ name: "mleko", category: "dairy", quantity: "1 l" }], removed: [{ name: "ser", category: null, quantity: null }] })),
+    calls(call("update_pantry", { added: [{ name: "mleko", category: "dairy", quantity: "1 l" }], removed: [] })),
+    text("Dodałem mleko. Kupić jajka?"),
+  ], { text: null, image_path: path }, files);
+
+  const req = provider.requests[0] as { tier: string; context: string; messages: { parts: { type: string; mediaType?: string; base64?: string; text?: string }[] }[] };
+  assertEquals(req.tier, "strong");
+  const parts = req.messages[req.messages.length - 1].parts;
+  assertEquals(parts[0], { type: "image", mediaType: "image/jpeg", base64: "/9j/2Q==" });
+  assertEquals(parts[1].text, photoInstruction);
+  assertMatch(req.context, /stałe do kupienia: jajka/);
+  // First call tried to remove a product: refused by code, the model fixed it.
+  assertEquals(event(events, "tool").map((t) => t.status), ["started", "failed", "started", "done"]);
+  const rows = await sql`select name, status from pantry_items where user_id = ${user} order by name`;
+  assertEquals(rows.map((r) => [r.name, r.status]), [["jajka", "gone"], ["mleko", "in_stock"]]);
+  const [m] = await sql`select content, meta from messages where client_msg_id = ${input.client_msg_id} and role = 'user'`;
+  assertEquals([m.content, m.meta], ["[zdjęcie]", { image_path: path }]);
+});
+
+dbTest("photo of another user or a missing file is invalid input", async (sql) => {
+  const user = await consentingUser(sql);
+  const other = crypto.randomUUID();
+  const files = new MemoryFiles();
+  files.put("photos", `${other}/${crypto.randomUUID()}.jpg`, new Uint8Array([1]));
+  for (const path of [`${other}/${crypto.randomUUID()}.jpg`, `${user}/${crypto.randomUUID()}.jpg`]) {
+    const { events, provider } = await chat(sql, user, [text("x")], { image_path: path }, files);
+    assertEquals(event(events, "error")[0].code, "invalid_input");
+    assertEquals(provider.requests.length, 0);
+  }
 });

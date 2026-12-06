@@ -5,6 +5,7 @@ import { adminClient, userClient } from "../_shared/auth.ts";
 import { supabaseDb } from "../_shared/db.ts";
 import { ApiError, corsHeaders, errorResponse, readJson } from "../_shared/errors.ts";
 import { AnthropicProvider } from "../_shared/llm_provider.ts";
+import { supabaseFiles } from "../_shared/storage.ts";
 import { parseChatInput, runChat, sseFrame } from "./chat.ts";
 
 Deno.serve(async (req) => {
@@ -22,6 +23,7 @@ Deno.serve(async (req) => {
         await runChat(input, {
           db: supabaseDb(client),
           admin: supabaseDb(adminClient()),
+          files: supabaseFiles(adminClient()),
           userId: data.user.id,
           provider: AnthropicProvider.fromEnv(),
           now: () => new Date(),

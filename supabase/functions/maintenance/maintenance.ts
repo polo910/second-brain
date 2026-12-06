@@ -5,11 +5,26 @@
 
 import { userToday } from "../_shared/context.ts";
 import type { Db, Row } from "../_shared/db.ts";
+import { exportBucket, type Files, photoBucket } from "../_shared/storage.ts";
 import { eventReminders, nextEventDate } from "../_shared/tools.ts";
 
 export interface MaintenanceDeps {
   admin: Db;
   now: () => Date;
+  /** Storage with the secret key; old photos and exports are removed. */
+  files?: Files;
+}
+
+/** Fridge photos stay 30 days (10.5, 12); an export link lives 15 minutes,
+ *  its file a day. */
+export const keepDays = { photos: 30, exports: 1 };
+
+/** Removes files older than [days] from [bucket]; returns how many. */
+export async function removeOld(files: Files, bucket: string, days: number, now: Date): Promise<number> {
+  const cutoff = now.getTime() - days * 86_400_000;
+  const old = (await files.list(bucket)).filter((f) => f.createdAt.getTime() < cutoff).map((f) => f.path);
+  if (old.length) await files.remove(bucket, old);
+  return old.length;
 }
 
 function reminderBody(title: string, days: number): string {
@@ -69,5 +84,11 @@ export async function runMaintenance(deps: MaintenanceDeps): Promise<Row> {
       planned += rows.length;
     }
   }
-  return { ...summary, reminders_planned: planned };
+  const removed = deps.files
+    ? {
+      photos_removed: await removeOld(deps.files, photoBucket, keepDays.photos, now),
+      exports_removed: await removeOld(deps.files, exportBucket, keepDays.exports, now),
+    }
+    : {};
+  return { ...summary, reminders_planned: planned, ...removed };
 }

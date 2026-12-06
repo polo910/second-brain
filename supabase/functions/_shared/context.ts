@@ -38,6 +38,25 @@ function metricLine(m: Row, entries: Row[], profile: Row, today: string): string
   ].filter(Boolean).join(" · ");
 }
 
+/** "## Spiżarnia": what is in stock (soonest running out marked) and the
+ *  user's staples (bought 3+ times) that are gone or running out (10.5). */
+function pantryLines(pantry: Row[], now: Date): string[] {
+  if (!pantry.length) return [];
+  const runningOut = (p: Row) => p.estimated_gone_at != null && Date.parse(String(p.estimated_gone_at)) <= now.getTime();
+  const inStock = pantry.filter((p) => p.status === "in_stock");
+  const staples = pantry.filter((p) => (p.times_added as number) >= 3 && (p.status === "gone" || runningOut(p)));
+  return [
+    "## Spiżarnia",
+    `na stanie: ${
+      inStock.length
+        ? inStock.slice(0, 40).map((p) => `${p.name}${p.quantity ? ` (${p.quantity})` : ""}${runningOut(p) ? " – pewnie się kończy" : ""}`).join(", ")
+        : "nic"
+    }`,
+    `stałe do kupienia: ${staples.length ? staples.slice(0, 15).map((p) => p.name).join(", ") : "brak"}`,
+    "",
+  ];
+}
+
 function localClock(now: Date, tz: string): string {
   return new Intl.DateTimeFormat("pl-PL", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
     .format(now);
@@ -99,7 +118,7 @@ export async function buildContext(db: Db, profile: Row, now: Date): Promise<Cha
   const today = userToday(profile, now);
   const in14 = addDays(today, 13);
 
-  const [tiles, items, routines, logs, events, metrics, entries, facts, messages] = await Promise.all([
+  const [tiles, items, routines, logs, events, metrics, entries, pantry, facts, messages] = await Promise.all([
     db.select("tiles", {}, { order: { column: "position", ascending: true } }),
     db.select("items", { isNull: ["done_at", "deleted_at"] }, { order: { column: "due_date", ascending: true } }),
     db.select("routines", { eq: { active: true }, isNull: ["deleted_at"] }),
@@ -110,6 +129,7 @@ export async function buildContext(db: Db, profile: Row, now: Date): Promise<Cha
       isNull: ["deleted_at"],
       gte: { recorded_at: new Date(now.getTime() - 57 * 86_400_000).toISOString() },
     }, { order: { column: "recorded_at", ascending: true } }),
+    db.select("pantry_items", {}, { order: { column: "name", ascending: true }, limit: 200 }),
     db.select("memory_facts", {}, { order: { column: "updated_at", ascending: false }, limit: 50 }),
     db.select("messages", { in: { column: "channel", values: ["chat", "onboarding", "digest"] } }, {
       order: { column: "created_at", ascending: false },
@@ -161,6 +181,7 @@ export async function buildContext(db: Db, profile: Row, now: Date): Promise<Cha
     "## Metryki",
     ...(metrics.length ? metrics.map((m) => metricLine(m, entries, profile, today)) : ["brak"]),
     "",
+    ...pantryLines(pantry, now),
     "## Zapamiętane fakty",
     ...(facts.length ? facts.map((f) => `- ${f.id} ${f.fact}`) : ["brak"]),
     "",

@@ -25,3 +25,20 @@ dbTest("yearly event after this year's reminders: next year's are planned once",
   await runMaintenance({ admin: pgDb(sql, null), now: () => new Date() });
   assertEquals((await sql`select count(*)::int as n from reminders where source_id = ${e.id} and sent_at is null`)[0].n, 2);
 });
+
+Deno.test("photos older than 30 days and exports older than a day are removed", async () => {
+  const { MemoryFiles } = await import("../../functions/_shared/storage.ts");
+  const { removeOld, keepDays } = await import("../../functions/maintenance/maintenance.ts");
+  const files = new MemoryFiles();
+  const now = new Date("2026-12-06T03:00:00Z");
+  const ago = (days: number) => new Date(now.getTime() - days * 86_400_000);
+  files.put("photos", "u1/old.jpg", new Uint8Array([1]), ago(31));
+  files.put("photos", "u1/new.jpg", new Uint8Array([1]), ago(29));
+  files.put("photos", "u2/old.jpg", new Uint8Array([1]), ago(40));
+  files.put("exports", "u1/a.json", new Uint8Array([1]), ago(2));
+  files.put("exports", "u1/b.json", new Uint8Array([1]), ago(0.5));
+  assertEquals(await removeOld(files, "photos", keepDays.photos, now), 2);
+  assertEquals(await removeOld(files, "exports", keepDays.exports, now), 1);
+  assertEquals((await files.list("photos")).map((f) => f.path), ["u1/new.jpg"]);
+  assertEquals((await files.list("exports")).map((f) => f.path), ["u1/b.json"]);
+});

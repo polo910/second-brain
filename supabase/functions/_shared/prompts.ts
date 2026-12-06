@@ -34,6 +34,10 @@ Tryb: pierwsza rozmowa (onboarding). Aplikacja przywitała już użytkownika pyt
 - Kafelki „Na dziś” i „Bare minimum” już istnieją. Zaproponuj do Bare minimum 2–3 proste rutyny (np. mycie zębów, woda, rozciąganie) i zapisz je dopiero, gdy użytkownik się zgodzi (is_bare_minimum: true).
 - Użytkownik może w każdej chwili skończyć; nie naciskaj. Po ostatnim pytaniu powiedz krótko, co zapisałeś, i że resztę można dopowiedzieć w każdej chwili.`;
 
+/** Added to a message with a fridge photo (10.5), after the user's words. */
+export const photoInstruction = `[Zdjęcie lodówki lub spiżarni]
+Wypisz produkty, które widać, z kategorią i przybliżoną ilością; nie zgaduj ukrytych. Zapisz je jednym update_pantry (tylko added, removed pusta: brak produktu na zdjęciu nie znaczy, że się skończył). Potem krótko wymień, co dodałeś, i zaproponuj listę zakupów z produktów stałych z sekcji „Spiżarnia” w kontekście, których nie ma albo pewnie się kończą. Listę zapisz (add_items, shopping) dopiero, gdy użytkownik się zgodzi. Nigdy nie oceniaj, czy coś nadaje się do jedzenia.`;
+
 /** quick_add (8.2): one turn of the fast model that only sorts the entry. */
 export const quickAddSystemPrompt = `Sortujesz szybki wpis z pola „Wrzuć coś…” w aplikacji „drugi mózg”. Nie rozmawiasz z użytkownikiem i nie piszesz odpowiedzi: tylko wywołujesz narzędzia.
 

@@ -131,8 +131,8 @@ file_size_limit = "50MiB"
 
 # Allow connections via S3 compatible clients
 # Private buckets (spec 8.2 pt 10, 12): photos (stage 4) and data exports.
-# Paths start with the user id; only the backend (secret key) reads them,
-# the app gets signed links.
+# Paths start with the user id. The app uploads photos to its own folder
+# (policies in 20261206000000_photo_storage.sql); exports are backend-only.
 [storage.buckets.photos]
 public = false
 file_size_limit = "2MiB"

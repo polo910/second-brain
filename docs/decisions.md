@@ -161,3 +161,6 @@
 - 2026-12-06 · Spiżarnia w apce: „kończy się” = `estimated_gone_at` minął albo minie w ciągu 24 h; dotknięcie chipa produktu = `status = gone` (nie ma `deleted_at`) · najprostsze działanie zgodne z 10.5; produkt wraca przy kolejnym `update_pantry`.
 - 2026-12-06 · `image_path` = ścieżka w buckecie `photos` w postaci `{user_id}/{uuid}.jpg` (bez nazwy bucketu); obróbka pakietem `image` (czysty Dart), wybór `image_picker` · pierwszy segment = właściciel, co pozwala sprawdzić ścieżkę na serwerze i w politykach Storage; ponowne kodowanie gwarantuje brak EXIF niezależnie od systemu.
 - 2026-12-06 · Ikona aparatu w chacie z Material Icons · w tej sesji nie dało się odczytać kodu znaku „camera” z fontu Phosphor; do podmiany przy przeglądzie wyglądu.
+- 2026-12-06 · Zdjęcie bez tekstu jest dozwolone (`text` opcjonalny, gdy jest `image_path`); w historii czatu zapisane jako „[zdjęcie]”, obraz idzie do modelu tylko w tej jednej wiadomości · mniej tokenów, a zdjęcie i tak znika po 30 dniach.
+- 2026-12-06 · Reguła „zdjęcie tylko dodaje” wymuszona kodem (`ToolCtx.photo` → `update_pantry` bez `removed`), nie tylko promptem · tak jak potwierdzenia w 10.2.
+- 2026-12-06 · Pliki eksportu kasowane przez `maintenance` po 1 dniu · link i tak żyje 15 minut; nie ma powodu trzymać kopii danych dłużej.

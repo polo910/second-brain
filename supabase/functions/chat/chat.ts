@@ -15,7 +15,8 @@ import {
   type Tier,
   tierFor,
 } from "../_shared/llm_provider.ts";
-import { chatSystemPrompt, onboardingSystemPrompt } from "../_shared/prompts.ts";
+import { chatSystemPrompt, onboardingSystemPrompt, photoInstruction } from "../_shared/prompts.ts";
+import { base64, type Files, photoBucket, photoPathRe } from "../_shared/storage.ts";
 import { confirmMeta, type PendingConfirm, resolveConfirm, runTool, type ToolCtx, tools } from "../_shared/tools.ts";
 
 export const limits = {
@@ -50,6 +51,8 @@ export interface ChatInput {
   mode: "chat" | "onboarding";
   tile_id: string | null;
   confirm: { token: string; accept: boolean } | null;
+  /** Fridge photo in Storage (`photos`), `{user_id}/{uuid}.jpg` (8.5). */
+  image_path: string | null;
 }
 
 export interface ChatDeps {
@@ -60,6 +63,8 @@ export interface ChatDeps {
   userId: string;
   provider: LlmProvider;
   now: () => Date;
+  /** Storage with the secret key (photos). */
+  files?: Files;
 }
 
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -71,7 +76,10 @@ export function parseChatInput(body: Row): ChatInput {
   };
   const id = body.client_msg_id;
   if (typeof id !== "string" || !uuidRe.test(id)) bad("client_msg_id must be a UUID");
-  if (body.image_path != null) bad("photos are not supported yet");
+  const imagePath = body.image_path ?? null;
+  if (imagePath !== null && (typeof imagePath !== "string" || !photoPathRe.test(imagePath))) {
+    bad("image_path must be {user_id}/{uuid}.jpg");
+  }
   const mode = body.mode ?? "chat";
   if (mode !== "chat" && mode !== "onboarding") bad("mode must be chat or onboarding");
   const tileId = body.tile_id ?? null;
@@ -86,9 +94,11 @@ export function parseChatInput(body: Row): ChatInput {
   }
   let text: string | null = null;
   if (!confirm) {
-    if (typeof body.text !== "string" || body.text.trim() === "") bad("text is required");
-    text = (body.text as string).trim();
-    if (text.length > limits.textMax) bad(`text longer than ${limits.textMax}`);
+    const empty = typeof body.text !== "string" || body.text.trim() === "";
+    if (empty && imagePath === null) bad("text is required");
+    if (body.text != null && typeof body.text !== "string") bad("text must be a string");
+    text = empty ? null : (body.text as string).trim();
+    if (text && text.length > limits.textMax) bad(`text longer than ${limits.textMax}`);
   }
   return {
     client_msg_id: (id as string).toLowerCase(),
@@ -96,6 +106,7 @@ export function parseChatInput(body: Row): ChatInput {
     mode: mode as ChatInput["mode"],
     tile_id: tileId as string | null,
     confirm,
+    image_path: confirm ? null : imagePath as string | null,
   };
 }
 
@@ -190,10 +201,27 @@ export async function runChat(input: ChatInput, deps: ChatDeps, emit: (e: ChatEv
     // Context first, so the history does not contain the new message yet.
     const { context, history, today } = await buildContext(db, profile, deps.now());
     toolCtx.today = today;
-    if (!userMsgId) userMsgId = await saveUser(db, userId, input, input.text!);
+    const photo = input.image_path;
+    let photoPart: Part | null = null;
+    if (photo) {
+      // Only the user's own folder; the file is read with the secret key.
+      if (!photo.startsWith(`${userId}/`) || !deps.files) throw new ApiError("invalid_input", "image_path");
+      let bytes: Uint8Array;
+      try {
+        bytes = await deps.files.get(photoBucket, photo);
+      } catch {
+        throw new ApiError("invalid_input", "photo not found");
+      }
+      photoPart = { type: "image", mediaType: "image/jpeg", base64: base64(bytes) };
+      toolCtx.photo = true;
+    }
+    if (!userMsgId) userMsgId = await saveUser(db, userId, input, input.text ?? "[zdjęcie]");
     const tileNote = input.tile_id ? `\n\nUżytkownik pisze z widoku kafelka ${input.tile_id}.` : "";
-    const messages: Msg[] = [...withoutTrailingUser(history), { role: "user", parts: [{ type: "text", text: input.text! }] }];
-    let tier: Tier = tierFor({ fn: "chat", mode: input.mode });
+    const userParts: Part[] = photoPart
+      ? [photoPart, { type: "text", text: `${input.text ? input.text + "\n\n" : ""}${photoInstruction}` }]
+      : [{ type: "text", text: input.text! }];
+    const messages: Msg[] = [...withoutTrailingUser(history), { role: "user", parts: userParts }];
+    let tier: Tier = tierFor({ fn: "chat", mode: input.mode, hasImage: photoPart !== null });
     const system = input.mode === "onboarding" ? onboardingSystemPrompt : chatSystemPrompt;
     let calls = 0;
     const sink = {
@@ -316,6 +344,7 @@ async function saveUser(db: Db, userId: string, input: ChatInput, content: strin
     channel: input.mode,
     role: "user",
     content,
+    ...(input.image_path ? { meta: { image_path: input.image_path } } : {}),
   }]);
   return m.id as string;
 }

@@ -382,6 +382,8 @@ export interface ToolCtx {
   /** Secret-key client for tables the user may only read (`reminders`).
    *  Every query through it sets user_id explicitly. */
   admin: Db;
+  /** The message carries a fridge photo: the pantry may only grow (10.5). */
+  photo?: boolean;
 }
 
 /** An action that waits for the user's button (10.2): the chat stores it in
@@ -1206,6 +1208,9 @@ handlers.update_pantry = async (a, ctx) => {
   const added = pantryArgs(a.added, "added");
   const removed = pantryArgs(a.removed, "removed");
   if (!added.length && !removed.length) fail("Podaj co najmniej jeden produkt w added albo removed.");
+  if (ctx.photo && removed.length) {
+    fail("Przy zdjęciu tylko added: brak produktu na zdjęciu nie znaczy, że się skończył.");
+  }
   const stock = await ctx.db.select("pantry_items", {});
   const now = ctx.now;
   const out: Row[] = [];
