@@ -569,4 +569,23 @@ class AppLocalizationsPl extends AppLocalizations {
   String statOfLast7(int count) {
     return '$count z ostatnich 7 dni';
   }
+
+  @override
+  String get chatPhoto => 'Dodaj zdjęcie';
+
+  @override
+  String get chatPhotoCamera => 'Zrób zdjęcie';
+
+  @override
+  String get chatPhotoGallery => 'Wybierz z galerii';
+
+  @override
+  String get chatPhotoFailed =>
+      'Nie udało się wysłać zdjęcia. Spróbuj jeszcze raz.';
+
+  @override
+  String get chatPhotoSignIn => 'Zdjęcia działają po zalogowaniu.';
+
+  @override
+  String get chatPhotoLabel => 'Zdjęcie';
 }

@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/chat_api.dart';
+import '../../data/photo.dart';
 import '../../data/sync.dart';
 
 /// One bubble in the chat.
@@ -20,11 +22,15 @@ class ChatEntry {
     this.request,
     this.messageId,
     this.reported = false,
+    this.photo,
   });
 
   final String id;
   final bool fromUser;
   final String text;
+
+  /// The prepared photo the user sent (shown as a thumbnail).
+  final Uint8List? photo;
 
   /// The answer is still arriving.
   final bool streaming;
@@ -67,6 +73,7 @@ class ChatEntry {
     confirmAnswered: confirmAnswered ?? this.confirmAnswered,
     error: clearError ? null : error ?? this.error,
     request: request,
+    photo: photo,
     messageId: messageId ?? this.messageId,
     reported: reported ?? this.reported,
   );
@@ -97,6 +104,52 @@ class ChatController extends Notifier<List<ChatEntry>> {
     _ask(
       ChatRequest(clientMsgId: _uuid.v4(), text: t, tileId: tileId, mode: mode),
     );
+  }
+
+  /// Sends a photo (fridge, spec 10.5): prepared (1568 px, no EXIF),
+  /// uploaded to Storage, then the chat gets only its path (8.5).
+  /// [failedText] is shown when preparing or uploading fails.
+  Future<void> sendPhoto(
+    Uint8List raw, {
+    String text = '',
+    String? tileId,
+    required String failedText,
+  }) async {
+    if (busy) return;
+    final uploader = ref.read(photoUploaderProvider);
+    final entryId = _uuid.v4();
+    final waitId = _uuid.v4();
+    state = [
+      ...state,
+      ChatEntry(id: entryId, fromUser: true, text: text.trim()),
+      ChatEntry(id: waitId, fromUser: false, streaming: true),
+    ];
+    try {
+      if (uploader == null) throw const PhotoFailure();
+      final jpeg = await ref.read(photoPreparerProvider)(raw);
+      _replace(
+        entryId,
+        (e) => ChatEntry(id: e.id, fromUser: true, text: e.text, photo: jpeg),
+      );
+      final path = await uploader.upload(jpeg);
+      state = [
+        for (final e in state)
+          if (e.id != waitId) e,
+      ];
+      _ask(
+        ChatRequest(
+          clientMsgId: _uuid.v4(),
+          text: text.trim().isEmpty ? null : text.trim(),
+          tileId: tileId,
+          imagePath: path,
+        ),
+      );
+    } on Object {
+      _replace(
+        waitId,
+        (e) => e.copyWith(streaming: false, text: failedText, error: 'photo'),
+      );
+    }
   }
 
   /// A tap on a confirmation button.

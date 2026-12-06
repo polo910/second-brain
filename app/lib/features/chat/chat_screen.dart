@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/photo.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../../tiles/icons.dart';
@@ -49,11 +50,48 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _input.clear();
   }
 
+  Future<void> _photo() async {
+    final l10n = AppLocalizations.of(context);
+    final controller = ref.read(chatControllerProvider.notifier);
+    if (controller.busy) return;
+    final source = await showModalBottomSheet<PhotoSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(l10n.chatPhotoCamera),
+              onTap: () => Navigator.pop(context, PhotoSource.camera),
+            ),
+            ListTile(
+              title: Text(l10n.chatPhotoGallery),
+              onTap: () => Navigator.pop(context, PhotoSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+    final bytes = await ref.read(photoPickerProvider).pick(source);
+    if (bytes == null || !mounted) return;
+    final text = _input.text;
+    _input.clear();
+    await controller.sendPhoto(
+      bytes,
+      text: text,
+      tileId: widget.tileId,
+      failedText: l10n.chatPhotoFailed,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tokens = AppColors.of(context);
     final entries = ref.watch(chatControllerProvider);
+    final canPhoto =
+        ref.watch(photoUploaderProvider) != null && widget.mode == 'chat';
     final busy = entries.any((e) => e.streaming);
     final offline = entries.isNotEmpty && entries.last.error == 'offline';
     return Scaffold(
@@ -96,6 +134,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 8, 12),
               child: Row(
                 children: [
+                  if (canPhoto)
+                    IconButton(
+                      tooltip: l10n.chatPhoto,
+                      onPressed: busy ? null : _photo,
+                      icon: Icon(
+                        Icons.photo_camera_outlined,
+                        color: tokens.textMuted,
+                      ),
+                    ),
                   Expanded(
                     child: TextField(
                       controller: _input,
@@ -197,6 +244,23 @@ class _Bubble extends ConsumerWidget {
                 ? CrossAxisAlignment.end
                 : CrossAxisAlignment.start,
             children: [
+              if (entry.photo != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Semantics(
+                    label: l10n.chatPhotoLabel,
+                    image: true,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.memory(
+                        entry.photo!,
+                        width: 180,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ),
+                ),
               if (entry.text.isNotEmpty || entry.streaming)
                 Semantics(
                   label: mine ? l10n.chatYou : l10n.chatTitle,

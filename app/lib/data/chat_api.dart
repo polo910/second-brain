@@ -112,10 +112,14 @@ class ChatRequest {
     this.tileId,
     this.confirmToken,
     this.confirmAccept,
+    this.imagePath,
   });
 
   final String clientMsgId;
   final String? text;
+
+  /// Storage path of an uploaded photo (8.5), e.g. `{user_id}/{uuid}.jpg`.
+  final String? imagePath;
   final String mode;
   final String? tileId;
   final String? confirmToken;
@@ -126,6 +130,7 @@ class ChatRequest {
     'text': ?text,
     'mode': mode,
     'tile_id': ?tileId,
+    'image_path': ?imagePath,
     if (confirmToken != null)
       'confirm': {'token': confirmToken, 'accept': confirmAccept ?? false},
   };

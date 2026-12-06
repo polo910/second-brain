@@ -996,6 +996,42 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'{count} z ostatnich 7 dni'**
   String statOfLast7(int count);
+
+  /// No description provided for @chatPhoto.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj zdjęcie'**
+  String get chatPhoto;
+
+  /// No description provided for @chatPhotoCamera.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zrób zdjęcie'**
+  String get chatPhotoCamera;
+
+  /// No description provided for @chatPhotoGallery.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybierz z galerii'**
+  String get chatPhotoGallery;
+
+  /// No description provided for @chatPhotoFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się wysłać zdjęcia. Spróbuj jeszcze raz.'**
+  String get chatPhotoFailed;
+
+  /// No description provided for @chatPhotoSignIn.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zdjęcia działają po zalogowaniu.'**
+  String get chatPhotoSignIn;
+
+  /// No description provided for @chatPhotoLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zdjęcie'**
+  String get chatPhotoLabel;
 }
 
 class _AppLocalizationsDelegate

@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/chat_api.dart';
+import 'package:second_brain/data/photo.dart';
 import 'package:second_brain/features/chat/chat_screen.dart';
 
 import '../../helpers/fake_chat_api.dart';
@@ -168,4 +171,157 @@ void main() {
     await api.emit(tester, [const ChatFailure('llm_unavailable')]);
     expect(find.text('Zgłoś'), findsNothing);
   });
+
+  group('photo', () {
+    final tinyPng = Uint8List.fromList(const [
+      0x89,
+      0x50,
+      0x4E,
+      0x47,
+      0x0D,
+      0x0A,
+      0x1A,
+      0x0A,
+      0,
+      0,
+      0,
+      0x0D,
+      0x49,
+      0x48,
+      0x44,
+      0x52,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      8,
+      6,
+      0,
+      0,
+      0,
+      0x1F,
+      0x15,
+      0xC4,
+      0x89,
+      0,
+      0,
+      0,
+      0x0D,
+      0x49,
+      0x44,
+      0x41,
+      0x54,
+      0x78,
+      0x9C,
+      0x63,
+      0xF8,
+      0xCF,
+      0xC0,
+      0xF0,
+      0x1F,
+      0,
+      0x05,
+      0x00,
+      0x01,
+      0xFF,
+      0x89,
+      0x99,
+      0x3D,
+      0x1D,
+      0,
+      0,
+      0,
+      0,
+      0x49,
+      0x45,
+      0x4E,
+      0x44,
+      0xAE,
+      0x42,
+      0x60,
+      0x82,
+    ]);
+
+    Future<(FakeChatApi, FakeUploader)> pumpWithPhoto(
+      WidgetTester tester, {
+      bool uploadFails = false,
+    }) async {
+      final api = FakeChatApi();
+      final uploader = FakeUploader(fail: uploadFails);
+      await pumpThemed(
+        tester,
+        const ChatScreen(),
+        overrides: [
+          chatApiProvider.overrideWithValue(api),
+          reportApiProvider.overrideWithValue(reportApi),
+          photoUploaderProvider.overrideWithValue(uploader),
+          photoPickerProvider.overrideWithValue(FakePicker(tinyPng)),
+          photoPreparerProvider.overrideWithValue((b) async => b),
+        ],
+      );
+      return (api, uploader);
+    }
+
+    testWidgets(
+      'camera button: pick, upload, then only the path goes to chat',
+      (tester) async {
+        final (api, uploader) = await pumpWithPhoto(tester);
+        await tester.enterText(find.byType(TextField), 'co mam w lodówce?');
+        await tester.tap(find.byTooltip('Dodaj zdjęcie'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Wybierz z galerii'));
+        await tester.pumpAndSettle();
+        expect(uploader.uploaded.single, tinyPng);
+        final req = api.requests.single;
+        expect(req.imagePath, 'u1/photo.jpg');
+        expect(req.text, 'co mam w lodówce?');
+        expect(req.toJson()['image_path'], 'u1/photo.jpg');
+        expect(find.byType(Image), findsOneWidget);
+        expect(find.text('co mam w lodówce?'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a failed upload says so and sends nothing', (tester) async {
+      final (api, _) = await pumpWithPhoto(tester, uploadFails: true);
+      await tester.tap(find.byTooltip('Dodaj zdjęcie'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Zrób zdjęcie'));
+      await tester.pumpAndSettle();
+      expect(api.requests, isEmpty);
+      expect(
+        find.text('Nie udało się wysłać zdjęcia. Spróbuj jeszcze raz.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('no button without an account (demo)', (tester) async {
+      await pumpChat(tester);
+      expect(find.byTooltip('Dodaj zdjęcie'), findsNothing);
+    });
+  });
+}
+
+class FakePicker implements PhotoPicker {
+  FakePicker(this.bytes);
+  final Uint8List bytes;
+
+  @override
+  Future<Uint8List?> pick(PhotoSource source) async => bytes;
+}
+
+class FakeUploader implements PhotoUploader {
+  FakeUploader({this.fail = false});
+  final bool fail;
+  final uploaded = <Uint8List>[];
+
+  @override
+  Future<String> upload(Uint8List jpeg) async {
+    if (fail) throw const PhotoFailure();
+    uploaded.add(jpeg);
+    return 'u1/photo.jpg';
+  }
 }
