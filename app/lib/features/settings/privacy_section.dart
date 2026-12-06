@@ -8,9 +8,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../data/account_api.dart';
 import '../../data/auth_service.dart';
 import '../../data/local_db.dart';
+import '../../data/memory_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../chat/chat_controller.dart';
 import '../onboarding/welcome_screen.dart' show profileProvider;
+import 'memory_screen.dart';
 
 const hideContentKey = 'hide_notification_content';
 
@@ -130,6 +132,13 @@ class PrivacySection extends ConsumerWidget {
               ? null
               : (on) => setProfileSetting(db, userId, hideContentKey, on),
         ),
+        if (ref.watch(memoryApiProvider) != null)
+          ListTile(
+            title: Text(l10n.memoryTitle, style: text.bodyMedium),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const MemoryScreen()),
+            ),
+          ),
         ListTile(
           title: Text(l10n.settingsExport, style: text.bodyMedium),
           onTap: () => _export(context, api),

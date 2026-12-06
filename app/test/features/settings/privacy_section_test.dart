@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/account_api.dart';
 import 'package:second_brain/data/auth_service.dart';
 import 'package:second_brain/data/local_db.dart';
+import 'package:second_brain/data/memory_api.dart';
 import 'package:second_brain/features/settings/settings_screen.dart';
 
 import '../../helpers/pump_app.dart';
@@ -72,10 +73,18 @@ Future<(FakeAccountApi, FakeAuth)> pumpSignedIn(WidgetTester tester) async {
       authUserProvider.overrideWithValue(const AsyncData(AuthUser(id: 'u1'))),
       localDbProvider.overrideWithValue(null),
       accountApiProvider.overrideWithValue(api),
+      memoryApiProvider.overrideWithValue(_NoFacts()),
     ],
   );
   await tester.pump();
   return (api, auth);
+}
+
+class _NoFacts implements MemoryApi {
+  @override
+  Future<List<MemoryFact>> list() async => const [];
+  @override
+  Future<void> delete(String id) async {}
 }
 
 void main() {
@@ -83,6 +92,13 @@ void main() {
     await pumpThemed(tester, const SettingsScreen());
     expect(find.text('Usuń konto'), findsNothing);
     expect(find.text('Pobierz moje dane'), findsNothing);
+  });
+
+  testWidgets('"Co o mnie pamiętasz" opens the memory screen', (tester) async {
+    await pumpSignedIn(tester);
+    await tester.tap(find.text('Co o mnie pamiętasz'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('zapamiętał z rozmów'), findsOneWidget);
   });
 
   testWidgets('export shows the 15-minute link', (tester) async {

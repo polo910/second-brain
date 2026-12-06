@@ -1032,6 +1032,54 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Zdjęcie'**
   String get chatPhotoLabel;
+
+  /// No description provided for @memoryTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Co o mnie pamiętasz'**
+  String get memoryTitle;
+
+  /// No description provided for @memoryIntro.
+  ///
+  /// In pl, this message translates to:
+  /// **'To fakty, które asystent AI zapamiętał z rozmów. Dostaje je przy każdej wiadomości. Usuń te, których nie chcesz.'**
+  String get memoryIntro;
+
+  /// No description provided for @memoryEmpty.
+  ///
+  /// In pl, this message translates to:
+  /// **'Na razie nic tu nie ma.'**
+  String get memoryEmpty;
+
+  /// No description provided for @memoryLoadFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się wczytać. Sprawdź połączenie.'**
+  String get memoryLoadFailed;
+
+  /// No description provided for @memoryRetry.
+  ///
+  /// In pl, this message translates to:
+  /// **'Spróbuj ponownie'**
+  String get memoryRetry;
+
+  /// No description provided for @memoryDelete.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń'**
+  String get memoryDelete;
+
+  /// No description provided for @memoryDeleteTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć ten fakt?'**
+  String get memoryDeleteTitle;
+
+  /// No description provided for @memoryDeleted.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunięte'**
+  String get memoryDeleted;
 }
 
 class _AppLocalizationsDelegate

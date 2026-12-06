@@ -588,5 +588,13 @@
   "chatPhotoGallery": "Wybierz z galerii",
   "chatPhotoFailed": "Nie udało się wysłać zdjęcia. Spróbuj jeszcze raz.",
   "chatPhotoSignIn": "Zdjęcia działają po zalogowaniu.",
-  "chatPhotoLabel": "Zdjęcie"
+  "chatPhotoLabel": "Zdjęcie",
+  "memoryTitle": "Co o mnie pamiętasz",
+  "memoryIntro": "To fakty, które asystent AI zapamiętał z rozmów. Dostaje je przy każdej wiadomości. Usuń te, których nie chcesz.",
+  "memoryEmpty": "Na razie nic tu nie ma.",
+  "memoryLoadFailed": "Nie udało się wczytać. Sprawdź połączenie.",
+  "memoryRetry": "Spróbuj ponownie",
+  "memoryDelete": "Usuń",
+  "memoryDeleteTitle": "Usunąć ten fakt?",
+  "memoryDeleted": "Usunięte"
 }

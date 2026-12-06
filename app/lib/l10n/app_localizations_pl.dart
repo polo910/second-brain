@@ -588,4 +588,29 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get chatPhotoLabel => 'Zdjęcie';
+
+  @override
+  String get memoryTitle => 'Co o mnie pamiętasz';
+
+  @override
+  String get memoryIntro =>
+      'To fakty, które asystent AI zapamiętał z rozmów. Dostaje je przy każdej wiadomości. Usuń te, których nie chcesz.';
+
+  @override
+  String get memoryEmpty => 'Na razie nic tu nie ma.';
+
+  @override
+  String get memoryLoadFailed => 'Nie udało się wczytać. Sprawdź połączenie.';
+
+  @override
+  String get memoryRetry => 'Spróbuj ponownie';
+
+  @override
+  String get memoryDelete => 'Usuń';
+
+  @override
+  String get memoryDeleteTitle => 'Usunąć ten fakt?';
+
+  @override
+  String get memoryDeleted => 'Usunięte';
 }
