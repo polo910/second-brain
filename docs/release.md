@@ -19,7 +19,8 @@ co trzeba zrobić ręcznie (konta, klucze, prawnik) — tego nie da się zrobić
 1. **Prawo** (etap 3): polityka prywatności pod adresem w `PRIVACY_POLICY_URL`, DPA z dostawcą AI
    i z Supabase, przegląd treści zgody na AI, odpowiedzi z `store_privacy.md`.
 2. **Backend**: projekt Supabase w UE, `supabase db push`, sekrety funkcji (klucz AI, `FCM_SERVICE_ACCOUNT`),
-   deploy wszystkich funkcji, Vault + `supabase/cron.sql`, buckety `photos` i `exports`.
+   deploy wszystkich funkcji, Vault + `supabase/cron.sql`, buckety `photos` i `exports`;
+   Realtime → Settings: wyłączyć „Allow public access” (apka używa tylko prywatnego kanału `user:<uid>`).
 3. **Firebase / push**: projekt, `google-services.json`, `GoogleService-Info.plist`, klucz APNs,
    `FirebasePushTokenSource` (Blokery w `PROGRESS.md`).
 4. **Logowanie**: klient OAuth Google (Android SHA-1 i iOS), Sign in with Apple (wymagane na iOS,

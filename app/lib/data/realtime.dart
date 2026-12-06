@@ -11,8 +11,20 @@ abstract class ChangeFeed {
   Stream<String> changes(String userId);
 }
 
-/// Supabase Realtime, Postgres Changes filtered by `user_id=eq.<uid>`
-/// (`id` for profiles) on every synced table (spec 8.1).
+/// Private Broadcast channel of one user (spec 8.1, 13): database triggers
+/// send every change of a synced table there (`realtime.broadcast_changes`).
+String userTopic(String userId) => 'user:$userId';
+
+/// The table a Broadcast message from `realtime.broadcast_changes` is about;
+/// null when it is not one of the synced tables.
+String? changedTable(Map<String, dynamic> message) {
+  final inner = message['payload'];
+  final table = inner is Map ? inner['table'] : message['table'];
+  return table is String && syncedTables.containsKey(table) ? table : null;
+}
+
+/// Supabase Realtime Broadcast on the user's private channel; RLS on
+/// `realtime.messages` lets only the owner join it.
 class SupabaseChangeFeed implements ChangeFeed {
   @override
   Stream<String> changes(String userId) {
@@ -21,20 +33,17 @@ class SupabaseChangeFeed implements ChangeFeed {
     late final StreamController<String> out;
     out = StreamController<String>(
       onListen: () {
-        channel = client.channel('data-$userId');
-        for (final table in syncedTables.keys) {
-          channel.onPostgresChanges(
-            event: sb.PostgresChangeEvent.all,
-            schema: 'public',
-            table: table,
-            filter: sb.PostgresChangeFilter(
-              type: sb.PostgresChangeFilterType.eq,
-              column: table == 'profiles' ? 'id' : 'user_id',
-              value: userId,
-            ),
-            callback: (_) => out.add(table),
-          );
-        }
+        channel = client.channel(
+          userTopic(userId),
+          opts: const sb.RealtimeChannelConfig(private: true),
+        );
+        channel.onBroadcast(
+          event: '*',
+          callback: (message) {
+            final table = changedTable(message);
+            if (table != null) out.add(table);
+          },
+        );
         channel.subscribe();
       },
       onCancel: () => client.removeChannel(channel),

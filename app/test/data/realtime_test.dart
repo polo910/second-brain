@@ -54,4 +54,32 @@ void main() {
       expect(feed.controller.hasListener, isFalse);
     });
   });
+
+  test('broadcast messages name the changed synced table', () {
+    expect(userTopic('abc'), 'user:abc');
+    // As realtime_client hands a message from realtime.broadcast_changes.
+    expect(
+      changedTable({
+        'type': 'broadcast',
+        'event': 'UPDATE',
+        'payload': {
+          'operation': 'UPDATE',
+          'table': 'items',
+          'schema': 'public',
+          'record': {'id': '1', 'title': 'pranie'},
+          'old_record': {'id': '1', 'title': 'zadanie'},
+        },
+      }),
+      'items',
+    );
+    expect(changedTable({'table': 'routine_logs'}), 'routine_logs');
+    expect(
+      changedTable({
+        'event': 'INSERT',
+        'payload': {'table': 'messages'},
+      }),
+      isNull,
+    );
+    expect(changedTable({'event': 'INSERT', 'payload': 'x'}), isNull);
+  });
 }
