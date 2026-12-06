@@ -5,6 +5,8 @@ import { assert, assertEquals } from "@std/assert";
 import {
   allowedNumbers,
   checkText,
+  tileInput,
+  withUserDays,
   endOfUserDay,
   nextRefreshAt,
   runRefresh,
@@ -129,4 +131,34 @@ dbTest("model failure: retry in 15 minutes, not every minute", async (sql) => {
   assertEquals(stats.tiles, 0);
   const [t] = await sql`select refresh_after from tiles where user_id = ${user} and key = 'a'`;
   assert(t.refresh_after > new Date(Date.now() + 14 * 60_000));
+});
+
+Deno.test("metric tiles send the last value and the forecast as data (10.5)", () => {
+  const metric = { id: "m1", key: "squat_kg", label: "Przysiad", unit: "kg", show_forecast: true };
+  const entries = withUserDays(
+    Array.from({ length: 7 }, (_, i) => ({
+      metric_id: "m1", value: String(65 + 2.5 * i), recorded_at: new Date(Date.UTC(2026, 9, 12 + 7 * i, 18)).toISOString(),
+    })),
+    warsaw,
+  );
+  const tile = {
+    id: "t1", key: "gym", title: "Siłownia", pinned: "none",
+    blocks: [{ type: "status" }, { type: "chart", variant: "line", source: { kind: "metric", key: "squat_kg", agg: "max", bucket: "week" } }],
+  };
+  const input = tileInput(tile, { items: [], routines: [], logs: [], events: [], metrics: [metric], metricEntries: entries }, "2026-11-30");
+  assertEquals(input.metrics, [{
+    key: "squat_kg", label: "Przysiad", unit: "kg",
+    last: { value: 80, date: "2026-11-23" },
+    first_in_8_weeks: { value: 65, date: "2026-10-12" },
+    entries_last_7_days: 0,
+    forecast: { value: 90, month: "2026-12" },
+  }]);
+  // The forecast numbers may be quoted by the model.
+  const allowed = allowedNumbers({ tiles: [input] });
+  assert(allowed.has("90") && allowed.has("80"));
+  // Without show_forecast: no forecast.
+  const plain = tileInput(tile, {
+    items: [], routines: [], logs: [], events: [], metrics: [{ ...metric, show_forecast: false }], metricEntries: entries,
+  }, "2026-11-30");
+  assertEquals((plain.metrics as { forecast?: unknown }[])[0].forecast, undefined);
 });

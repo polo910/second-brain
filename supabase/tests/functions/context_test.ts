@@ -57,7 +57,13 @@ dbTest("context lists the user's data with ids", async (sql) => {
     title: "Za daleko", date: "2027-03-01", time: null, yearly: false, remind_days_before: [], tile_hint: null,
   }, ctx));
   const fact = ok(await runTool("remember_fact", { fact: "Ma psa Burka", fact_id: null }, ctx)).result.fact_id;
-  await sql`insert into metrics (user_id, key, label, unit) values (${user}, 'squat_kg', 'Przysiad', 'kg')`;
+  const [squat] = await sql`insert into metrics (user_id, key, label, unit, show_forecast)
+    values (${user}, 'squat_kg', 'Przysiad', 'kg', true) returning id`;
+  // Weekly Mondays from 2026-10-12 to 2026-11-23, +2.5 kg a week, 18:00 UTC.
+  for (let i = 0; i < 7; i++) {
+    await sql`insert into metric_entries (user_id, metric_id, value, recorded_at)
+      values (${user}, ${squat.id}, ${65 + 2.5 * i}, ${new Date(Date.UTC(2026, 9, 12 + 7 * i, 18))})`;
+  }
   await sql`update tiles set status_text = 'Dziś spokojnie.', status_valid_until = '2026-12-01T03:00:00Z'
             where user_id = ${user} and key = 'today'`;
   await sql`update profiles set display_name = 'Ola', main_block = '{"label":"praca","days":[1,2,3],"from":"09:00","to":"17:00"}'
@@ -82,7 +88,7 @@ dbTest("context lists the user's data with ids", async (sql) => {
     `- ${hair} „Mycie włosów” (co 2 dni, godz. 19:30, następny 2026-12-02`,
     "zrobione dziś",
     "„Urodziny mamy” 2026-12-05 (co roku)",
-    "- squat_kg: Przysiad (kg)",
+    "- squat_kg: Przysiad (kg) · ostatnio 80 (2026-11-23) · prognoza 90 w 2026-12",
     `- ${fact} Ma psa Burka`,
     "800 70 2222",
   ]) assertStringIncludes(context, expected);

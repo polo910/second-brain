@@ -72,3 +72,27 @@ export function forecast(entries: DayValue[], today: string, agg: string): Forec
   }));
   return { points: out, value: out[3].value, month: out[3].day.slice(0, 7) };
 }
+
+/** What the model learns about one metric (10.5): numbers computed by
+ *  code; the forecast only when the metric shows one. [entries] are the
+ *  metric's live entries with their user day, in recording order. */
+export function metricSummary(
+  metric: Record<string, unknown>,
+  entries: { day: string; value: number }[],
+  today: string,
+  agg = "max",
+): Record<string, unknown> {
+  const recent = entries.filter((e) => e.day >= addDays(today, -55) && e.day <= today);
+  const last = recent[recent.length - 1];
+  const first = recent[0];
+  const f = metric.show_forecast === true ? forecast(recent, today, agg) : null;
+  return {
+    key: metric.key,
+    label: metric.label,
+    ...(metric.unit ? { unit: metric.unit } : {}),
+    ...(last ? { last: { value: last.value, date: last.day } } : {}),
+    ...(first && first !== last ? { first_in_8_weeks: { value: first.value, date: first.day } } : {}),
+    entries_last_7_days: recent.filter((e) => e.day > addDays(today, -7)).length,
+    ...(f ? { forecast: { value: f.value, month: f.month } } : {}),
+  };
+}

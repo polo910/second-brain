@@ -5,6 +5,7 @@
 // Kept short on purpose: it is sent with every request.
 
 import type { Db, Row } from "./db.ts";
+import { metricSummary } from "./forecast.ts";
 import type { Msg } from "./llm_provider.ts";
 import { countryFor, supportLines } from "./prompts.ts";
 import { addDays, localDay, weekday } from "./schedule.ts";
@@ -18,6 +19,23 @@ const hhmm = (t: unknown) => String(t ?? "").slice(0, 5);
 /** The user's day (after day_rollover) for `now`. */
 export function userToday(profile: Row, now: Date): string {
   return localDay(now, (profile.timezone as string) ?? "Europe/Warsaw", hhmm(profile.day_rollover ?? "04:00"));
+}
+
+/** "- squat_kg: Przysiad (kg) · ostatnio 80 (2026-11-23) · prognoza 90 w 2026-12" */
+function metricLine(m: Row, entries: Row[], profile: Row, today: string): string {
+  const tz = (profile.timezone as string) ?? "Europe/Warsaw";
+  const rollover = hhmm(profile.day_rollover ?? "04:00");
+  const own = entries.filter((e) => e.metric_id === m.id)
+    .map((e) => ({ day: localDay(new Date(e.recorded_at as string), tz, rollover), value: Number(e.value) }));
+  const s = metricSummary(m, own, today) as {
+    last?: { value: number; date: string };
+    forecast?: { value: number; month: string };
+  };
+  return [
+    `- ${m.key}: ${m.label}${m.unit ? ` (${m.unit})` : ""}`,
+    s.last ? `ostatnio ${s.last.value} (${s.last.date})` : null,
+    s.forecast ? `prognoza ${s.forecast.value} w ${s.forecast.month}` : null,
+  ].filter(Boolean).join(" · ");
 }
 
 function localClock(now: Date, tz: string): string {
@@ -81,13 +99,17 @@ export async function buildContext(db: Db, profile: Row, now: Date): Promise<Cha
   const today = userToday(profile, now);
   const in14 = addDays(today, 13);
 
-  const [tiles, items, routines, logs, events, metrics, facts, messages] = await Promise.all([
+  const [tiles, items, routines, logs, events, metrics, entries, facts, messages] = await Promise.all([
     db.select("tiles", {}, { order: { column: "position", ascending: true } }),
     db.select("items", { isNull: ["done_at", "deleted_at"] }, { order: { column: "due_date", ascending: true } }),
     db.select("routines", { eq: { active: true }, isNull: ["deleted_at"] }),
     db.select("routine_logs", { eq: { done_on: today } }),
     db.select("events", { isNull: ["deleted_at"] }),
     db.select("metrics", {}),
+    db.select("metric_entries", {
+      isNull: ["deleted_at"],
+      gte: { recorded_at: new Date(now.getTime() - 57 * 86_400_000).toISOString() },
+    }, { order: { column: "recorded_at", ascending: true } }),
     db.select("memory_facts", {}, { order: { column: "updated_at", ascending: false }, limit: 50 }),
     db.select("messages", { in: { column: "channel", values: ["chat", "onboarding", "digest"] } }, {
       order: { column: "created_at", ascending: false },
@@ -137,7 +159,7 @@ export async function buildContext(db: Db, profile: Row, now: Date): Promise<Cha
       : ["brak"]),
     "",
     "## Metryki",
-    ...(metrics.length ? metrics.map((m) => `- ${m.key}: ${m.label}${m.unit ? ` (${m.unit})` : ""}`) : ["brak"]),
+    ...(metrics.length ? metrics.map((m) => metricLine(m, entries, profile, today)) : ["brak"]),
     "",
     "## Zapamiętane fakty",
     ...(facts.length ? facts.map((f) => `- ${f.id} ${f.fact}`) : ["brak"]),

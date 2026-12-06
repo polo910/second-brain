@@ -9,7 +9,8 @@ import { userToday } from "../_shared/context.ts";
 import type { Db, Row } from "../_shared/db.ts";
 import { type LlmProvider, recordUsage } from "../_shared/llm_provider.ts";
 import { refreshPrompt } from "../_shared/prompts.ts";
-import { addDays, occursOn, parseRRule, weekday, zonedInstant } from "../_shared/schedule.ts";
+import { metricSummary } from "../_shared/forecast.ts";
+import { addDays, localDay, occursOn, parseRRule, weekday, zonedInstant } from "../_shared/schedule.ts";
 import { nextEventDate } from "../_shared/tools.ts";
 
 export const refreshLimits = { usersPerRun: 20, statusMax: 120, inactiveDays: 7, retryMinutes: 15 };
@@ -97,6 +98,9 @@ interface UserData {
   routines: Row[];
   logs: Row[];
   events: Row[];
+  /** Live metrics and their entries with `day` (user day), oldest first. */
+  metrics?: Row[];
+  metricEntries?: Row[];
 }
 
 function routineDueToday(r: Row, logs: Row[], today: string): boolean {
@@ -113,11 +117,19 @@ function routineDueToday(r: Row, logs: Row[], today: string): boolean {
   return done < (r.quota_count as number);
 }
 
+/** Metric entries with the user day they belong to (day_rollover, zone). */
+export function withUserDays(entries: Row[], profile: Row): Row[] {
+  const tz = (profile.timezone as string) ?? "Europe/Warsaw";
+  const rollover = String(profile.day_rollover ?? "04:00").slice(0, 5);
+  return entries.map((e) => ({ ...e, day: localDay(new Date(e.recorded_at as string), tz, rollover) }));
+}
+
 /** What one tile shows, computed by code from its block sources (4.2). */
 export function tileInput(tile: Row, d: UserData, today: string): Row {
   const items = new Map<string, Row>();
   const routines = new Map<string, Row>();
   const events = new Map<string, Row>();
+  const metrics = new Map<string, Row>();
   const doneToday = (r: Row) => d.logs.some((l) => l.routine_id === r.id && l.done_on === today);
   for (const b of (tile.blocks as Row[]) ?? []) {
     const s = b.source as Row | undefined;
@@ -139,6 +151,14 @@ export function tileInput(tile: Row, d: UserData, today: string): Row {
     }
     if (s.kind === "events") {
       d.events.filter((e) => s.scope === "all" || e.tile_id === tile.id).forEach((e) => events.set(e.id as string, e));
+    }
+    if (s.kind === "metric" && !metrics.has(s.key as string)) {
+      const m = (d.metrics ?? []).find((x) => x.key === s.key);
+      if (m) {
+        const entries = (d.metricEntries ?? []).filter((e) => e.metric_id === m.id)
+          .map((e) => ({ day: e.day as string, value: Number(e.value) }));
+        metrics.set(s.key as string, metricSummary(m, entries, today, (s.agg as string) ?? "max"));
+      }
     }
   }
   const open = [...items.values()].filter((i) => i.done_at == null);
@@ -163,6 +183,7 @@ export function tileInput(tile: Row, d: UserData, today: string): Row {
       id: r.id, title: r.title, done_today: doneToday(r), due_today: routineDueToday(r, d.logs, today),
     })),
     events: upcoming.map(({ e, next }) => ({ id: e.id, title: e.title, date: next, days_left: daysBetween(today, next!) })),
+    ...(metrics.size ? { metrics: [...metrics.values()] } : {}),
   };
 }
 
@@ -248,14 +269,21 @@ async function refreshUser(deps: RefreshDeps, userId: string, now: Date) {
   }
 
   const today = userToday(profile, now);
-  const [tiles, items, routines, logs, events] = await Promise.all([
+  const [tiles, items, routines, logs, events, metrics, entries] = await Promise.all([
     admin.select("tiles", { eq: { user_id: userId, state: "active" } }),
     admin.select("items", { eq: { user_id: userId }, isNull: ["deleted_at"] }),
     admin.select("routines", { eq: { user_id: userId, active: true }, isNull: ["deleted_at"] }),
     admin.select("routine_logs", { eq: { user_id: userId }, gte: { done_on: addDays(today, -7) } }),
     admin.select("events", { eq: { user_id: userId }, isNull: ["deleted_at"] }),
+    admin.select("metrics", { eq: { user_id: userId } }),
+    admin.select("metric_entries", {
+      eq: { user_id: userId },
+      isNull: ["deleted_at"],
+      gte: { recorded_at: iso(new Date(now.getTime() - 57 * 86_400_000)) },
+    }, { order: { column: "recorded_at", ascending: true } }),
   ]);
-  const data = { items, routines, logs, events };
+  const metricEntries = withUserDays(entries, profile);
+  const data = { items, routines, logs, events, metrics, metricEntries };
   const sent = new Map(tiles.map((t) => [t.id as string, tileInput(t, data, today)]));
   const input = { today, weekday: weekday(today), name: profile.display_name ?? null, tiles: [...sent.values()] };
 
