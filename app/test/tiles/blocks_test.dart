@@ -8,6 +8,7 @@ import 'package:second_brain/theme/app_theme.dart';
 import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/block_data.dart';
 import 'package:second_brain/tiles/blocks.dart';
+import 'package:second_brain/tiles/fit_column.dart';
 import 'package:second_brain/tiles/forecast.dart';
 import 'package:second_brain/tiles/icons.dart';
 import 'package:second_brain/tiles/low_poly.dart';
@@ -197,6 +198,36 @@ void main() {
       expect(find.text('Odkurzanie'), findsOneWidget);
       expect(find.text('Rozciąganie'), findsNothing);
       expect(find.text('+3 więcej'), findsOneWidget);
+    });
+
+    testWidgets('rows cut by tile height are counted in "+N więcej"', (
+      tester,
+    ) async {
+      // 5 entries, limit 4, but the tile has room for only ~2 rows: the
+      // shown rows plus the indicator must account for all 5.
+      await pumpBlock(
+        tester,
+        SizedBox(
+          width: 300,
+          height: 150,
+          child: FitColumn(
+            children: [
+              block(
+                BlockType.checklist,
+                maxVisible: 4,
+                data: EntriesData(entries.take(5).toList()),
+              )!,
+            ],
+          ),
+        ),
+      );
+      final shownRows = find.byType(ChecklistRow).hitTestable().evaluate();
+      expect(shownRows.length, inInclusiveRange(1, 3));
+      final hidden = 5 - shownRows.length;
+      final label = find.text('+$hidden więcej').hitTestable();
+      expect(label, findsOneWidget);
+      expect(find.textContaining('więcej').hitTestable(), findsOneWidget);
+      expect(tester.getRect(label).bottom, lessThanOrEqualTo(16 + 150 + 0.01));
     });
 
     testWidgets('default max_visible depends on tile size', (tester) async {

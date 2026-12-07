@@ -5,18 +5,31 @@ import 'package:flutter/widgets.dart';
 /// available height. The rest is neither painted, hit-tested nor read by
 /// screen readers, so a tile never shows half a row (the full list is in
 /// the tile view, 4.6).
+///
+/// With [tails] > 0 the last [tails] children are "+N więcej" indicators:
+/// for n rows there are n + 1 of them, the one at index h meaning "h rows
+/// hidden". The column shows as many rows as fit together with the matching
+/// indicator, so a cut list always says how much is missing.
 class FitColumn extends MultiChildRenderObjectWidget {
-  const FitColumn({super.key, this.spacing = 0, super.children});
+  const FitColumn({
+    super.key,
+    this.spacing = 0,
+    this.tails = 0,
+    super.children,
+  });
 
   final double spacing;
+  final int tails;
 
   @override
   RenderFitColumn createRenderObject(BuildContext context) =>
-      RenderFitColumn(spacing);
+      RenderFitColumn(spacing)..tails = tails;
 
   @override
   void updateRenderObject(BuildContext context, RenderFitColumn renderObject) {
-    renderObject.spacing = spacing;
+    renderObject
+      ..spacing = spacing
+      ..tails = tails;
   }
 }
 
@@ -38,6 +51,14 @@ class RenderFitColumn extends RenderBox
     markNeedsLayout();
   }
 
+  int _tails = 0;
+  int get tails => _tails;
+  set tails(int value) {
+    if (value == _tails) return;
+    _tails = value;
+    markNeedsLayout();
+  }
+
   /// Number of children shown after the last layout.
   int visibleCount = 0;
 
@@ -50,6 +71,7 @@ class RenderFitColumn extends RenderBox
 
   @override
   void performLayout() {
+    if (_tails > 0) return _layoutWithTails();
     final maxH = constraints.maxHeight;
     final childConstraints = BoxConstraints(maxWidth: constraints.maxWidth);
     var y = 0.0;
@@ -82,6 +104,58 @@ class RenderFitColumn extends RenderBox
         data.offset = Offset.zero;
       }
       child = data.nextSibling;
+    }
+    size = constraints.constrain(Size(constraints.maxWidth, y));
+  }
+
+  void _layoutWithTails() {
+    final maxH = constraints.maxHeight;
+    final childConstraints = BoxConstraints(maxWidth: constraints.maxWidth);
+    final all = <RenderBox>[];
+    var child = firstChild;
+    while (child != null) {
+      child.layout(childConstraints, parentUsesSize: true);
+      final data = child.parentData! as _FitParentData;
+      data
+        ..visible = false
+        ..offset = Offset.zero;
+      all.add(child);
+      child = data.nextSibling;
+    }
+    final rows = all.sublist(0, all.length - _tails);
+    final tailBoxes = all.sublist(all.length - _tails);
+    final n = rows.length;
+
+    // Height of the first v rows followed by the indicator for n - v hidden.
+    double heightWith(int v) {
+      final parts = [
+        ...rows.take(v).map((r) => r.size.height),
+        if (n - v < tailBoxes.length && tailBoxes[n - v].size.height > 0)
+          tailBoxes[n - v].size.height,
+      ];
+      if (parts.isEmpty) return 0;
+      return parts.reduce((a, b) => a + b) + spacing * (parts.length - 1);
+    }
+
+    var v = n;
+    while (v > 0 && heightWith(v) > maxH + 0.01) {
+      v--;
+    }
+    final shown = [
+      ...rows.take(v),
+      if (n - v < tailBoxes.length) tailBoxes[n - v],
+    ];
+    var y = 0.0;
+    visibleCount = 0;
+    for (final box in shown) {
+      if (box.size.height == 0) continue;
+      final top = visibleCount == 0 ? 0.0 : y + spacing;
+      if (top + box.size.height > maxH + 0.01) break;
+      (box.parentData! as _FitParentData)
+        ..visible = true
+        ..offset = Offset(0, top);
+      y = top + box.size.height;
+      visibleCount++;
     }
     size = constraints.constrain(Size(constraints.maxWidth, y));
   }

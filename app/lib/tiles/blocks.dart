@@ -334,12 +334,19 @@ class ChecklistBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visible = entries.take(maxVisible).toList();
-    final hidden = entries.length - visible.length;
+    final extra = entries.length - visible.length;
+    // Rows that do not fit the tile's height are cut too; the indicator
+    // always counts everything missing (rows over the limit + cut rows).
     return FitColumn(
+      tails: visible.length + 1,
       children: [
         for (final e in visible)
           ChecklistRow(entry: e, onTap: () => onToggle?.call(e)),
-        if (hidden > 0) MoreEntries(count: hidden),
+        for (var h = 0; h <= visible.length; h++)
+          if (h + extra > 0)
+            MoreEntries(count: h + extra)
+          else
+            const SizedBox.shrink(),
       ],
     );
   }
