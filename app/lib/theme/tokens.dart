@@ -51,6 +51,12 @@ class ThemeTokens {
 
   Color tint(TileTint t) => tints[t]!;
 
+  /// Outline of a tint swatch on the tile panel (surface): textMuted keeps
+  /// at least 3:1 with the surface (WCAG 1.4.11), so even the neutral
+  /// swatch stands out; the chosen one uses the strong accent.
+  Color swatchOutline({required bool selected}) =>
+      selected ? accentStrong : textMuted;
+
   /// Backgrounds that text may sit on: bg, surface and every tile tint.
   List<Color> get textBackgrounds => [bg, surface, ...tints.values];
 }

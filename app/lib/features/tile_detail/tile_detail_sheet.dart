@@ -282,10 +282,10 @@ class _TintPicker extends ConsumerWidget {
                           color: tokens.tint(t),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: t == tile.tint
-                                ? tokens.accentStrong
-                                : tokens.textMuted.withValues(alpha: 0.25),
-                            width: t == tile.tint ? 3 : 1,
+                            color: tokens.swatchOutline(
+                              selected: t == tile.tint,
+                            ),
+                            width: t == tile.tint ? 3 : 1.5,
                           ),
                         ),
                       ),

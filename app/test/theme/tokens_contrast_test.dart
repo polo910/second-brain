@@ -76,6 +76,21 @@ void main() {
       }
     });
   }
+  // WCAG 1.4.11: tint swatches on the tile panel (surface) need an outline
+  // with at least 3:1 against it, also for the neutral swatch.
+  for (final entry in themeTokens.entries) {
+    final t = entry.value;
+    test('${entry.key.name}: tint swatch outlines reach 3:1 on the panel', () {
+      for (final selected in [false, true]) {
+        final outline = t.swatchOutline(selected: selected);
+        expect(
+          contrastRatio(outline, t.surface),
+          greaterThanOrEqualTo(3),
+          reason: '${_hex(outline)} on ${_hex(t.surface)}',
+        );
+      }
+    });
+  }
 }
 
 String _hex(Color c) =>
