@@ -69,6 +69,46 @@ void main() {
     expect(b.offsets.every((o) => o == Offset.zero), isTrue);
   });
 
+  test('held press: after 2 s the dent is still near its full depth', () {
+    final b = body();
+    b.press(const Offset(89, 0));
+    final depth = const SoftBodyParams().pressDepthFraction * 160;
+    for (var i = 0; i < 120; i++) {
+      b.advance(1 / 60);
+    }
+    final held = b.offsets.map((o) => o.distance).reduce(math.max);
+    expect(held, greaterThan(0.85 * depth));
+    expect(held, lessThanOrEqualTo(b.maxDeform + 1e-9));
+    expect(b.isAtRest, isFalse);
+  });
+
+  test('release: at most 2 visible overshoots, rest before 0.8 s', () {
+    final b = body();
+    b.press(const Offset(89, 0));
+    for (var i = 0; i < 60; i++) {
+      b.advance(1 / 60);
+    }
+    final i0 = b.offsets.indexed
+        .reduce((a, c) => c.$2.distance > a.$2.distance ? c : a)
+        .$1;
+    b.release();
+    final r = <double>[];
+    var t = 0.0;
+    while (!b.isAtRest && t < 2) {
+      b.advance(1 / 120);
+      t += 1 / 120;
+      final o = b.offsets[i0], n = b.normals[i0];
+      r.add(o.dx * n.dx + o.dy * n.dy);
+    }
+    expect(t, lessThan(0.8));
+    var visible = 0;
+    for (var i = 1; i < r.length - 1; i++) {
+      final extreme = (r[i] - r[i - 1]) * (r[i + 1] - r[i]) < 0;
+      if (extreme && r[i] > 0.5) visible++; // outward past rest, ≥ 0.5 px
+    }
+    expect(visible, lessThanOrEqualTo(2));
+  });
+
   test('uniform release: overshoots ~16% and ~3%, two visible bounces', () {
     final b = body();
     b.displaceAll(10);

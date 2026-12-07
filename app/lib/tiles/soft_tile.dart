@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -145,8 +146,27 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
   // the scrolling dashboard); haptics wait for a real tap so scrolling
   // does not buzz.
   void _down(PointerDownEvent e) {
+    _downAt = e.localPosition;
+    _scrolled = false;
     if (!widget.reduceMotion) setState(() => pressed = true);
     widget.onPress?.call(e.localPosition);
+  }
+
+  Offset _downAt = Offset.zero;
+
+  /// The finger moved past the touch slop (the list scrolls or the tile is
+  /// dragged), so a cancelled tap means "not a press any more".
+  bool _scrolled = false;
+
+  void _move(PointerMoveEvent e) {
+    if ((e.localPosition - _downAt).distance > kTouchSlop) _scrolled = true;
+  }
+
+  /// The tap loses the gesture arena both when the list scrolls and when
+  /// the long press (drag) wins. Only scrolling ends the press; while the
+  /// finger simply stays down the tile stays dented until it lifts (7.10).
+  void _tapCancel() {
+    if (_scrolled) _up();
   }
 
   void _up() {
@@ -170,13 +190,14 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
       label: widget.semanticLabel ?? widget.tile.title,
       child: Listener(
         onPointerDown: _down,
+        onPointerMove: _move,
         onPointerUp: (_) => _up(),
         onPointerCancel: (_) => _up(),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) => HapticFeedback.lightImpact(),
           onTap: widget.onTap,
-          onTapCancel: _up,
+          onTapCancel: _tapCancel,
           child: AnimatedBuilder(
             animation: Listenable.merge([_appear, ?_attention]),
             builder: (context, child) => widget.reduceMotion

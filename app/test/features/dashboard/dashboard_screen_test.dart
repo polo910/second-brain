@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/grid_layout.dart';
 import 'package:second_brain/l10n/app_localizations_pl.dart';
+import 'package:second_brain/tiles/soft_tile.dart';
 import 'package:second_brain/tiles/tile_card.dart';
 
 import '../../helpers/app_fonts.dart';
@@ -142,6 +143,53 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
     expect(state.simulator.activeIds, isEmpty);
+  });
+
+  double deformOf(DashboardScreenState state, String id) => state.simulator
+      .handleFor(id)
+      .body!
+      .offsets
+      .map((o) => o.distance)
+      .reduce((a, b) => a > b ? a : b);
+
+  testWidgets('holding keeps the dent until the finger lifts (2 s)', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Siłownia')),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    final early = deformOf(state, 'sample-gym');
+    // Past the 400 ms long press (drag pick-up) and on to 2 s.
+    for (var i = 0; i < 100; i++) {
+      await tester.pump(const Duration(milliseconds: 17));
+    }
+    final body = state.simulator.handleFor('sample-gym').body!;
+    final held = deformOf(state, 'sample-gym');
+    expect(held, greaterThan(0.8 * early));
+    expect(held, greaterThan(0.7 * body.maxDeform * 0.10 / 0.13));
+    expect(
+      tester
+          .state<SoftTileState>(
+            find.ancestor(
+              of: find.text('Siłownia'),
+              matching: find.byType(SoftTile),
+            ),
+          )
+          .pressed,
+      isTrue,
+    );
+    await gesture.up();
+    var t = 0.0;
+    while (state.simulator.activeIds.contains('sample-gym') && t < 2) {
+      await tester.pump(const Duration(milliseconds: 16));
+      t += 0.016;
+    }
+    expect(t, lessThan(0.85), reason: 'rests soon after release');
   });
 
   testWidgets('bumpBetween dents both tiles', (tester) async {
