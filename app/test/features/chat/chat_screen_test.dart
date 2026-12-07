@@ -40,6 +40,16 @@ Future<void> type(WidgetTester tester, String text) async {
 }
 
 void main() {
+  testWidgets('input stays above the system navigation bar', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    addTearDown(tester.view.reset);
+    await pumpChat(tester);
+    final field = tester.getRect(find.byType(TextField));
+    expect(field.bottom, lessThanOrEqualTo(844 - 48));
+  });
+
   testWidgets('labelled as AI; empty state', (tester) async {
     await pumpChat(tester);
     expect(find.text('Asystent AI'), findsOneWidget);

@@ -126,7 +126,13 @@ class TileDetailSheet extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          // Edge to edge: the last row scrolls above the navigation bar.
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             const _Grabber(),
             _Header(tile: tile),

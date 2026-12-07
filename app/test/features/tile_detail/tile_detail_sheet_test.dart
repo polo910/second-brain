@@ -54,6 +54,20 @@ Finder inSheet(Finder f) =>
     find.descendant(of: find.byType(TileDetailSheet), matching: f);
 
 void main() {
+  testWidgets('sheet content ends above the system navigation bar', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    await tester.pump();
+    await openToday(tester);
+    final list = tester.widget<ListView>(inSheet(find.byType(ListView)).first);
+    expect(
+      list.padding!.resolve(TextDirection.ltr).bottom,
+      greaterThanOrEqualTo(48 + 32),
+    );
+  });
+
   testWidgets('tapping a tile opens its view with all entries', (tester) async {
     await pumpDashboard(tester);
     await openToday(tester);
