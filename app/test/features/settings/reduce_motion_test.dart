@@ -151,6 +151,33 @@ void main() {
         state.bumpBetween('sample-gym', 'sample-fridge');
         expect(state.simulator.activeIds, isEmpty);
       });
+
+      testWidgets('$name: dragging works without lift or wobble', (
+        tester,
+      ) async {
+        await pumpDashboard(tester, systemReduce: system, appReduce: app);
+        final state = tester.state<DashboardScreenState>(
+          find.byType(DashboardScreen),
+        );
+        // Dragging still works, but without lifting, wobble or bodies.
+        final drag = await tester.startGesture(
+          tester.getCenter(find.text('Siłownia')),
+        );
+        await tester.pump(dragDelay + const Duration(milliseconds: 50));
+        expect(state.draggingId, 'sample-gym');
+        await drag.moveBy(const Offset(0, -60));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          tester
+              .widget<AnimatedScale>(find.byKey(const Key('lift-sample-gym')))
+              .scale,
+          1,
+        );
+        expect(state.simulator.activeIds, isEmpty);
+        expect(state.simulator.isTicking, isFalse);
+        await drag.up();
+        await tester.pump(const Duration(milliseconds: 500));
+      });
     }
 
     testWidgets('physics on by default', (tester) async {

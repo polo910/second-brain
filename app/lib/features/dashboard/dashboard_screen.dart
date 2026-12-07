@@ -321,6 +321,8 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final id = draggingId;
     final order = dragOrder;
     if (id == null || order == null) return;
+    // Haptics on drop too, like picking up (7.15).
+    HapticFeedback.lightImpact();
     _dragClock.stop();
     simulator.handleFor(id).body?.drag(Offset.zero);
     if (!_sameOrder(order, _orderAtStart)) {

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -306,6 +307,38 @@ void main() {
     await gesture.up();
     await tester.pump(const Duration(milliseconds: 16));
     expect(lift(), 1);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('haptics when the tile is picked up and dropped', (tester) async {
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          calls.add(call.arguments as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await pumpDashboard(tester);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Siłownia')),
+    );
+    await tester.pump(dragDelay + const Duration(milliseconds: 50));
+    expect(calls, contains('HapticFeedbackType.selectionClick'));
+    calls.clear();
+    await gesture.moveBy(const Offset(0, 20));
+    await tester.pump(const Duration(milliseconds: 16));
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(calls, contains('HapticFeedbackType.lightImpact'));
     await tester.pump(const Duration(seconds: 1));
   });
 
