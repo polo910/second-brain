@@ -58,7 +58,11 @@ class PushTokenRegistrar {
   String? _saved;
 
   Future<StreamSubscription<String>> start() async {
-    await _save(await source.currentToken());
+    try {
+      await _save(await source.currentToken());
+    } on Object {
+      // No token yet (e.g. no Play services): a rotation may bring one.
+    }
     return source.tokenRefresh.listen((t) => unawaited(_save(t)));
   }
 

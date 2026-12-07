@@ -6,10 +6,14 @@ import 'package:second_brain/notifications/push_tokens.dart';
 class FakeSource implements PushTokenSource {
   FakeSource(this.token);
   String? token;
+  var broken = false;
   final refresh = StreamController<String>();
 
   @override
-  Future<String?> currentToken() async => token;
+  Future<String?> currentToken() async {
+    if (broken) throw Exception('no Play services');
+    return token;
+  }
 
   @override
   Stream<String> get tokenRefresh => refresh.stream;
@@ -27,6 +31,20 @@ class FakeStore implements PushTokenStore {
 }
 
 void main() {
+  test('no token now (FCM unavailable): rotations still register', () async {
+    final source = FakeSource(null)..broken = true;
+    final store = FakeStore();
+    final sub = await PushTokenRegistrar(
+      source,
+      store,
+      platform: 'android',
+    ).start();
+    addTearDown(sub.cancel);
+    source.refresh.add('t2');
+    await Future<void>.delayed(Duration.zero);
+    expect(store.saved, [('t2', 'android')]);
+  });
+
   test('saves the token on start and after every rotation', () async {
     final source = FakeSource('t1');
     final store = FakeStore();

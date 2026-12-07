@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/l10n/app_localizations.dart';
 import 'package:second_brain/notifications/notification_service.dart';
+import 'package:second_brain/notifications/planner.dart';
 
 import '../helpers/fake_scheduler.dart';
 
@@ -143,4 +144,48 @@ void main() {
     expect(s.batches, hasLength(1));
     expect(s.batches.single.first.refs, ['r1', 'r2']);
   });
+
+  test('cancelling the watch drops a pending re-plan', () async {
+    final db = memoryDb();
+    final s = FakeScheduler();
+    final sub = NotificationService(
+      db,
+      s,
+      l10n,
+      () => now,
+    ).watch(debounce: const Duration(milliseconds: 50));
+    await db.applyRemoteRows('routines', [routine('r1')]);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await sub.cancel();
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect(s.batches, isEmpty, reason: 'no refresh after the screen closed');
+  });
+
+  test('overlapping refreshes run one after another', () async {
+    final db = memoryDb();
+    await db.applyRemoteRows('routines', [routine('r1')]);
+    final s = SlowScheduler();
+    final service = NotificationService(db, s, l10n, () => now);
+    await Future.wait([
+      service.refresh(),
+      service.refresh(),
+      service.refresh(),
+    ]);
+    expect(s.maxActive, 1);
+    expect(s.batches, hasLength(3));
+  });
+}
+
+class SlowScheduler extends FakeScheduler {
+  var active = 0;
+  var maxActive = 0;
+
+  @override
+  Future<void> replaceAll(List<Planned> planned, String timezone) async {
+    active++;
+    if (active > maxActive) maxActive = active;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    active--;
+    await super.replaceAll(planned, timezone);
+  }
 }

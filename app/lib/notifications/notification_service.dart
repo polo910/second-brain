@@ -97,8 +97,18 @@ class NotificationService {
   bool _askedThisSession = false;
   bool _allowed = false;
 
-  /// Plans everything again; returns what was scheduled.
-  Future<List<Planned>> refresh() async {
+  Future<void> _last = Future.value();
+
+  /// Plans everything again; returns what was scheduled. Calls (start,
+  /// resume, data changes) run one after another, so two `replaceAll`
+  /// never interleave.
+  Future<List<Planned>> refresh() {
+    final run = _last.then((_) => _refresh());
+    _last = run.then<void>((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<List<Planned>> _refresh() async {
     final profile = await db.select(db.profiles).getSingleOrNull();
     final input = plannerInput(
       profile,
@@ -123,16 +133,26 @@ class NotificationService {
 
   /// Re-plans whenever routines, logs, items or the profile change
   /// (debounced, a burst of sync rows plans once).
+  /// Cancelling the subscription also drops a pending re-plan.
   StreamSubscription<void> watch({
     Duration debounce = const Duration(seconds: 2),
   }) {
     Timer? timer;
-    final sub = db.watchSources().listen((_) {
-      timer?.cancel();
-      timer = Timer(debounce, () => unawaited(refresh()));
-    });
-    sub.onDone(() => timer?.cancel());
-    return sub;
+    StreamSubscription<void>? source;
+    late final StreamController<void> out;
+    out = StreamController<void>(
+      onListen: () {
+        source = db.watchSources().listen((_) {
+          timer?.cancel();
+          timer = Timer(debounce, () => unawaited(refresh()));
+        }, onDone: out.close);
+      },
+      onCancel: () {
+        timer?.cancel();
+        return source?.cancel();
+      },
+    );
+    return out.stream.listen(null);
   }
 }
 
