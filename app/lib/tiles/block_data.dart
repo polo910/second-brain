@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'forecast.dart';
 
 /// Values of computed blocks. In stage 0 they come from sample data;
@@ -13,6 +15,13 @@ class ProgressData extends BlockData {
 
   double get fraction => total == 0 ? 0 : (done / total).clamp(0.0, 1.0);
   int get percent => (fraction * 100).round();
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProgressData && other.done == done && other.total == total;
+
+  @override
+  int get hashCode => Object.hash(done, total);
 }
 
 /// Where a list entry comes from, so a tap knows what to change.
@@ -32,12 +41,30 @@ class ListEntry {
 
   ListEntry copyWith({bool? done}) =>
       ListEntry(id: id, label: label, done: done ?? this.done, source: source);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ListEntry &&
+      other.id == id &&
+      other.label == label &&
+      other.done == done &&
+      other.source == source;
+
+  @override
+  int get hashCode => Object.hash(id, label, done, source);
 }
 
 /// Data for `checklist` and `chips`.
 class EntriesData extends BlockData {
   const EntriesData(this.entries);
   final List<ListEntry> entries;
+
+  @override
+  bool operator ==(Object other) =>
+      other is EntriesData && listEquals(other.entries, entries);
+
+  @override
+  int get hashCode => Object.hashAll(entries);
 }
 
 class CountdownData extends BlockData {
@@ -51,6 +78,13 @@ class CountdownData extends BlockData {
     final b = DateTime.utc(date.year, date.month, date.day);
     return b.difference(a).inDays;
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is CountdownData && other.title == title && other.date == date;
+
+  @override
+  int get hashCode => Object.hash(title, date);
 }
 
 /// One point of a metric series: the start of its bucket and the value.
@@ -86,6 +120,19 @@ class MetricSeriesData extends BlockData {
 
   /// Dashed continuation (10.5); only when the metric shows a forecast.
   final Forecast? forecast;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MetricSeriesData &&
+      other.label == label &&
+      other.unit == unit &&
+      other.showForecast == showForecast &&
+      other.forecast == forecast &&
+      listEquals(other.points, points);
+
+  @override
+  int get hashCode =>
+      Object.hash(label, unit, showForecast, forecast, Object.hashAll(points));
 }
 
 /// Data for `stat`: the latest value (metric) and the last 7 user days,
@@ -105,10 +152,29 @@ class StatData extends BlockData {
 
   /// Days in a row up to today (today may still be open).
   final int streak;
+
+  @override
+  bool operator ==(Object other) =>
+      other is StatData &&
+      other.value == value &&
+      other.unit == unit &&
+      other.label == label &&
+      other.streak == streak &&
+      listEquals(other.last7, last7);
+
+  @override
+  int get hashCode =>
+      Object.hash(value, unit, label, streak, Object.hashAll(last7));
 }
 
 /// Data for `slider`: today's value of its metric, if any (4.1).
 class SliderData extends BlockData {
   const SliderData(this.value);
   final double? value;
+
+  @override
+  bool operator ==(Object other) => other is SliderData && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
 }

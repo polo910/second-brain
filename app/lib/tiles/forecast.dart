@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../data/block_sources.dart' show isoDay;
 import 'block_data.dart';
 
@@ -16,6 +18,13 @@ class Forecast {
 
   /// YYYY-MM of the last point.
   String get month => isoDay(points.last.day).substring(0, 7);
+
+  @override
+  bool operator ==(Object other) =>
+      other is Forecast && listEquals(other.points, points);
+
+  @override
+  int get hashCode => Object.hashAll(points);
 }
 
 /// [entries] are (user day, value) in recording order; [today] the user day.

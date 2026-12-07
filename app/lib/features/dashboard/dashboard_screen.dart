@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +23,7 @@ import '../../tiles/blocks.dart';
 import '../../tiles/icons.dart';
 import '../../tiles/soft_body.dart';
 import '../../tiles/soft_body_simulator.dart';
+import '../../tiles/soft_tile_painter.dart' show SoftBodyHandle;
 import '../../tiles/soft_tile.dart';
 import '../../tiles/tile_card.dart';
 import '../../tiles/tile_semantics.dart';
@@ -407,8 +409,13 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     bodies[b]?.bump(contact - rb.topLeft);
   }
 
+  /// Builds of the whole dashboard (performance test, 8.8).
+  @visibleForTesting
+  int buildCount = 0;
+
   @override
   Widget build(BuildContext context) {
+    buildCount++;
     final l10n = AppLocalizations.of(context);
     final tiles = ref.watch(dashboardTilesProvider);
     _dropStaleDrag(tiles);
@@ -468,7 +475,6 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                   constraints.maxWidth,
                   heightScale: MediaQuery.textScalerOf(context).scale(1),
                 );
-                final data = ref.watch(blockDataProvider);
                 final firstBuild = _seen == null;
                 // The dragged tile is painted last, above the others.
                 final placements = [
@@ -501,22 +507,15 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                                   : 1,
                               duration: liftDuration,
                               curve: Curves.easeOutBack,
-                              child: SoftTile(
-                                tile: p.tile,
-                                size: p.size,
+                              child: DashboardTile(
+                                placement: p,
+                                now: now,
                                 handle: simulator.handleFor(p.tile.id),
                                 appear: _isNew(p.tile.id),
                                 onPress: (local) => press(p.tile.id, local),
                                 onRelease: () => release(p.tile.id),
                                 onTap: () => openTileDetail(context, p.tile.id),
                                 reduceMotion: reduceMotion,
-                                semanticLabel: tileSemanticLabel(
-                                  tile: p.tile,
-                                  data: data[p.tile.id] ?? const [],
-                                  now: now,
-                                  l10n: l10n,
-                                ),
-                                children: _blocks(ref, p, data, now),
                               ),
                             ),
                           ),
@@ -536,6 +535,83 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
         // Consent is asked first (spec 12).
         onPressed: () => openChat(context, ref),
       ),
+    );
+  }
+}
+
+/// Block values of one tile, compared by value: a change in another tile
+/// (or the same values computed again) does not rebuild this one.
+class _TileValues {
+  const _TileValues(this.values);
+  final List<BlockData?> values;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _TileValues && listEquals(other.values, values);
+
+  @override
+  int get hashCode => Object.hashAll(values);
+}
+
+/// Builds per tile id (performance test, 8.8).
+@visibleForTesting
+final debugTileBuilds = <String, int>{};
+
+/// One dashboard tile with its blocks. Watches only its own block values,
+/// so checking an entry rebuilds this tile, not the dashboard (8.8).
+class DashboardTile extends ConsumerWidget {
+  const DashboardTile({
+    super.key,
+    required this.placement,
+    required this.now,
+    required this.handle,
+    required this.appear,
+    required this.onPress,
+    required this.onRelease,
+    required this.onTap,
+    required this.reduceMotion,
+  });
+
+  final TilePlacement placement;
+  final DateTime now;
+  final SoftBodyHandle handle;
+  final bool appear;
+  final void Function(Offset local) onPress;
+  final VoidCallback onRelease;
+  final VoidCallback onTap;
+  final bool reduceMotion;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = placement;
+    assert(() {
+      debugTileBuilds[p.tile.id] = (debugTileBuilds[p.tile.id] ?? 0) + 1;
+      return true;
+    }());
+    final values = ref
+        .watch(
+          blockDataProvider.select(
+            (m) => _TileValues(m[p.tile.id] ?? const []),
+          ),
+        )
+        .values;
+    final data = {p.tile.id: values};
+    return SoftTile(
+      tile: p.tile,
+      size: p.size,
+      handle: handle,
+      appear: appear,
+      onPress: onPress,
+      onRelease: onRelease,
+      onTap: onTap,
+      reduceMotion: reduceMotion,
+      semanticLabel: tileSemanticLabel(
+        tile: p.tile,
+        data: values,
+        now: now,
+        l10n: AppLocalizations.of(context),
+      ),
+      children: _blocks(ref, p, data, now),
     );
   }
 }

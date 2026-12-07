@@ -86,6 +86,32 @@ void main() {
     expect(find.byType(TileCard), findsNothing);
   });
 
+  testWidgets('checking one entry rebuilds that tile only (8.8)', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    final dashboardBuilds = state.buildCount;
+    debugTileBuilds.clear();
+    await tester.tap(find.text('Pranie'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(state.buildCount, dashboardBuilds, reason: 'dashboard not rebuilt');
+    expect(debugTileBuilds.keys, ['sample-today']);
+    // Every tile paints in its own layer.
+    for (final card in tester.widgetList<TileCard>(find.byType(TileCard))) {
+      expect(
+        find.descendant(
+          of: find.byWidget(card),
+          matching: find.byType(RepaintBoundary),
+        ),
+        findsWidgets,
+      );
+    }
+  });
+
   testWidgets('golden: dashboard', (tester) async {
     await pumpDashboard(tester);
     await expectLater(
