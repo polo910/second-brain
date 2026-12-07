@@ -38,8 +38,9 @@ void main() {
     SoftBody body() => SoftBody(size: const Size(178, 160), radius: 22);
 
     test('drag: leading edge flattens, trailing edge bulges', () {
-      final b = body()..drag(const Offset(2000, 0));
+      final b = body();
       for (var i = 0; i < 30; i++) {
+        b.drag(const Offset(2000, 0)); // speeding up the whole time
         b.advance(1 / 60);
       }
       // Point 8 is on the right edge (leading), 24 on the left (trailing).

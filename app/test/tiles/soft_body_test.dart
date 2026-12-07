@@ -192,6 +192,53 @@ void main() {
     expect(shift.distance, lessThanOrEqualTo(3 + 1e-9));
   });
 
+  // Drag along +x at 60 Hz with the given speed profile (px/s per frame);
+  // returns the right (leading) edge's outward offset after each frame.
+  List<double> dragProfile(SoftBody b, List<double> speeds) {
+    final i = b.rest.indexed
+        .reduce((a, c) => c.$2.dx - c.$2.dy.abs() * 0.001 > a.$2.dx ? c : a)
+        .$1; // right edge, near the middle
+    final out = <double>[];
+    var v = 0.0;
+    for (final s in speeds) {
+      b.drag(Offset((s - v) * 60, 0));
+      v = s;
+      b.advance(1 / 60);
+      out.add(b.offsets[i].dx);
+    }
+    return out;
+  }
+
+  test('steady drag speed: the shape settles', () {
+    final b = body();
+    final speeds = [
+      for (var f = 0; f < 15; f++) 60.0 * f, // speeding up to 840 px/s
+      for (var f = 0; f < 60; f++) 840.0, // steady for 1 s
+    ];
+    final right = dragProfile(b, speeds);
+    expect(right[14], lessThan(-2), reason: 'water lags: front flattens');
+    expect(right.last.abs(), lessThan(0.5), reason: 'settled while steady');
+  });
+
+  test('hard braking: the front edge bulges and sloshes', () {
+    final b = body();
+    final speeds = [
+      for (var f = 0; f < 60; f++) 600.0, // steady
+      for (var f = 0; f < 4; f++) 600.0 - 150 * (f + 1), // stop in 4 frames
+      for (var f = 0; f < 40; f++) 0.0,
+    ];
+    final right = dragProfile(b, speeds);
+    final afterBrake = right.sublist(60, 72);
+    expect(
+      afterBrake.reduce(math.max),
+      greaterThan(2),
+      reason: 'pours forward',
+    );
+    // Then it waves back past rest once (slosh) and calms down.
+    expect(right.sublist(64).reduce(math.min), lessThan(0));
+    expect(right.last.abs(), lessThan(0.5));
+  });
+
   test('uniform release: overshoots ~16% and ~3%, two visible bounces', () {
     final b = body();
     b.displaceAll(10);

@@ -14,6 +14,7 @@ class SoftBodyParams {
     this.pressDepthFraction = 0.10,
     this.pressReachFraction = 0.45,
     this.dragGain = 0.006,
+    this.inertiaFade = 0.12,
     this.bumpDepthFraction = 0.03,
     this.pressedScale = 0.99,
     this.liftScale = 1.04,
@@ -48,6 +49,10 @@ class SoftBodyParams {
 
   /// Drag inertia: px of edge offset per px/s² of acceleration.
   final double dragGain;
+
+  /// Seconds for the water's lag to fade (e-folding) when the
+  /// acceleration stops: steady motion lets the shape settle.
+  final double inertiaFade;
 
   /// Contact with a neighbor: dent depth, fraction of the shorter side.
   final double bumpDepthFraction;
@@ -92,6 +97,7 @@ class SoftBodyParams {
     pressDepthFraction: pressDepthFraction ?? this.pressDepthFraction,
     pressReachFraction: pressReachFraction ?? this.pressReachFraction,
     dragGain: dragGain ?? this.dragGain,
+    inertiaFade: inertiaFade,
     bumpDepthFraction: bumpDepthFraction ?? this.bumpDepthFraction,
     pressedScale: pressedScale ?? this.pressedScale,
     liftScale: liftScale,
@@ -143,8 +149,12 @@ class SoftBody {
   late List<Offset> offsets;
   late List<Offset> velocities;
 
-  /// Where each offset is pulled to (non-zero while pressed).
+  /// Where each offset is pulled to by the finger (non-zero while pressed).
   late List<Offset> targets;
+
+  /// Smoothed drag acceleration (px/s²); fades by itself, so the water
+  /// lags only while the speed changes (7.14).
+  Offset inertia = Offset.zero;
 
   double _accumulator = 0;
   bool _resting = true;
@@ -220,12 +230,17 @@ class SoftBody {
     final kn = params.neighborFactor * k;
     final limit = maxDeform;
     final next = List<Offset>.filled(count, Offset.zero);
+    final lag = inertia * params.dragGain;
     for (var i = 0; i < count; i++) {
       final prev = offsets[(i - 1 + count) % count];
       final after = offsets[(i + 1) % count];
       final off = offsets[i];
+      // Water stays behind: the edge facing the acceleration flattens, the
+      // opposite one bulges; braking pours it forward.
+      final n = normals[i];
+      final target = targets[i] - n * (n.dx * lag.dx + n.dy * lag.dy);
       final accel =
-          (targets[i] - off) * k -
+          (target - off) * k -
           velocities[i] * c +
           (prev + after - off * 2) * kn;
       velocities[i] += accel * stepDt;
@@ -242,12 +257,14 @@ class SoftBody {
       }
       offsets[i] = off;
     }
+    inertia *= math.exp(-stepDt / params.inertiaFade);
+    if (inertia.distance < 1) inertia = Offset.zero;
     _resting = false;
   }
 
   void _checkRest() {
     final anyTarget = targets.any((t) => t != Offset.zero);
-    if (anyTarget) return;
+    if (anyTarget || inertia != Offset.zero) return;
     for (var i = 0; i < count; i++) {
       if (offsets[i].distance >= params.restOffset ||
           velocities[i].distance >= params.restVelocity) {
@@ -319,16 +336,16 @@ class SoftBody {
     _wake();
   }
 
-  /// Drag inertia (spec 5.2): the edge facing [acceleration] (px/s²)
-  /// flattens, the opposite edge bulges. Proportional to acceleration,
-  /// so steady motion (zero acceleration) lets the shape settle.
+  /// Drag inertia (7.14): feeds a sample of the drag acceleration
+  /// (px/s²). Samples are smoothed (pointer events are noisy) and the lag
+  /// fades by itself, so steady motion settles; the finger's dent stays.
+  /// [gain] overrides [SoftBodyParams.dragGain] (px per px/s²).
   void drag(Offset acceleration, {double? gain}) {
-    final g = gain ?? params.dragGain;
-    for (var i = 0; i < count; i++) {
-      final n = normals[i];
-      final along = n.dx * acceleration.dx + n.dy * acceleration.dy;
-      targets[i] = -n * (along * g);
-    }
+    final scaled = gain == null
+        ? acceleration
+        : acceleration * (gain / params.dragGain);
+    inertia = inertia * 0.5 + scaled * 0.5;
+    if (acceleration == Offset.zero && gain == null) inertia = Offset.zero;
     _wake();
   }
 
