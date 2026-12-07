@@ -29,6 +29,7 @@ import '../chat/chat_screen.dart';
 import '../chat/mic_button.dart';
 import '../onboarding/ai_consent.dart';
 import '../settings/motion.dart';
+import '../settings/physics_tuning.dart';
 import '../settings/settings_screen.dart';
 import '../tile_detail/tile_detail_sheet.dart';
 import 'block_values.dart';
@@ -389,6 +390,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final tiles = ref.watch(dashboardTilesProvider);
     final now = ref.watch(clockProvider)();
     reduceMotion = reduceMotionOf(context, ref);
+    simulator.params = ref.watch(softBodyParamsProvider);
     // Keeps the Realtime subscription alive while the dashboard is shown.
     ref.watch(realtimeSyncProvider);
     // Keeps the system widget's "Na dziś" data up to date.
@@ -471,7 +473,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                             AnimatedScale(
                               key: Key('lift-${p.tile.id}'),
                               scale: p.tile.id == draggingId && !reduceMotion
-                                  ? const SoftBodyParams().liftScale
+                                  ? simulator.params.liftScale
                                   : 1,
                               duration: liftDuration,
                               curve: Curves.easeOutBack,

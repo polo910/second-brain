@@ -391,6 +391,84 @@ abstract class AppLocalizations {
   /// **'Bez fizyki kafelków, tylko łagodne przejścia'**
   String get settingsReduceMotionHint;
 
+  /// No description provided for @physicsTuningTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Strojenie fizyki'**
+  String get physicsTuningTitle;
+
+  /// No description provided for @physicsTuningHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przytrzymaj i przesuń kafelek, by sprawdzić ustawienia'**
+  String get physicsTuningHint;
+
+  /// No description provided for @physicsPreview.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podgląd'**
+  String get physicsPreview;
+
+  /// No description provided for @physicsStiffness.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sztywność ścianek'**
+  String get physicsStiffness;
+
+  /// No description provided for @physicsDamping.
+  ///
+  /// In pl, this message translates to:
+  /// **'Tłumienie'**
+  String get physicsDamping;
+
+  /// No description provided for @physicsNeighbor.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sztywność sąsiadów'**
+  String get physicsNeighbor;
+
+  /// No description provided for @physicsMaxDeform.
+  ///
+  /// In pl, this message translates to:
+  /// **'Maksymalna deformacja'**
+  String get physicsMaxDeform;
+
+  /// No description provided for @physicsPressReach.
+  ///
+  /// In pl, this message translates to:
+  /// **'Promień wgniecenia'**
+  String get physicsPressReach;
+
+  /// No description provided for @physicsPressDepth.
+  ///
+  /// In pl, this message translates to:
+  /// **'Głębokość wgniecenia'**
+  String get physicsPressDepth;
+
+  /// No description provided for @physicsInertia.
+  ///
+  /// In pl, this message translates to:
+  /// **'Siła bezwładności'**
+  String get physicsInertia;
+
+  /// No description provided for @physicsReset.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przywróć domyślne'**
+  String get physicsReset;
+
+  /// No description provided for @physicsCopy.
+  ///
+  /// In pl, this message translates to:
+  /// **'Skopiuj wartości'**
+  String get physicsCopy;
+
+  /// No description provided for @physicsCopied.
+  ///
+  /// In pl, this message translates to:
+  /// **'Skopiowano do schowka'**
+  String get physicsCopied;
+
   /// Screen reader hint when a tile asks for attention
   ///
   /// In pl, this message translates to:

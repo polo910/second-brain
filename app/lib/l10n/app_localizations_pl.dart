@@ -189,6 +189,46 @@ class AppLocalizationsPl extends AppLocalizations {
       'Bez fizyki kafelków, tylko łagodne przejścia';
 
   @override
+  String get physicsTuningTitle => 'Strojenie fizyki';
+
+  @override
+  String get physicsTuningHint =>
+      'Przytrzymaj i przesuń kafelek, by sprawdzić ustawienia';
+
+  @override
+  String get physicsPreview => 'Podgląd';
+
+  @override
+  String get physicsStiffness => 'Sztywność ścianek';
+
+  @override
+  String get physicsDamping => 'Tłumienie';
+
+  @override
+  String get physicsNeighbor => 'Sztywność sąsiadów';
+
+  @override
+  String get physicsMaxDeform => 'Maksymalna deformacja';
+
+  @override
+  String get physicsPressReach => 'Promień wgniecenia';
+
+  @override
+  String get physicsPressDepth => 'Głębokość wgniecenia';
+
+  @override
+  String get physicsInertia => 'Siła bezwładności';
+
+  @override
+  String get physicsReset => 'Przywróć domyślne';
+
+  @override
+  String get physicsCopy => 'Skopiuj wartości';
+
+  @override
+  String get physicsCopied => 'Skopiowano do schowka';
+
+  @override
   String get tileAttention => 'Do sprawdzenia';
 
   @override

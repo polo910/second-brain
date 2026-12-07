@@ -87,6 +87,7 @@ class SoftBodyParams {
     double? pressDepthFraction,
     double? pressReachFraction,
     double? dragGain,
+    double? inertiaFade,
     double? bumpDepthFraction,
     double? pressedScale,
   }) => SoftBodyParams(
@@ -97,7 +98,7 @@ class SoftBodyParams {
     pressDepthFraction: pressDepthFraction ?? this.pressDepthFraction,
     pressReachFraction: pressReachFraction ?? this.pressReachFraction,
     dragGain: dragGain ?? this.dragGain,
-    inertiaFade: inertiaFade,
+    inertiaFade: inertiaFade ?? this.inertiaFade,
     bumpDepthFraction: bumpDepthFraction ?? this.bumpDepthFraction,
     pressedScale: pressedScale ?? this.pressedScale,
     liftScale: liftScale,

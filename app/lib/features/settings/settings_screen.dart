@@ -10,6 +10,7 @@ import '../onboarding/ai_consent.dart';
 import 'app_lock.dart';
 import 'calendar_switch.dart';
 import 'motion.dart';
+import 'physics_tuning.dart';
 import 'privacy_section.dart';
 
 String themeName(AppLocalizations l10n, AppThemeId id) => switch (id) {
@@ -69,6 +70,16 @@ class SettingsScreen extends ConsumerWidget {
             value: ref.watch(reduceMotionSettingProvider),
             onChanged: ref.read(reduceMotionSettingProvider.notifier).set,
           ),
+          // Hidden physics tuning, demo mode only (7.16).
+          if (ref.watch(authServiceProvider) == null)
+            ListTile(
+              title: Text(l10n.physicsTuningTitle, style: textTheme.bodyMedium),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PhysicsTuningScreen(),
+                ),
+              ),
+            ),
           const AppLockSwitch(),
           const CalendarSwitch(),
           const Divider(),

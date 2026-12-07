@@ -17,6 +17,10 @@ class SoftBodySimulator {
   final _handles = <String, SoftBodyHandle>{};
   Duration? _last;
 
+  /// Parameters for new bodies; the demo tuning screen changes them live
+  /// (7.16). A body with older parameters is rebuilt on its next touch.
+  SoftBodyParams params = const SoftBodyParams();
+
   /// Handle a tile paints from; stable for the tile's lifetime.
   SoftBodyHandle handleFor(String tileId) =>
       _handles.putIfAbsent(tileId, SoftBodyHandle.new);
@@ -31,8 +35,8 @@ class SoftBodySimulator {
   SoftBody activate(String tileId, Size size, double radius) {
     final handle = handleFor(tileId);
     var body = handle.body;
-    if (body == null || body.size != size) {
-      body = SoftBody(size: size, radius: radius);
+    if (body == null || body.size != size || body.params != params) {
+      body = SoftBody(size: size, radius: radius, params: params);
       handle.body = body;
     }
     if (!_ticker.isActive) {
