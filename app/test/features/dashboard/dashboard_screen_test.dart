@@ -111,12 +111,7 @@ void main() {
     final bodies = state.activateAround('sample-gym');
     expect(
       bodies.keys,
-      unorderedEquals([
-        'sample-gym',
-        'sample-today',
-        'sample-fridge',
-        'sample-birthdays',
-      ]),
+      unorderedEquals(['sample-gym', 'sample-today', 'sample-energy']),
     );
     bodies['sample-gym']!.press(const Offset(40, 40));
     await tester.pump(const Duration(milliseconds: 16));
@@ -154,13 +149,27 @@ void main() {
     final state = tester.state<DashboardScreenState>(
       find.byType(DashboardScreen),
     );
-    state.bumpBetween('sample-gym', 'sample-fridge');
+    state.bumpBetween('sample-today', 'sample-gym');
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 16));
-    final gym = state.simulator.handleFor('sample-gym').body!;
-    final fridge = state.simulator.handleFor('sample-fridge').body!;
-    expect(gym.offsets[8].dx, lessThan(0), reason: 'gym right edge dents');
-    expect(fridge.offsets[24].dx, greaterThan(0), reason: 'fridge left edge');
+    final rects = {for (final p in state.layout!.placements) p.tile.id: p.rect};
+    final contact = Offset(
+      rects['sample-today']!.center.dx,
+      (rects['sample-today']!.bottom + rects['sample-gym']!.top) / 2,
+    );
+    for (final id in ['sample-today', 'sample-gym']) {
+      final body = state.simulator.handleFor(id).body!;
+      final local = contact - rects[id]!.topLeft;
+      var nearest = 0;
+      for (var i = 1; i < body.count; i++) {
+        if ((body.rest[i] - local).distance <
+            (body.rest[nearest] - local).distance) {
+          nearest = i;
+        }
+      }
+      final o = body.offsets[nearest], n = body.normals[nearest];
+      expect(o.dx * n.dx + o.dy * n.dy, lessThan(0), reason: '$id dents in');
+    }
   });
 
   List<String> order(WidgetTester tester) {

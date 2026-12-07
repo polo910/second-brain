@@ -94,7 +94,9 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpDashboard(tester);
     expect(
-      find.bySemanticsLabel('Siłownia. Dziś odpoczynek. Pamiętaj o kreatynie'),
+      find.bySemanticsLabel(
+        RegExp(r'^Siłownia\. Dziś odpoczynek\. Pamiętaj o kreatynie'),
+      ),
       findsOneWidget,
     );
     expect(
@@ -163,7 +165,7 @@ void main() {
     final h1 = layoutGrid([], 390).height; // sanity: empty grid
     expect(h1, 0);
     final small = tester.getSize(
-      find.ancestor(of: find.text('Siłownia'), matching: find.byType(SoftTile)),
+      find.ancestor(of: find.text('Lodówka'), matching: find.byType(SoftTile)),
     );
     // Column (390 − 32 − 12) / 2 = 173 pt → 155.7 pt, doubled at 200%.
     expect(small.height, closeTo(0.9 * 173 * 2, 0.5));

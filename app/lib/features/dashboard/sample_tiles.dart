@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/tile.dart';
 import '../../theme/tokens.dart';
 import '../../tiles/block_data.dart';
+import '../../tiles/forecast.dart';
 import 'dashboard_screen.dart' show clockProvider;
 
 /// Hardcoded tiles and block values for stage 0.
@@ -33,10 +34,58 @@ final sampleTiles = <Tile>[
     title: 'Siłownia',
     icon: 'dumbbell',
     tint: TileTint.sky,
-    size: TileSize.small,
+    size: TileSize.large,
     position: 1,
-    blocks: [Block(type: BlockType.status)],
+    blocks: [
+      Block(type: BlockType.status),
+      Block(
+        type: BlockType.chart,
+        variant: 'line',
+        source: Source(
+          kind: SourceKind.metric,
+          key: 'squat_kg',
+          rangeDays: 56,
+          agg: 'max',
+          bucket: 'week',
+        ),
+      ),
+      Block(
+        type: BlockType.stat,
+        variant: 'number',
+        source: Source(kind: SourceKind.metric, key: 'squat_kg'),
+      ),
+      Block(
+        type: BlockType.stat,
+        variant: 'streak',
+        source: Source(kind: SourceKind.metric, key: 'squat_kg'),
+      ),
+    ],
     statusText: 'Dziś odpoczynek. Pamiętaj o kreatynie.',
+  ),
+  const Tile(
+    id: 'sample-energy',
+    userId: 'local',
+    key: 'energy',
+    title: 'Energia',
+    icon: 'sparkle',
+    tint: TileTint.cloud,
+    size: TileSize.medium,
+    position: 2,
+    blocks: [
+      Block(
+        type: BlockType.slider,
+        label: 'Energia',
+        metricKey: 'energy',
+        min: 1,
+        max: 10,
+        step: 1,
+      ),
+      Block(
+        type: BlockType.chart,
+        variant: 'week_bars',
+        source: Source(kind: SourceKind.metric, key: 'energy', agg: 'last'),
+      ),
+    ],
   ),
   const Tile(
     id: 'sample-fridge',
@@ -46,7 +95,7 @@ final sampleTiles = <Tile>[
     icon: 'fridge',
     tint: TileTint.mint,
     size: TileSize.small,
-    position: 2,
+    position: 4,
     attention: TileAttention.nudge,
     blocks: [
       Block(
@@ -81,7 +130,7 @@ final sampleTiles = <Tile>[
     icon: 'heart',
     tint: TileTint.blush,
     size: TileSize.small,
-    position: 4,
+    position: 5,
     pinned: TilePinned.bottom,
     blocks: [
       Block(
@@ -92,6 +141,78 @@ final sampleTiles = <Tile>[
     ],
   ),
 ];
+
+/// 14 squat sessions over the last 8 weeks, rising 60 → 80 kg.
+List<(DateTime, double)> sampleSquats(DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  const offsets = [54, 50, 47, 43, 39, 36, 32, 29, 25, 21, 15, 11, 7, 2];
+  return [
+    for (final (i, d) in offsets.indexed)
+      (
+        today.subtract(Duration(days: d)),
+        60 + (i * 20 / (offsets.length - 1)).roundToDouble(),
+      ),
+  ];
+}
+
+List<BlockData> _gymData(DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final squats = sampleSquats(now);
+  final weeks = <DateTime, double>{};
+  for (final (d, v) in squats) {
+    final start = d.subtract(Duration(days: d.weekday - 1));
+    weeks[start] = v > (weeks[start] ?? 0) ? v : weeks[start]!;
+  }
+  final points = [for (final w in weeks.entries) SeriesPoint(w.key, w.value)]
+    ..sort((a, b) => a.day.compareTo(b.day));
+  final days = {for (final (d, _) in squats) d};
+  final last7 = [
+    for (var i = 6; i >= 0; i--)
+      days.contains(today.subtract(Duration(days: i))),
+  ];
+  return [
+    MetricSeriesData(
+      label: 'Przysiad',
+      unit: 'kg',
+      points: points,
+      showForecast: true,
+      forecast: forecast(squats, today, 'max'),
+    ),
+    StatData(
+      value: squats.last.$2,
+      unit: 'kg',
+      label: 'Przysiad',
+      last7: last7,
+      streak: 0,
+    ),
+    StatData(
+      value: squats.last.$2,
+      unit: 'kg',
+      label: 'Przysiad',
+      last7: last7,
+      streak: 0,
+    ),
+  ];
+}
+
+/// Slider value for today and the last 7 days of energy (today last).
+List<BlockData> _energyData(DateTime now, {required double? today}) {
+  const week = <double>[6, 7, 5, 8, 4, 7];
+  final day = DateTime(now.year, now.month, now.day);
+  return [
+    SliderData(today),
+    MetricSeriesData(
+      label: 'Energia',
+      points: [
+        for (var i = 6; i >= 0; i--)
+          SeriesPoint(
+            day.subtract(Duration(days: i)),
+            i == 0 ? (today ?? 0) : week[6 - i],
+          ),
+      ],
+    ),
+  ];
+}
 
 /// Block values by tile id, aligned with each tile's `blocks`.
 class SampleBlockData extends Notifier<Map<String, List<BlockData?>>> {
@@ -110,7 +231,8 @@ class SampleBlockData extends Notifier<Map<String, List<BlockData?>>> {
           ListEntry(id: 't5', label: 'Rozciąganie', done: true),
         ]),
       ],
-      'sample-gym': [null],
+      'sample-gym': [null, ..._gymData(now)],
+      'sample-energy': _energyData(now, today: 6),
       'sample-fridge': [
         const EntriesData([
           ListEntry(id: 'p1', label: 'mleko'),
@@ -124,6 +246,12 @@ class SampleBlockData extends Notifier<Map<String, List<BlockData?>>> {
       ],
       'sample-bare-minimum': [const ProgressData(done: 2, total: 3)],
     };
+  }
+
+  /// Slider move in demo mode: today's value and its bar follow.
+  void setEnergy(double value) {
+    final now = ref.read(clockProvider)();
+    state = {...state, 'sample-energy': _energyData(now, today: value)};
   }
 
   /// Toggles an entry of a checklist/chips block. Progress blocks in the

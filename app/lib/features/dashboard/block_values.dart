@@ -115,7 +115,12 @@ class EntryActions {
   Future<void> setSlider(Tile tile, Block block, double value) async {
     final db = _db;
     final key = block.metricKey;
-    if (db == null || key == null) return; // sample data: nothing to save
+    if (db == null) {
+      // Sample data: nothing is saved, but the demo tile follows.
+      if (tile.id == 'sample-energy') _sample.setEnergy(value);
+      return;
+    }
+    if (key == null) return;
     final now = ref.read(clockProvider)();
     final snap = await db.sourceSnapshot();
     final sources = BlockSources(snap, now);

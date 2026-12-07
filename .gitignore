@@ -3,3 +3,4 @@
 .env.*
 !.env.example
 evals/fridge/photos/
+app/test/**/failures/

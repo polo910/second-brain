@@ -26,8 +26,8 @@ Widget gallery() {
         children: [
           cell(sampleTiles[0], 368, 160, TileSize.medium),
           cell(sampleTiles[1], 178, 160, TileSize.small),
-          cell(sampleTiles[2], 178, 160, TileSize.small),
-          cell(sampleTiles[4], 368, 160, TileSize.medium),
+          cell(sampleTiles[3], 178, 160, TileSize.small),
+          cell(sampleTiles[5], 368, 160, TileSize.medium),
         ],
       ),
     ),
