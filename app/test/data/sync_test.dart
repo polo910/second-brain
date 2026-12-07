@@ -7,6 +7,7 @@ import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/data/sync.dart';
 import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/theme/tokens.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 /// In-memory "server": table → id → row. Throws while offline.
 class FakeRemote implements RemoteStore {
@@ -29,23 +30,32 @@ class FakeRemote implements RemoteStore {
   Future<List<Map<String, dynamic>>> changedSince(
     String table,
     String cursorColumn,
-    String? since,
-  ) async {
+    String? since, {
+    required int limit,
+  }) async {
     _check();
     queries.add('$table>=$since');
     final rows = _t(table).values.where(
       (r) => since == null || (r[cursorColumn] as String).compareTo(since) >= 0,
     );
-    return [...rows]..sort(
-      (a, b) =>
-          (a[cursorColumn] as String).compareTo(b[cursorColumn] as String),
-    );
+    return ([...rows]..sort(
+          (a, b) =>
+              (a[cursorColumn] as String).compareTo(b[cursorColumn] as String),
+        ))
+        .take(limit)
+        .toList();
   }
+
+  /// Row ids the server refuses (e.g. a constraint or RLS violation).
+  final rejected = <String>{};
 
   @override
   Future<void> upsert(String table, Map<String, dynamic> row) async {
     _check();
     final id = row['id'] as String;
+    if (rejected.contains(id)) {
+      throw const PostgrestException(message: 'violates', code: '23514');
+    }
     _t(table)[id] = {...?_t(table)[id], ...row, 'updated_at': _now()};
   }
 
@@ -227,6 +237,50 @@ void main() {
       expect(remote.queries, contains('items>=2026-11-24T08:00:00+00:00'));
     },
   );
+
+  test('pull reads every page, not only the first one', () async {
+    sync = SyncService(db, remote, pageSize: 2);
+    for (final id in ['a', 'b', 'c', 'd', 'e']) {
+      await remote.upsert('tiles', tile(id).toJson());
+    }
+    await sync.pull();
+    expect(await db.allTiles(), hasLength(5));
+  });
+
+  test('pull stops when a page does not move the cursor', () async {
+    sync = SyncService(db, remote, pageSize: 2);
+    // Three rows with the same timestamp: the cursor cannot advance.
+    for (final id in ['a', 'b', 'c']) {
+      remote.tables.putIfAbsent('tiles', () => {})[id] = {
+        ...tile(id).toJson(),
+        'updated_at': '2026-11-24T12:00:00.000Z',
+      };
+    }
+    await sync.pull().timeout(const Duration(seconds: 2));
+    expect(remote.queries.where((q) => q.startsWith('tiles')).length, 2);
+  });
+
+  test('a row the server keeps refusing does not block the outbox', () async {
+    remote.rejected.add('bad');
+    await db.saveTiles([tile('bad'), tile('good', position: 1)], previous: {});
+    for (var i = 0; i < maxRejectedAttempts - 1; i++) {
+      expect(await sync.push(), 0, reason: 'kept while it may be temporary');
+    }
+    expect(await db.pendingOutbox(), hasLength(2));
+    // Refused too many times: dropped, the rest goes through.
+    expect(await sync.push(), 1);
+    expect(await db.pendingOutbox(), isEmpty);
+    expect(remote.tables['tiles']!.keys, ['good']);
+  });
+
+  test('offline errors never drop queued changes', () async {
+    await db.saveTiles([tile('a')], previous: {});
+    remote.online = false;
+    for (var i = 0; i < maxRejectedAttempts + 3; i++) {
+      await sync.push();
+    }
+    expect(await db.pendingOutbox(), hasLength(1));
+  });
 
   test('newer updated_at wins on pull', () async {
     final local = tile('a', title: 'Lokalnie nowszy');

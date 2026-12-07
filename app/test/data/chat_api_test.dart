@@ -41,6 +41,18 @@ void main() {
     },
   );
 
+  test('SSE parser: confirm without a token is skipped, not a crash', () async {
+    final events = await parseChatSse(
+      chunks([
+        'event: confirm\ndata: {"question":"Usunąć?"}\n\n',
+        'event: delta\ndata: {"text":[1]}\n\n',
+        'event: done\ndata: {"message_id":"m1"}\n\n',
+      ]),
+    ).toList();
+    expect(events, hasLength(1));
+    expect((events.single as ChatDone).messageId, 'm1');
+  });
+
   test('request body follows spec 8.5', () {
     expect(
       const ChatRequest(clientMsgId: 'c', text: 'hej', tileId: 't').toJson(),

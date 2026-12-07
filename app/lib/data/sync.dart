@@ -10,12 +10,14 @@ import 'local_db.dart';
 
 /// Server side of the sync. One small interface so tests can fake it.
 abstract class RemoteStore {
-  /// Rows of [table] changed at or after [since] (null = all), oldest first.
+  /// Rows of [table] changed at or after [since] (null = all), oldest
+  /// first, at most [limit].
   Future<List<Map<String, dynamic>>> changedSince(
     String table,
     String cursorColumn,
-    String? since,
-  );
+    String? since, {
+    required int limit,
+  });
 
   /// Insert or update whole rows by id.
   Future<void> upsert(String table, Map<String, dynamic> row);
@@ -37,11 +39,12 @@ class SupabaseRemoteStore implements RemoteStore {
   Future<List<Map<String, dynamic>>> changedSince(
     String table,
     String cursorColumn,
-    String? since,
-  ) async {
+    String? since, {
+    required int limit,
+  }) async {
     var query = _client.from(table).select();
     if (since != null) query = query.gte(cursorColumn, since);
-    final rows = await query.order(cursorColumn).limit(1000);
+    final rows = await query.order(cursorColumn).limit(limit);
     return rows.cast<Map<String, dynamic>>();
   }
 
@@ -76,14 +79,30 @@ const syncedTables = <String, String>{
   'pantry_items': 'updated_at',
 };
 
+/// Rows pulled per request.
+const syncPageSize = 1000;
+
+/// A change the server refused this many times (a constraint, RLS or a
+/// bad payload, never a network error) is dropped so it does not block
+/// every later change in the outbox forever.
+const maxRejectedAttempts = 5;
+
+/// The server answered and refused the change: retrying will not help.
+/// Network errors and unknown failures count as offline.
+bool isRejection(Object e) =>
+    e is FormatException ||
+    (e is sb.PostgrestException &&
+        (e.code?.startsWith(RegExp('2[23]|42')) ?? false));
+
 /// Offline-first sync (spec 8.6): local writes go to the outbox and are
 /// pushed when possible (idempotent by id); changes are pulled by their
 /// timestamp; the newer `updated_at` wins.
 class SyncService {
-  SyncService(this.db, this.remote);
+  SyncService(this.db, this.remote, {this.pageSize = syncPageSize});
 
   final LocalDb db;
   final RemoteStore remote;
+  final int pageSize;
   Future<void>? _running;
 
   /// Sends queued changes in order. Stops at the first failure (offline)
@@ -91,8 +110,8 @@ class SyncService {
   Future<int> push() async {
     var sent = 0;
     for (final entry in await db.pendingOutbox()) {
-      final payload = jsonDecode(entry.payload) as Map<String, dynamic>;
       try {
+        final payload = jsonDecode(entry.payload) as Map<String, dynamic>;
         switch (entry.op) {
           case 'upsert':
             await remote.upsert(entry.target, payload);
@@ -105,6 +124,11 @@ class SyncService {
         }
       } catch (e) {
         debugPrint('sync push failed: ${e.runtimeType}');
+        if (isRejection(e) && entry.attempts + 1 >= maxRejectedAttempts) {
+          debugPrint('sync: dropped a refused change to ${entry.target}');
+          await db.removeFromOutbox(entry.id);
+          continue;
+        }
         await db.markAttempt(entry.id);
         return sent;
       }
@@ -114,16 +138,26 @@ class SyncService {
     return sent;
   }
 
-  /// Pulls changes of every synced table since its cursor.
+  /// Pulls changes of every synced table since its cursor, page by page
+  /// until a page is not full or the cursor stops moving (a full page of
+  /// one timestamp).
   Future<int> pull() async {
     var applied = 0;
     for (final MapEntry(key: table, value: column) in syncedTables.entries) {
-      final since = await db.cursor(table);
-      final rows = await remote.changedSince(table, column, since);
-      if (rows.isEmpty) continue;
-      applied += await db.applyRemoteRows(table, rows);
-      final last = rows.last[column] as String?;
-      if (last != null) await db.setCursor(table, last);
+      while (true) {
+        final since = await db.cursor(table);
+        final rows = await remote.changedSince(
+          table,
+          column,
+          since,
+          limit: pageSize,
+        );
+        if (rows.isEmpty) break;
+        applied += await db.applyRemoteRows(table, rows);
+        final last = rows.last[column] as String?;
+        if (last != null) await db.setCursor(table, last);
+        if (rows.length < pageSize || last == null || last == since) break;
+      }
     }
     return applied;
   }

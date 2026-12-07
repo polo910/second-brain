@@ -86,18 +86,23 @@ ChatEvent? _toEvent(String event, String raw) {
   final d = decoded;
   List<String> strings(Object? v) =>
       v is List ? v.whereType<String>().toList() : const [];
+  // A field of the wrong type skips the event instead of ending the stream.
+  String? str(String key) => d[key] is String ? d[key] as String : null;
   return switch (event) {
-    'delta' => ChatDelta(d['text'] as String? ?? ''),
-    'tool' => ChatTool(
-      d['name'] as String? ?? '',
-      d['status'] as String? ?? '',
-    ),
-    'confirm' => ChatConfirm(d['token'] as String, d['question'] as String),
+    'delta' => str('text') == null ? null : ChatDelta(str('text')!),
+    'tool' => ChatTool(str('name') ?? '', str('status') ?? ''),
+    'confirm' => switch ((str('token'), str('question'))) {
+      (final String token, final String question) => ChatConfirm(
+        token,
+        question,
+      ),
+      _ => null,
+    },
     'changes' => ChatChanges(strings(d['tables']), strings(d['undo_ids'])),
-    'done' => ChatDone(d['message_id'] as String? ?? ''),
+    'done' => ChatDone(str('message_id') ?? ''),
     'error' => ChatFailure(
-      d['code'] as String? ?? 'llm_unavailable',
-      retryable: d['retryable'] as bool? ?? false,
+      str('code') ?? 'llm_unavailable',
+      retryable: d['retryable'] == true,
     ),
     _ => null,
   };
