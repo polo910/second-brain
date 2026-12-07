@@ -158,12 +158,15 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
   /// While the finger moves over the tile without scrolling, the dent
   /// follows it (7.11).
   void _move(PointerMoveEvent e) {
-    if (_fingerDown) widget.onPress?.call(e.localPosition);
+    if (_fingerDown && mounted) widget.onPress?.call(e.localPosition);
   }
 
   bool _fingerDown = false;
 
   void _up() {
+    // The tile may be gone while the finger is still down (removed by a
+    // sync): the pointer keeps routing events to the old listener.
+    if (!mounted) return;
     _fingerDown = false;
     if (pressed) setState(() => pressed = false);
     widget.onRelease?.call();

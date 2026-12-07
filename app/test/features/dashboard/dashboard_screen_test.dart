@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/grid_layout.dart';
 import 'package:second_brain/l10n/app_localizations_pl.dart';
@@ -340,6 +341,33 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     expect(calls, contains('HapticFeedbackType.lightImpact'));
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('dragged tile removed by a sync: no crash, drag ends', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Siłownia')),
+    );
+    await tester.pump(dragDelay + const Duration(milliseconds: 50));
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    expect(state.draggingId, 'sample-gym');
+    // Meanwhile the tile is archived (e.g. by the AI on another device).
+    ProviderScope.containerOf(tester.element(find.byType(DashboardScreen)))
+        .read(dashboardTilesProvider.notifier)
+        .setTileState('sample-gym', TileState.archived);
+    await tester.pump();
+    expect(state.draggingId, isNull);
+    expect(state.dragOrder, isNull);
+    await gesture.moveBy(const Offset(0, -40));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.takeException(), isNull);
+    await gesture.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('long press and drag reorders tiles locally', (tester) async {

@@ -284,6 +284,10 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final order = dragOrder;
     final current = layout;
     if (id == null || order == null || current == null) return;
+    final placement = current.placements
+        .where((p) => p.tile.id == id)
+        .firstOrNull;
+    if (placement == null) return;
     final topLeft = _startTopLeft + (finger - _fingerStart);
 
     // Outline reacts to acceleration (spec 5.2).
@@ -292,7 +296,6 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     if (dt > 0) {
       final velocity = (topLeft - _lastTopLeft) / dt;
       final accel = (velocity - _lastVelocity) / dt;
-      final placement = current.placements.firstWhere((p) => p.tile.id == id);
       if (!reduceMotion) {
         simulator
             .activate(id, placement.rect.size, tileRadius(placement.size))
@@ -303,10 +306,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     _lastMoveTime = now;
     _lastTopLeft = topLeft;
 
-    final size = current.placements
-        .firstWhere((p) => p.tile.id == id)
-        .rect
-        .size;
+    final size = placement.rect.size;
     final center = topLeft + Offset(size.width / 2, size.height / 2);
     final target = dropIndex(current, order, id, center);
     setState(() {
@@ -334,6 +334,29 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
       dragOrder = null;
       _orderAtStart = null;
     });
+  }
+
+  /// A sync may archive, pin or remove the dragged tile; its gesture
+  /// handlers are gone with it, so the drag ends here. Tiles added
+  /// meanwhile join the tentative order at the end.
+  void _dropStaleDrag(List<Tile> tiles) {
+    final order = dragOrder;
+    if (order == null) return;
+    final now = draggableOrder(tiles);
+    if (!now.contains(draggingId)) {
+      _dragClock.stop();
+      draggingId = null;
+      dragOrder = null;
+      _orderAtStart = null;
+      return;
+    }
+    if (_sameOrder(now..sort(), [...order]..sort())) return;
+    dragOrder = [
+      for (final id in order)
+        if (now.contains(id)) id,
+      for (final id in now)
+        if (!order.contains(id)) id,
+    ];
   }
 
   static bool _sameOrder(List<String> a, List<String>? b) {
@@ -388,6 +411,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tiles = ref.watch(dashboardTilesProvider);
+    _dropStaleDrag(tiles);
     final now = ref.watch(clockProvider)();
     reduceMotion = reduceMotionOf(context, ref);
     simulator.params = ref.watch(softBodyParamsProvider);
