@@ -57,6 +57,33 @@ Deno.test("readJson accepts objects only", async () => {
   }
 });
 
+Deno.test("readJson refuses oversized bodies", async () => {
+  const big = JSON.stringify({ text: "x".repeat(300_000) });
+  await assertRejects(
+    () => readJson(new Request("http://x", { method: "POST", body: big })),
+    ApiError,
+    "too large",
+  );
+  // A lying Content-Length is refused before reading.
+  await assertRejects(
+    () =>
+      readJson(new Request("http://x", {
+        method: "POST",
+        body: "{}",
+        headers: { "Content-Length": "10000000" },
+      })),
+    ApiError,
+    "too large",
+  );
+  // Multi-byte text counts in bytes, not characters.
+  const ok = JSON.stringify({ text: "ż".repeat(1000) });
+  assertEquals(
+    (await readJson(new Request("http://x", { method: "POST", body: ok })))
+      .text,
+    "ż".repeat(1000),
+  );
+});
+
 Deno.test("bearer token is required", () => {
   const req = (h?: string) =>
     new Request("http://x", { headers: h ? { Authorization: h } : {} });
