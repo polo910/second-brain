@@ -393,7 +393,11 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 112),
+          // The last tile scrolls fully above the "Rozmowa" button and the
+          // system navigation bar (edge to edge).
+          padding: EdgeInsets.only(
+            bottom: chatButtonClearance + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(gridMargin, 16, 4, 4),
@@ -606,6 +610,14 @@ Future<void> openChat(
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => ChatScreen(tileId: tileId)));
 }
+
+/// Height of the floating "Rozmowa" button (Material 3 extended FAB is fixed
+/// at 56 regardless of text size).
+const chatButtonHeight = 56.0;
+
+/// Space the dashboard list keeps free at the bottom, above the system inset:
+/// button + its float margin (16) + a gap above it (16).
+const chatButtonClearance = chatButtonHeight + 16 + 16;
 
 /// Floating "Rozmowa" button.
 class ChatButton extends StatelessWidget {

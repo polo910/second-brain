@@ -44,6 +44,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48);
     addTearDown(tester.view.reset);
     await pumpChat(tester);
     final field = tester.getRect(find.byType(TextField));

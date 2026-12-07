@@ -59,6 +59,7 @@ void main() {
   ) async {
     await pumpDashboard(tester);
     tester.view.padding = const FakeViewPadding(bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48);
     await tester.pump();
     await openToday(tester);
     final list = tester.widget<ListView>(inSheet(find.byType(ListView)).first);

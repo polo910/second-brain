@@ -50,6 +50,26 @@ void main() {
     expect(find.byType(TileCard), findsWidgets);
   });
 
+  testWidgets('last tile scrolls fully above the chat button', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+    await pumpDashboard(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.drag(find.byType(ListView), const Offset(0, -5000));
+    await tester.pump(const Duration(seconds: 1));
+    final button = tester.getRect(find.byType(ChatButton));
+    final lastBottom = tester
+        .widgetList<TileCard>(find.byType(TileCard))
+        .map((w) => tester.getRect(find.byWidget(w)).bottom)
+        .reduce((a, b) => a > b ? a : b);
+    expect(button.height, chatButtonHeight);
+    // A visible gap, not just touching.
+    expect(lastBottom, lessThanOrEqualTo(button.top - 16));
+    expect(button.bottom, lessThanOrEqualTo(844 - 48));
+  });
+
   testWidgets('greeting, field and button are visible with no tiles', (
     tester,
   ) async {
