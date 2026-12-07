@@ -15,12 +15,6 @@ import '../helpers/app_fonts.dart';
 import '../helpers/fake_chat_api.dart';
 import '../helpers/pump_app.dart';
 
-Future<void> settle(WidgetTester tester) async {
-  for (var i = 0; i < 40; i++) {
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-}
-
 /// Tap targets ≥ 48, a label on every tappable node, text contrast from
 /// the rendered pixels. [pixelContrast] is off where the measurement is
 /// known to be wrong: a merged RadioListTile node also holds the radio
@@ -65,18 +59,18 @@ void main() {
 
       testWidgets('dashboard', (tester) async {
         await pump(tester, const DashboardScreen());
-        await settle(tester);
+        await settle(tester, frames: 40);
         await checkGuidelines(tester);
       });
 
       testWidgets('tile panel', (tester) async {
         await pump(tester, const DashboardScreen());
-        await settle(tester);
+        await settle(tester, frames: 40);
         openTileDetail(
           tester.element(find.byType(DashboardScreen)),
           'sample-gym',
         );
-        await settle(tester);
+        await settle(tester, frames: 40);
         expect(find.byType(TileDetailSheet), findsOneWidget);
         await checkGuidelines(tester);
       });
@@ -95,19 +89,19 @@ void main() {
           const ChatDelta('Dodałem mleko.'),
           const ChatDone('m1'),
         ]);
-        await settle(tester);
+        await settle(tester, frames: 40);
         await checkGuidelines(tester);
       });
 
       testWidgets('settings', (tester) async {
         await pump(tester, const SettingsScreen());
-        await settle(tester);
+        await settle(tester, frames: 40);
         await checkGuidelines(tester, pixelContrast: false);
       });
 
       testWidgets('physics tuning', (tester) async {
         await pump(tester, const PhysicsTuningScreen());
-        await settle(tester);
+        await settle(tester, frames: 40);
         await checkGuidelines(tester);
       });
     });

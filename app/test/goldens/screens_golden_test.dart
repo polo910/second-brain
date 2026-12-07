@@ -14,13 +14,6 @@ import '../helpers/app_fonts.dart';
 import '../helpers/fake_chat_api.dart';
 import '../helpers/pump_app.dart';
 
-/// Nudge and urgent tiles animate forever: pump a fixed time.
-Future<void> settle(WidgetTester tester) async {
-  for (var i = 0; i < 40; i++) {
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-}
-
 void main() {
   setUpAll(loadAppFonts);
 
@@ -54,7 +47,7 @@ void main() {
 
       testWidgets('dashboard', (tester) async {
         await pump(tester, const DashboardScreen());
-        await settle(tester);
+        await settle(tester, frames: 40);
         await expectLater(
           find.byType(DashboardScreen),
           matchesGoldenFile('screens/dashboard_$name.png'),
@@ -63,12 +56,12 @@ void main() {
 
       testWidgets('tile panel', (tester) async {
         await pump(tester, const DashboardScreen());
-        await settle(tester);
+        await settle(tester, frames: 40);
         openTileDetail(
           tester.element(find.byType(DashboardScreen)),
           'sample-gym',
         );
-        await settle(tester);
+        await settle(tester, frames: 40);
         expect(find.byType(TileDetailSheet), findsOneWidget);
         await expectLater(
           find.byType(MaterialApp),
@@ -90,7 +83,7 @@ void main() {
           const ChatDelta('Dodałem mleko i chleb do listy zakupów.'),
           const ChatDone('m1'),
         ]);
-        await settle(tester);
+        await settle(tester, frames: 40);
         await expectLater(
           find.byType(ChatScreen),
           matchesGoldenFile('screens/chat_$name.png'),
@@ -99,7 +92,7 @@ void main() {
 
       testWidgets('settings', (tester) async {
         await pump(tester, const SettingsScreen());
-        await settle(tester);
+        await settle(tester, frames: 40);
         await expectLater(
           find.byType(SettingsScreen),
           matchesGoldenFile('screens/settings_$name.png'),

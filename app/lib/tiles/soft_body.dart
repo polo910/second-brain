@@ -325,7 +325,8 @@ class SoftBody {
   }
 
   /// Adds velocity [impulse] (px/s) to points near [at] within [reach] px,
-  /// with a smooth falloff. Used for drag inertia and collisions.
+  /// with a smooth falloff. A raw push (tests use it to excite the outline);
+  /// drag inertia and contacts go through [drag] and [bump].
   void kick(Offset at, Offset impulse, {double? reach}) {
     final r = reach ?? 0.4 * size.width;
     for (var i = 0; i < count; i++) {

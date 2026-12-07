@@ -12,12 +12,6 @@ import 'package:second_brain/features/settings/settings_screen.dart';
 
 import '../../helpers/pump_app.dart';
 
-Future<void> settle(WidgetTester tester) async {
-  for (var i = 0; i < 30; i++) {
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-}
-
 /// Tall phone so the whole consent text and checkbox are built.
 void tall(WidgetTester tester) {
   tester.view.physicalSize = const Size(390, 1600);

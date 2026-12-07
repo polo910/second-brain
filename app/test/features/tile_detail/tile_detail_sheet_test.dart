@@ -35,13 +35,6 @@ Future<ProviderContainer> pumpDashboard(
   );
 }
 
-Future<void> settle(WidgetTester tester) async {
-  // Nudge pulses forever, so pump a fixed time instead of settling.
-  for (var i = 0; i < 30; i++) {
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-}
-
 Future<void> openToday(WidgetTester tester) async {
   await tester.tap(find.text('Na dziś'));
   await settle(tester);

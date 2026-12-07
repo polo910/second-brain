@@ -37,3 +37,11 @@ Future<void> pumpThemed(
     ),
   );
 }
+
+/// Tiles that nudge or breathe animate forever, so pumpAndSettle never
+/// ends: pump a fixed time instead (default 600 ms).
+Future<void> settle(WidgetTester tester, {int frames = 30}) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+}

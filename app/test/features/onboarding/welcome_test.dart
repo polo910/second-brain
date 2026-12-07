@@ -14,12 +14,6 @@ import 'package:second_brain/theme/tokens.dart';
 import '../../helpers/fake_chat_api.dart';
 import '../../helpers/pump_app.dart';
 
-Future<void> settle(WidgetTester tester) async {
-  for (var i = 0; i < 30; i++) {
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-}
-
 void main() {
   test('welcome flow shows for a profile that is not onboarded yet', () async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
