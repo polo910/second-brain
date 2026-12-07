@@ -134,6 +134,22 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 7.16 (B6) Ukryty ekran strojenia fizyki z Ustawień w trybie demo: suwaki, podgląd na żywo, „Przywróć domyślne”, „Skopiuj wartości”. Test widgetu.
 - [x] 7.17 Podsumowanie etapu w dzienniku: co obejrzeć na telefonie.
 
+## Etap 8 — Przegląd przed mergem
+
+Źródło: część C poleceń sesji nocnych. Każdy znaleziony błąd: najpierw test, który go pokazuje, potem poprawka.
+
+- [ ] 8.1 (C1) Przegląd `app/lib/data` (sync, realtime, local_db, API): logika, null, wyścigi w synchronizacji, wycieki subskrypcji, brak sieci. Test na każdy błąd.
+- [ ] 8.2 (C1) Przegląd `app/lib/features/dashboard` i `app/lib/tiles`: null, wycieki kontrolerów/tickerów/subskrypcji, logika układu i przeciągania. Test na każdy błąd.
+- [ ] 8.3 (C1) Przegląd `app/lib/features/chat`, `tile_detail`, `onboarding`, `settings`: null, wycieki kontrolerów, obsługa braku sieci. Test na każdy błąd.
+- [ ] 8.4 (C1) Przegląd `app/lib/notifications`, `schedule`, `main.dart`: logika planowania, strefy czasu, wycieki. Test na każdy błąd.
+- [ ] 8.5 (C2) Bezpieczeństwo backendu: każda Edge Function sprawdza użytkownika i waliduje wejście; RLS na każdej tabeli; brak sekretów w repo. Braki poprawić z testem.
+- [ ] 8.6 (C3) Testy golden: pulpit, panel kafelka, czat, ustawienia — 5 motywów i tekst 200%.
+- [ ] 8.7 (C4) Dostępność: test przechodzący drzewo widgetów — etykiety Semantics na interaktywnych elementach, pola dotyku ≥ 48, kontrast wszystkich par kolorów.
+- [ ] 8.8 (C5) Wydajność: test z licznikiem buildów (zmiana jednej pozycji nie przebudowuje całego pulpitu), RepaintBoundary na kafelkach, Ticker fizyki zatrzymany w spoczynku.
+- [ ] 8.9 (C6) Blokery: rozwiązać te, które da się w samym kodzie (bez Supabase, Firebase, telefonu), z testem.
+- [ ] 8.10 (C7) Uproszczenie: martwy kod, duplikaty, nieużywane zależności — bez zmiany zachowania (wszystkie testy przechodzą).
+- [ ] 8.11 (C8) `docs/merge_checklist.md`: zmiany od main, ryzyka, lista „obejrzeć na telefonie” zebrana z Dziennika.
+
 ## Blokery
 
 - 2026-12-06 · Do decyzji przed pierwszą wysyłką do sklepów (nie da się zmienić później): identyfikatory aplikacji (`com.secondbrain.second_brain` / `com.secondbrain.secondBrain` są robocze) razem z nazwą aplikacji; podpis release Androida (teraz klucz debug); strona WWW do usuwania konta dla Google Play (potrzebny adres kontaktowy). Szczegóły w `docs/release.md`.
