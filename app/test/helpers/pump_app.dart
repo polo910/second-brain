@@ -11,6 +11,7 @@ Future<void> pumpThemed(
   Widget child, {
   AppThemeId theme = AppThemeId.powder,
   List overrides = const [],
+  double textScale = 1,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -24,6 +25,13 @@ Future<void> pumpThemed(
           AppLocalizations.delegate,
           ...GlobalMaterialLocalizations.delegates,
         ],
+        builder: textScale == 1
+            ? null
+            : (context, app) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(textScale)),
+                child: app!,
+              ),
         home: child,
       ),
     ),
