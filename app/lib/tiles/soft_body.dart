@@ -1,28 +1,56 @@
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Size;
 
-/// Soft body tuning (spec 5.2). Mass of a point is 1.
+/// Every tile physics parameter in one place ("water balloon", owner's
+/// decision 2026-12-07, a deliberate change from spec 5.2: looser walls and
+/// a 13% limit instead of 7%). Mass of a point is 1. Tuned on the phone
+/// with the hidden tuning screen (Settings in demo mode).
 class SoftBodyParams {
   const SoftBodyParams({
-    this.stiffness = 320,
-    this.dampingRatio = 0.45,
-    this.neighborFactor = 0.35,
-    this.maxDeformFraction = 0.07,
+    this.stiffness = 180,
+    this.dampingRatio = 0.5,
+    this.neighborFactor = 0.25,
+    this.maxDeformFraction = 0.13,
+    this.pressDepthFraction = 0.10,
+    this.pressReachFraction = 0.45,
+    this.dragGain = 0.006,
+    this.bumpDepthFraction = 0.03,
+    this.pressedScale = 0.99,
     this.restOffset = 0.2,
     this.restVelocity = 0.5,
   });
 
-  /// k, 1/s², pull of each point back to its rest position.
+  /// k, 1/s², pull of each point back to its target. Lower = looser walls
+  /// and slower, sloshier waves (√k rad/s: 180 → ~2.1 Hz; spec 5.2 had
+  /// 320 → ~2.8 Hz).
   final double stiffness;
 
-  /// ζ; spring damping c = 2·ζ·√k.
+  /// ζ; spring damping c = 2·ζ·√k. 0.5 gives ~16% then ~3% overshoot
+  /// (1–2 visible bounces); every point decays at ζ·√k ≈ 6.7/s, so a full
+  /// dent rests in ~0.65 s (owner: settle within ~0.8 s, no jelly).
   final double dampingRatio;
 
-  /// Neighbor spring stiffness as a fraction of k.
+  /// Neighbor spring stiffness as a fraction of k: how far a dent spreads
+  /// along the outline and how fast waves travel around it.
   final double neighborFactor;
 
   /// Hard limit of a point's offset, as a fraction of the shorter side.
   final double maxDeformFraction;
+
+  /// Depth of the dent under a holding finger, fraction of the shorter side.
+  final double pressDepthFraction;
+
+  /// Radius of the dent around the finger, fraction of the tile width.
+  final double pressReachFraction;
+
+  /// Drag inertia: px of edge offset per px/s² of acceleration.
+  final double dragGain;
+
+  /// Contact with a neighbor: dent depth, fraction of the shorter side.
+  final double bumpDepthFraction;
+
+  /// Whole-tile scale while pressed; only a tiny extra to the local dent.
+  final double pressedScale;
 
   /// Simulation sleeps when every offset < this (px)…
   final double restOffset;
@@ -31,6 +59,30 @@ class SoftBodyParams {
   final double restVelocity;
 
   double get damping => 2 * dampingRatio * math.sqrt(stiffness);
+
+  SoftBodyParams copyWith({
+    double? stiffness,
+    double? dampingRatio,
+    double? neighborFactor,
+    double? maxDeformFraction,
+    double? pressDepthFraction,
+    double? pressReachFraction,
+    double? dragGain,
+    double? bumpDepthFraction,
+    double? pressedScale,
+  }) => SoftBodyParams(
+    stiffness: stiffness ?? this.stiffness,
+    dampingRatio: dampingRatio ?? this.dampingRatio,
+    neighborFactor: neighborFactor ?? this.neighborFactor,
+    maxDeformFraction: maxDeformFraction ?? this.maxDeformFraction,
+    pressDepthFraction: pressDepthFraction ?? this.pressDepthFraction,
+    pressReachFraction: pressReachFraction ?? this.pressReachFraction,
+    dragGain: dragGain ?? this.dragGain,
+    bumpDepthFraction: bumpDepthFraction ?? this.bumpDepthFraction,
+    pressedScale: pressedScale ?? this.pressedScale,
+    restOffset: restOffset,
+    restVelocity: restVelocity,
+  );
 }
 
 /// Ring of points on a rounded rectangle outline (spec 5.2).
@@ -180,12 +232,13 @@ class SoftBody {
 
   void _wake() => _resting = false;
 
-  /// Press at [at] (local coordinates): points within 40% of the width
+  /// Press at [at] (local coordinates): points within the dent radius
   /// bend inward by [depthFraction] of the shorter side, with a smooth
   /// falloff. They stay there until [release].
-  void press(Offset at, {double depthFraction = 0.035}) {
-    final reach = 0.4 * size.width;
-    final depth = depthFraction * size.shortestSide;
+  void press(Offset at, {double? depthFraction}) {
+    final reach = params.pressReachFraction * size.width;
+    final depth =
+        (depthFraction ?? params.pressDepthFraction) * size.shortestSide;
     for (var i = 0; i < count; i++) {
       final dist = (rest[i] - at).distance;
       final f = dist >= reach
@@ -218,19 +271,21 @@ class SoftBody {
   /// Drag inertia (spec 5.2): the edge facing [acceleration] (px/s²)
   /// flattens, the opposite edge bulges. Proportional to acceleration,
   /// so steady motion (zero acceleration) lets the shape settle.
-  void drag(Offset acceleration, {double gain = 0.004}) {
+  void drag(Offset acceleration, {double? gain}) {
+    final g = gain ?? params.dragGain;
     for (var i = 0; i < count; i++) {
       final n = normals[i];
       final along = n.dx * acceleration.dx + n.dy * acceleration.dy;
-      targets[i] = -n * (along * gain);
+      targets[i] = -n * (along * g);
     }
     _wake();
   }
 
   /// Contact with a neighbor at [at]: a small dent that springs back.
-  void bump(Offset at, {double depthFraction = 0.025}) {
+  void bump(Offset at, {double? depthFraction}) {
     final reach = 0.3 * size.width;
-    final speed = depthFraction * size.shortestSide * 12;
+    final speed =
+        (depthFraction ?? params.bumpDepthFraction) * size.shortestSide * 12;
     for (var i = 0; i < count; i++) {
       final dist = (rest[i] - at).distance;
       if (dist >= reach) continue;

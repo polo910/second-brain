@@ -42,7 +42,7 @@ void main() {
   test('damping follows c = 2·ζ·√k', () {
     expect(
       const SoftBodyParams().damping,
-      closeTo(2 * 0.45 * math.sqrt(320), 1e-9),
+      closeTo(2 * 0.5 * math.sqrt(180), 1e-9),
     );
   });
 
@@ -59,7 +59,7 @@ void main() {
       b.advance(1 / 60);
     }
     final dented = b.offsets.map((o) => o.distance).reduce(math.max);
-    expect(dented, greaterThan(3)); // ~3.5% of 160 px
+    expect(dented, greaterThan(10)); // ~10% of 160 px
     expect(b.isAtRest, isFalse, reason: 'held while pressed');
 
     b.release();
@@ -69,7 +69,7 @@ void main() {
     expect(b.offsets.every((o) => o == Offset.zero), isTrue);
   });
 
-  test('uniform release: overshoots ~20% and ~4%, two visible bounces', () {
+  test('uniform release: overshoots ~16% and ~3%, two visible bounces', () {
     final b = body();
     b.displaceAll(10);
     final r = <double>[];
@@ -84,23 +84,42 @@ void main() {
     for (var i = 1; i < r.length - 1; i++) {
       if ((r[i] - r[i - 1]) * (r[i + 1] - r[i]) < 0) extremes.add(r[i]);
     }
-    expect(extremes[0], closeTo(-2.05, 0.3)); // ~20% of 10 px
-    expect(extremes[1], closeTo(0.42, 0.15)); // ~4%
+    expect(extremes[0], closeTo(-1.63, 0.3)); // ~16% of 10 px
+    expect(extremes[1], closeTo(0.27, 0.06)); // ~3%
     final visible = extremes.where((e) => e.abs() >= 0.2).length;
     expect(visible, 2);
   });
 
-  test('offsets never exceed 7% of the shorter side', () {
+  test('limit is 12–15% of the shorter side (owner decision)', () {
+    final f = const SoftBodyParams().maxDeformFraction;
+    expect(f, inInclusiveRange(0.12, 0.15));
+  });
+
+  test('deformation never exceeds the limit (press, kick, drag, bump)', () {
     final b = body();
-    b.kick(const Offset(89, 0), const Offset(0, -5000));
+    final limit = b.maxDeform + 1e-9;
     var maxSeen = 0.0;
-    for (var i = 0; i < 120; i++) {
-      b.advance(1 / 60);
-      for (final o in b.offsets) {
-        maxSeen = math.max(maxSeen, o.distance);
+    void run(int frames) {
+      for (var i = 0; i < frames; i++) {
+        b.advance(1 / 60);
+        for (final o in b.offsets) {
+          maxSeen = math.max(maxSeen, o.distance);
+        }
       }
     }
-    expect(maxSeen, lessThanOrEqualTo(0.07 * 160 + 1e-9));
+
+    b.kick(const Offset(89, 0), const Offset(0, -5000));
+    run(60);
+    b.press(const Offset(40, 40), depthFraction: 0.5);
+    run(60);
+    b.release();
+    b.drag(const Offset(90000, -90000));
+    run(60);
+    b.drag(Offset.zero);
+    b.bump(const Offset(178, 80), depthFraction: 0.5);
+    run(120);
+    expect(maxSeen, greaterThan(0.5 * b.maxDeform));
+    expect(maxSeen, lessThanOrEqualTo(limit));
   });
 
   test('no explosion with a huge frame time', () {

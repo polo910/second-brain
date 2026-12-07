@@ -4,11 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/tile.dart';
+import 'soft_body.dart';
 import 'soft_tile_painter.dart';
 import 'tile_card.dart';
 
-/// Scale while pressed (spec 5.2).
-const pressedScale = 0.97;
+/// Scale while pressed: only a tiny extra to the local dent (7.9).
+final pressedScale = const SoftBodyParams().pressedScale;
 
 /// Nudge: scale pulse 1.00 ↔ 1.015 every 2.5 s.
 const nudgePeriod = Duration(milliseconds: 2500);

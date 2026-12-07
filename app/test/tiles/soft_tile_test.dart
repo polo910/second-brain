@@ -87,47 +87,48 @@ void main() {
   });
 
   group('SoftTile', () {
-    testWidgets('press scales to 0.97 with light haptics, release restores', (
-      tester,
-    ) async {
-      final calls = <MethodCall>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          calls.add(call);
-          return null;
-        },
-      );
-      Offset? pressedAt;
-      var released = false;
-      await pumpTile(
-        tester,
-        SoftTile(
-          tile: tile(),
-          size: TileSize.small,
-          onPress: (p) => pressedAt = p,
-          onRelease: () => released = true,
-        ),
-      );
-      final gesture = await tester.startGesture(
-        tester.getCenter(find.byType(SoftTile)),
-      );
-      await tester.pump(const Duration(milliseconds: 150));
-      expect(scaleOf(tester), closeTo(0.97, 1e-9));
-      expect(pressedAt, isNotNull);
-      expect(
-        calls.where(
-          (c) =>
-              c.method == 'HapticFeedback.vibrate' &&
-              c.arguments == 'HapticFeedbackType.lightImpact',
-        ),
-        hasLength(1),
-      );
-      await gesture.up();
-      await tester.pump();
-      expect(scaleOf(tester), 1);
-      expect(released, isTrue);
-    });
+    testWidgets(
+      'press scales slightly (tiny extra to the dent) with light haptics, release restores',
+      (tester) async {
+        final calls = <MethodCall>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            calls.add(call);
+            return null;
+          },
+        );
+        Offset? pressedAt;
+        var released = false;
+        await pumpTile(
+          tester,
+          SoftTile(
+            tile: tile(),
+            size: TileSize.small,
+            onPress: (p) => pressedAt = p,
+            onRelease: () => released = true,
+          ),
+        );
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(SoftTile)),
+        );
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(scaleOf(tester), closeTo(pressedScale, 1e-9));
+        expect(pressedAt, isNotNull);
+        expect(
+          calls.where(
+            (c) =>
+                c.method == 'HapticFeedback.vibrate' &&
+                c.arguments == 'HapticFeedbackType.lightImpact',
+          ),
+          hasLength(1),
+        );
+        await gesture.up();
+        await tester.pump();
+        expect(scaleOf(tester), 1);
+        expect(released, isTrue);
+      },
+    );
 
     testWidgets('appear grows 0 → 1.04 → 1', (tester) async {
       await pumpTile(
