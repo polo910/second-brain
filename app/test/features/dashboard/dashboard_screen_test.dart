@@ -51,9 +51,7 @@ void main() {
     expect(find.byType(TileCard), findsWidgets);
   });
 
-  testWidgets('last tile scrolls fully above the chat button', (
-    tester,
-  ) async {
+  testWidgets('last tile scrolls fully above the chat button', (tester) async {
     tester.view.padding = const FakeViewPadding(bottom: 48);
     tester.view.viewPadding = const FakeViewPadding(bottom: 48);
     await pumpDashboard(tester);
@@ -190,6 +188,61 @@ void main() {
       t += 0.016;
     }
     expect(t, lessThan(0.85), reason: 'rests soon after release');
+  });
+
+  testWidgets('the dent follows a finger sliding over the tile', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    final tile = tester.getRect(
+      find.ancestor(of: find.text('Siłownia'), matching: find.byType(SoftTile)),
+    );
+    int deepest() {
+      final b = state.simulator.handleFor('sample-gym').body!;
+      double inward(int i) =>
+          -(b.offsets[i].dx * b.normals[i].dx +
+              b.offsets[i].dy * b.normals[i].dy);
+      return [for (var i = 0; i < b.count; i++) i]
+          .reduce((x, y) => inward(x) >= inward(y) ? x : y);
+    }
+
+    final gesture = await tester.startGesture(
+      tile.centerLeft + const Offset(30, 0),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    final body = state.simulator.handleFor('sample-gym').body!;
+    final before = body.rest[deepest()];
+    // Sideways, so the list does not scroll.
+    for (var i = 0; i < 10; i++) {
+      await gesture.moveBy(const Offset(28, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(milliseconds: 500));
+    final after = body.rest[deepest()];
+    expect(before.dx, lessThan(tile.width / 2));
+    expect(after.dx, greaterThan(tile.width / 2));
+    await gesture.up();
+  });
+
+  testWidgets('scrolling the list ends the press', (tester) async {
+    await pumpDashboard(tester);
+    final soft = find.ancestor(
+      of: find.text('Siłownia'),
+      matching: find.byType(SoftTile),
+    );
+    final gesture = await tester.startGesture(tester.getCenter(soft));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.state<SoftTileState>(soft).pressed, isTrue);
+    for (var i = 0; i < 5; i++) {
+      await gesture.moveBy(const Offset(0, -40));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(tester.state<SoftTileState>(soft).pressed, isFalse);
+    await gesture.up();
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('bumpBetween dents both tiles', (tester) async {

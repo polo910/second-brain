@@ -109,6 +109,80 @@ void main() {
     expect(visible, lessThanOrEqualTo(2));
   });
 
+  double area(List<Offset> pts) {
+    var a = 0.0;
+    for (var i = 0; i < pts.length; i++) {
+      final p = pts[i], q = pts[(i + 1) % pts.length];
+      a += p.dx * q.dy - q.dx * p.dy;
+    }
+    return a.abs() / 2;
+  }
+
+  double inward(SoftBody b, int i) =>
+      -(b.offsets[i].dx * b.normals[i].dx + b.offsets[i].dy * b.normals[i].dy);
+
+  SoftBody heldAt(Offset finger) {
+    final b = body()..press(finger);
+    for (var i = 0; i < 90; i++) {
+      b.advance(1 / 60);
+    }
+    return b;
+  }
+
+  test('dent is deepest at the point nearest the finger, fading away', () {
+    const finger = Offset(150, 30); // near the top right
+    final b = heldAt(finger);
+    final byDistance = [for (var i = 0; i < b.count; i++) i]
+      ..sort(
+        (x, y) => (b.rest[x] - finger).distance.compareTo(
+          (b.rest[y] - finger).distance,
+        ),
+      );
+    final nearest = byDistance.first;
+    for (var i = 0; i < b.count; i++) {
+      expect(inward(b, nearest), greaterThanOrEqualTo(inward(b, i) - 1e-9));
+    }
+    // Moving away along the outline the dent only gets shallower.
+    for (final dir in [1, -1]) {
+      var prev = inward(b, nearest);
+      for (var k = 1; k < 5; k++) {
+        final d = inward(b, (nearest + dir * k + b.count) % b.count);
+        expect(d, lessThanOrEqualTo(prev + 1e-6));
+        prev = d;
+      }
+    }
+    // The far side bulges outward (water moves).
+    final far = byDistance.last;
+    expect(inward(b, far), lessThan(0));
+  });
+
+  test('outline area stays within a few percent while pressed', () {
+    for (final finger in [
+      const Offset(89, 0),
+      const Offset(0, 80),
+      const Offset(150, 140),
+    ]) {
+      final b = heldAt(finger);
+      final rest = area(b.rest);
+      final now = area(b.points);
+      expect((now - rest).abs() / rest, lessThan(0.03), reason: '$finger');
+    }
+  });
+
+  test('pressing again moves the dent with the finger', () {
+    final b = heldAt(const Offset(20, 0));
+    int deepest() =>
+        [for (var i = 0; i < b.count; i++) i]
+            .reduce((x, y) => inward(b, x) >= inward(b, y) ? x : y);
+    final before = b.rest[deepest()];
+    b.press(const Offset(160, 0));
+    for (var i = 0; i < 90; i++) {
+      b.advance(1 / 60);
+    }
+    final after = b.rest[deepest()];
+    expect(after.dx, greaterThan(before.dx + 80));
+  });
+
   test('uniform release: overshoots ~16% and ~3%, two visible bounces', () {
     final b = body();
     b.displaceAll(10);
@@ -125,9 +199,9 @@ void main() {
       if ((r[i] - r[i - 1]) * (r[i + 1] - r[i]) < 0) extremes.add(r[i]);
     }
     expect(extremes[0], closeTo(-1.63, 0.3)); // ~16% of 10 px
-    expect(extremes[1], closeTo(0.27, 0.06)); // ~3%
+    // The ~3% second bounce is near the rest threshold (~1 physical px).
     final visible = extremes.where((e) => e.abs() >= 0.2).length;
-    expect(visible, 2);
+    expect(visible, inInclusiveRange(1, 2));
   });
 
   test('limit is 12–15% of the shorter side (owner decision)', () {

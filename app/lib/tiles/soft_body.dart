@@ -16,8 +16,8 @@ class SoftBodyParams {
     this.dragGain = 0.006,
     this.bumpDepthFraction = 0.03,
     this.pressedScale = 0.99,
-    this.restOffset = 0.2,
-    this.restVelocity = 0.5,
+    this.restOffset = 0.3,
+    this.restVelocity = 3,
   });
 
   /// k, 1/s², pull of each point back to its target. Lower = looser walls
@@ -52,7 +52,7 @@ class SoftBodyParams {
   /// Whole-tile scale while pressed; only a tiny extra to the local dent.
   final double pressedScale;
 
-  /// Simulation sleeps when every offset < this (px)…
+  /// Simulation sleeps when every offset < this (px, ~1 physical px)…
   final double restOffset;
 
   /// …and every speed < this (px/s).
@@ -232,19 +232,40 @@ class SoftBody {
 
   void _wake() => _resting = false;
 
-  /// Press at [at] (local coordinates): points within the dent radius
-  /// bend inward by [depthFraction] of the shorter side, with a smooth
-  /// falloff. They stay there until [release].
+  /// Press at [at] (local coordinates), like a finger on a water balloon:
+  /// the deepest dent at the point nearest the finger, fading smoothly to
+  /// zero at the dent radius; the water it pushes away bulges the rest of
+  /// the outline outward so the area stays about the same. Held until
+  /// [release]; calling it again moves the dent with the finger.
   void press(Offset at, {double? depthFraction}) {
     final reach = params.pressReachFraction * size.width;
     final depth =
         (depthFraction ?? params.pressDepthFraction) * size.shortestSide;
+    // Falloff by distance from the outline point nearest the finger, so
+    // the deepest point is always the one under it.
+    var nearest = 0;
+    for (var i = 1; i < count; i++) {
+      if ((rest[i] - at).distance < (rest[nearest] - at).distance) nearest = i;
+    }
+    final anchor = rest[nearest];
+    final dent = List<double>.filled(count, 0);
     for (var i = 0; i < count; i++) {
-      final dist = (rest[i] - at).distance;
-      final f = dist >= reach
+      final dist = (rest[i] - anchor).distance;
+      dent[i] = dist >= reach
           ? 0.0
-          : 0.5 + 0.5 * math.cos(math.pi * dist / reach);
-      targets[i] = -normals[i] * (depth * f);
+          : depth * (0.5 + 0.5 * math.cos(math.pi * dist / reach));
+    }
+    // Points are evenly spaced, so the area change is ∝ the sum of normal
+    // offsets: spread the dent's volume over the outline, mostly away from
+    // the finger (smooth weights, no step at the dent's edge).
+    final volume = dent.reduce((a, b) => a + b);
+    final weights = [
+      for (final d in dent) math.pow(1 - d / depth, 2).toDouble(),
+    ];
+    final total = weights.reduce((a, b) => a + b);
+    for (var i = 0; i < count; i++) {
+      final bulge = total == 0 ? 0.0 : volume * weights[i] / total;
+      targets[i] = normals[i] * (bulge - dent[i]);
     }
     _wake();
   }

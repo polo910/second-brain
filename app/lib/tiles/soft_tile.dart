@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -125,6 +124,7 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _scroll?.removeListener(_onScroll);
     _appear.dispose();
     _attention?.dispose();
     super.dispose();
@@ -146,32 +146,50 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
   // the scrolling dashboard); haptics wait for a real tap so scrolling
   // does not buzz.
   void _down(PointerDownEvent e) {
-    _downAt = e.localPosition;
-    _scrolled = false;
+    _fingerDown = true;
+    final position = _scroll;
+    if (position != null && position.hasPixels) {
+      _pixelsAtDown = position.pixels;
+    }
     if (!widget.reduceMotion) setState(() => pressed = true);
     widget.onPress?.call(e.localPosition);
   }
 
-  Offset _downAt = Offset.zero;
-
-  /// The finger moved past the touch slop (the list scrolls or the tile is
-  /// dragged), so a cancelled tap means "not a press any more".
-  bool _scrolled = false;
-
+  /// While the finger moves over the tile without scrolling, the dent
+  /// follows it (7.11).
   void _move(PointerMoveEvent e) {
-    if ((e.localPosition - _downAt).distance > kTouchSlop) _scrolled = true;
+    if (_fingerDown) widget.onPress?.call(e.localPosition);
   }
 
-  /// The tap loses the gesture arena both when the list scrolls and when
-  /// the long press (drag) wins. Only scrolling ends the press; while the
-  /// finger simply stays down the tile stays dented until it lifts (7.10).
-  void _tapCancel() {
-    if (_scrolled) _up();
-  }
+  bool _fingerDown = false;
 
   void _up() {
+    _fingerDown = false;
     if (pressed) setState(() => pressed = false);
     widget.onRelease?.call();
+  }
+
+  // The tap loses the gesture arena both when the list scrolls and when the
+  // long press (drag) wins, so a cancelled tap does not end the press: the
+  // tile stays dented until the finger lifts (7.10). Only the list really
+  // moving ends it (a sideways slide wins the arena for the list's drag
+  // without moving it, so its "is scrolling" flag is not enough).
+  ScrollPosition? _scroll;
+  double _pixelsAtDown = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position == _scroll) return;
+    _scroll?.removeListener(_onScroll);
+    _scroll = position?..addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    final position = _scroll;
+    if (!_fingerDown || position == null || !position.hasPixels) return;
+    if ((position.pixels - _pixelsAtDown).abs() > 1) _up();
   }
 
   @override
@@ -197,7 +215,6 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) => HapticFeedback.lightImpact(),
           onTap: widget.onTap,
-          onTapCancel: _tapCancel,
           child: AnimatedBuilder(
             animation: Listenable.merge([_appear, ?_attention]),
             builder: (context, child) => widget.reduceMotion

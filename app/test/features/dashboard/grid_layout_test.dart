@@ -79,7 +79,10 @@ void main() {
           ..['blocks'] = [
             {'type': 'status'},
             {'type': 'next_up'},
-            {'type': 'checklist', 'source': {'kind': 'today'}},
+            {
+              'type': 'checklist',
+              'source': {'kind': 'today'},
+            },
           ],
       );
       expect(
