@@ -206,6 +206,7 @@ class ChatController extends Notifier<List<ChatEntry>> {
   }
 
   Future<void> _listen(String id, ChatRequest request) async {
+    var finished = false;
     try {
       if (request.wantsCalendar &&
           ref.read(calendarSettingProvider).value == true) {
@@ -231,6 +232,7 @@ class ChatController extends Notifier<List<ChatEntry>> {
             // Pull what the assistant changed into the local database.
             unawaited(ref.read(syncServiceProvider)?.syncNow());
           case ChatDone(:final messageId):
+            finished = true;
             _replace(
               id,
               (e) => e.copyWith(
@@ -240,6 +242,7 @@ class ChatController extends Notifier<List<ChatEntry>> {
               ),
             );
           case ChatFailure(:final code):
+            finished = true;
             _replace(
               id,
               (e) => e.copyWith(streaming: false, toolsRunning: 0, error: code),
@@ -247,10 +250,19 @@ class ChatController extends Notifier<List<ChatEntry>> {
         }
       }
     } on Object {
+      finished = true;
       _replace(id, (e) => e.copyWith(error: 'llm_unavailable'));
     }
-    // A stream that ended without done/error.
-    _replace(id, (e) => e.copyWith(streaming: false, toolsRunning: 0));
+    // A stream that ended without done/error: the connection dropped
+    // mid-answer, so offer a retry (same client_msg_id, spec 8.5).
+    _replace(
+      id,
+      (e) => e.copyWith(
+        streaming: false,
+        toolsRunning: 0,
+        error: finished ? e.error : 'offline',
+      ),
+    );
   }
 
   void _replace(String id, ChatEntry Function(ChatEntry) change) {

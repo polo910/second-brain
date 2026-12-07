@@ -145,6 +145,20 @@ void main() {
     expect(find.text('Spróbuj ponownie'), findsNothing);
   });
 
+  testWidgets('answer cut off without "done": offline hint and retry', (
+    tester,
+  ) async {
+    final api = await pumpChat(tester);
+    await type(tester, 'hej');
+    // The connection drops mid-answer: the stream just ends.
+    await api.emit(tester, [const ChatDelta('Zapisu')]);
+    expect(find.text('Spróbuj ponownie'), findsOneWidget);
+    await tester.tap(find.text('Spróbuj ponownie'));
+    await tester.pump();
+    expect(api.requests, hasLength(2));
+    expect(api.requests[1].clientMsgId, api.requests[0].clientMsgId);
+  });
+
   testWidgets('server errors in plain words; no retry without consent', (
     tester,
   ) async {
