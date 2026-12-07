@@ -16,6 +16,7 @@ class SoftBodyParams {
     this.dragGain = 0.006,
     this.bumpDepthFraction = 0.03,
     this.pressedScale = 0.99,
+    this.liftScale = 1.04,
     this.contentFollow = 0.5,
     this.contentMaxShift = 3,
     this.restOffset = 0.3,
@@ -54,6 +55,10 @@ class SoftBodyParams {
   /// Whole-tile scale while pressed; only a tiny extra to the local dent.
   final double pressedScale;
 
+  /// Scale of a tile picked up by a long press (moves like a home-screen
+  /// icon, 7.13).
+  final double liftScale;
+
   /// Content (text, blocks) never deforms; it only follows the outline's
   /// center of mass by this fraction of the mean offset…
   final double contentFollow;
@@ -89,6 +94,7 @@ class SoftBodyParams {
     dragGain: dragGain ?? this.dragGain,
     bumpDepthFraction: bumpDepthFraction ?? this.bumpDepthFraction,
     pressedScale: pressedScale ?? this.pressedScale,
+    liftScale: liftScale,
     contentFollow: contentFollow,
     contentMaxShift: contentMaxShift,
     restOffset: restOffset,

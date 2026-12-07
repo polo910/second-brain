@@ -164,10 +164,7 @@ class TileDetailSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             for (final b in blocks)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: b,
-              ),
+              Padding(padding: const EdgeInsets.only(bottom: 12), child: b),
             // Only when there is really nothing to show.
             if (entries.isEmpty && blocks.isEmpty)
               Text(

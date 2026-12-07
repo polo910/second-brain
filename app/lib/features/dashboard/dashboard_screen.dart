@@ -118,6 +118,9 @@ final dashboardTilesProvider = NotifierProvider<DashboardTiles, List<Tile>>(
 /// Long press before a tile can be dragged (spec 4.5).
 const dragDelay = Duration(milliseconds: 400);
 
+/// How fast a long-pressed tile grows when picked up and shrinks on drop.
+const liftDuration = Duration(milliseconds: 180);
+
 /// Spring-like move of tiles to new slots after a reorder or drop.
 const reorderDuration = Duration(milliseconds: 420);
 
@@ -461,22 +464,32 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                               : p.rect,
                           child: _dragGestures(
                             p,
-                            SoftTile(
-                              tile: p.tile,
-                              size: p.size,
-                              handle: simulator.handleFor(p.tile.id),
-                              appear: _isNew(p.tile.id),
-                              onPress: (local) => press(p.tile.id, local),
-                              onRelease: () => release(p.tile.id),
-                              onTap: () => openTileDetail(context, p.tile.id),
-                              reduceMotion: reduceMotion,
-                              semanticLabel: tileSemanticLabel(
+                            // Picked up: slightly bigger while it follows
+                            // the finger, settles back when dropped (7.13).
+                            AnimatedScale(
+                              key: Key('lift-${p.tile.id}'),
+                              scale: p.tile.id == draggingId && !reduceMotion
+                                  ? const SoftBodyParams().liftScale
+                                  : 1,
+                              duration: liftDuration,
+                              curve: Curves.easeOutBack,
+                              child: SoftTile(
                                 tile: p.tile,
-                                data: data[p.tile.id] ?? const [],
-                                now: now,
-                                l10n: l10n,
+                                size: p.size,
+                                handle: simulator.handleFor(p.tile.id),
+                                appear: _isNew(p.tile.id),
+                                onPress: (local) => press(p.tile.id, local),
+                                onRelease: () => release(p.tile.id),
+                                onTap: () => openTileDetail(context, p.tile.id),
+                                reduceMotion: reduceMotion,
+                                semanticLabel: tileSemanticLabel(
+                                  tile: p.tile,
+                                  data: data[p.tile.id] ?? const [],
+                                  now: now,
+                                  l10n: l10n,
+                                ),
+                                children: _blocks(ref, p, data, now),
                               ),
-                              children: _blocks(ref, p, data, now),
                             ),
                           ),
                         ),

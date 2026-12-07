@@ -282,6 +282,33 @@ void main() {
     ];
   }
 
+  testWidgets('long press lifts the tile; dropping puts it down', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    double lift() => tester
+        .widget<AnimatedScale>(find.byKey(const Key('lift-sample-gym')))
+        .scale;
+    expect(lift(), 1);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Siłownia')),
+    );
+    await tester.pump(dragDelay - const Duration(milliseconds: 100));
+    expect(lift(), 1, reason: 'not before the long press');
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(lift(), greaterThan(1));
+    // Follows the finger.
+    final before = tester.getTopLeft(find.byKey(const ValueKey('sample-gym')));
+    await gesture.moveBy(const Offset(0, 30));
+    await tester.pump(const Duration(milliseconds: 16));
+    final after = tester.getTopLeft(find.byKey(const ValueKey('sample-gym')));
+    expect(after.dy - before.dy, closeTo(30, 0.5));
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(lift(), 1);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('long press and drag reorders tiles locally', (tester) async {
     await pumpDashboard(tester);
     expect(order(tester).take(2), ['sample-today', 'sample-gym']);
