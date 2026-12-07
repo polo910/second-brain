@@ -183,6 +183,15 @@ void main() {
     expect(after.dx, greaterThan(before.dx + 80));
   });
 
+  test('content follows the water a little, never more than the cap', () {
+    final b = body();
+    expect(b.contentShift, Offset.zero);
+    final held = heldAt(const Offset(89, 0)); // finger at the top
+    final shift = held.contentShift;
+    expect(shift.dy, greaterThan(0), reason: 'water moves away from finger');
+    expect(shift.distance, lessThanOrEqualTo(3 + 1e-9));
+  });
+
   test('uniform release: overshoots ~16% and ~3%, two visible bounces', () {
     final b = body();
     b.displaceAll(10);

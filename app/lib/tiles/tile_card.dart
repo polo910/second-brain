@@ -54,23 +54,51 @@ class TileCard extends StatelessWidget {
           dark: tokens.isDark,
           breath: breath,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(tilePadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Read as part of the tile label (see SoftTile.semanticLabel).
-              ExcludeSemantics(child: TileHeader(tile: tile)),
-              if (children.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                // Only blocks and rows that fit completely are shown; the
-                // full list is in the tile view (4.6).
-                Expanded(child: FitColumn(spacing: 8, children: children)),
+        // Content never deforms; it only drifts a little with the water's
+        // center of mass while the outline is simulated (7.12).
+        child: _FollowWater(
+          handle: handle,
+          child: Padding(
+            padding: const EdgeInsets.all(tilePadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Read as part of the tile label (see SoftTile.semanticLabel).
+                ExcludeSemantics(child: TileHeader(tile: tile)),
+                if (children.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  // Only blocks and rows that fit completely are shown; the
+                  // full list is in the tile view (4.6).
+                  Expanded(child: FitColumn(spacing: 8, children: children)),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FollowWater extends StatelessWidget {
+  const _FollowWater({required this.handle, required this.child});
+
+  final SoftBodyHandle? handle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = handle;
+    final content = RepaintBoundary(child: child);
+    if (h == null) return content;
+    return AnimatedBuilder(
+      animation: h,
+      builder: (context, child) => Transform.translate(
+        key: const Key('content-shift'),
+        offset: h.body?.contentShift ?? Offset.zero,
+        child: child,
+      ),
+      child: content,
     );
   }
 }

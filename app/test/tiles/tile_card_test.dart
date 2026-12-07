@@ -7,6 +7,7 @@ import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/icons.dart';
 import 'package:second_brain/tiles/soft_tile_painter.dart';
 import 'package:second_brain/tiles/tile_card.dart';
+import 'package:second_brain/tiles/soft_body.dart';
 
 import '../helpers/app_fonts.dart';
 import '../helpers/pump_app.dart';
@@ -77,7 +78,52 @@ void main() {
         of: find.byType(TileCard),
         matching: find.byType(RepaintBoundary),
       ),
-      findsNWidgets(4),
+      findsNWidgets(8), // tile + its content (cached while the outline moves)
+    );
+  });
+
+  testWidgets('pressed outline moves content a little, never deforms it', (
+    tester,
+  ) async {
+    final handle = SoftBodyHandle();
+    await pumpThemed(
+      tester,
+      Center(
+        child: SizedBox(
+          width: 178,
+          height: 160,
+          child: TileCard(
+            tile: sampleTiles[3],
+            size: TileSize.small,
+            handle: handle,
+          ),
+        ),
+      ),
+    );
+    final titleSize = tester.getSize(find.text('Lodówka'));
+    final body = SoftBody(size: const Size(178, 160), radius: 22)
+      ..press(const Offset(89, 0));
+    for (var i = 0; i < 60; i++) {
+      body.advance(1 / 60);
+    }
+    handle.body = body;
+    await tester.pump();
+    final shift = tester.widget<Transform>(
+      find.byKey(const Key('content-shift')),
+    );
+    final m = shift.transform;
+    expect(m.getTranslation().y, greaterThan(0));
+    expect(m.getMaxScaleOnAxis(), 1, reason: 'translation only');
+    expect(tester.getSize(find.text('Lodówka')), titleSize);
+    handle.body = null;
+    await tester.pump();
+    expect(
+      tester
+          .widget<Transform>(find.byKey(const Key('content-shift')))
+          .transform
+          .getTranslation()
+          .y,
+      0,
     );
   });
 

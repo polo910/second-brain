@@ -16,6 +16,8 @@ class SoftBodyParams {
     this.dragGain = 0.006,
     this.bumpDepthFraction = 0.03,
     this.pressedScale = 0.99,
+    this.contentFollow = 0.5,
+    this.contentMaxShift = 3,
     this.restOffset = 0.3,
     this.restVelocity = 3,
   });
@@ -52,6 +54,13 @@ class SoftBodyParams {
   /// Whole-tile scale while pressed; only a tiny extra to the local dent.
   final double pressedScale;
 
+  /// Content (text, blocks) never deforms; it only follows the outline's
+  /// center of mass by this fraction of the mean offset…
+  final double contentFollow;
+
+  /// …and at most this many px.
+  final double contentMaxShift;
+
   /// Simulation sleeps when every offset < this (px, ~1 physical px)…
   final double restOffset;
 
@@ -80,6 +89,8 @@ class SoftBodyParams {
     dragGain: dragGain ?? this.dragGain,
     bumpDepthFraction: bumpDepthFraction ?? this.bumpDepthFraction,
     pressedScale: pressedScale ?? this.pressedScale,
+    contentFollow: contentFollow,
+    contentMaxShift: contentMaxShift,
     restOffset: restOffset,
     restVelocity: restVelocity,
   );
@@ -140,6 +151,19 @@ class SoftBody {
   ];
 
   bool get isAtRest => _resting;
+
+  /// How far the (undeformed) content moves with the water: a fraction of
+  /// the outline's mean offset, capped (7.12).
+  Offset get contentShift {
+    var sum = Offset.zero;
+    for (final o in offsets) {
+      sum += o;
+    }
+    final shift = sum / count.toDouble() * params.contentFollow;
+    final d = shift.distance;
+    final cap = params.contentMaxShift;
+    return d > cap ? shift / d * cap : shift;
+  }
 
   /// Dense outline for drawing: [perSegment] points between neighbors.
   /// Positions lie exactly on the rounded rect; offsets are interpolated
