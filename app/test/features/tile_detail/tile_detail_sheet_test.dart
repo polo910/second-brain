@@ -54,6 +54,52 @@ Finder inSheet(Finder f) =>
     find.descendant(of: find.byType(TileDetailSheet), matching: f);
 
 void main() {
+  testWidgets('sheet shows status, next_up and charts, not "empty"', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    await tester.tap(find.text('Siłownia'));
+    await settle(tester);
+    expect(
+      inSheet(find.text('Dziś odpoczynek. Pamiętaj o kreatynie.')),
+      findsOneWidget,
+    );
+    expect(inSheet(find.byType(ChartLineBlock)), findsOneWidget);
+    expect(inSheet(find.text('Na razie nic tu nie ma.')), findsNothing);
+  });
+
+  testWidgets('next_up shows in the sheet', (tester) async {
+    await pumpDashboard(tester);
+    await openToday(tester);
+    expect(inSheet(find.byType(NextUpBlock)), findsOneWidget);
+  });
+
+  testWidgets('"empty" only when a tile has nothing at all', (tester) async {
+    await pumpDashboard(
+      tester,
+      extra: [
+        dashboardTilesProvider.overrideWith(
+          () => DashboardTiles(const [
+            Tile(
+              id: 'bare',
+              userId: 'local',
+              key: 'bare',
+              title: 'Pusty',
+              icon: 'sparkle',
+              tint: TileTint.sky,
+              size: TileSize.medium,
+              position: 0,
+              blocks: [Block(type: BlockType.status)],
+            ),
+          ]),
+        ),
+      ],
+    );
+    await tester.tap(find.text('Pusty'));
+    await settle(tester);
+    expect(inSheet(find.text('Na razie nic tu nie ma.')), findsOneWidget);
+  });
+
   testWidgets('sheet content ends above the system navigation bar', (
     tester,
   ) async {

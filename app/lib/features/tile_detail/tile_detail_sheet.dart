@@ -116,7 +116,23 @@ class TileDetailSheet extends ConsumerWidget {
     final tiles = ref.watch(dashboardTilesProvider);
     final tile = tiles.where((t) => t.id == tileId).firstOrNull;
     if (tile == null) return const SizedBox.shrink();
-    ref.watch(blockDataProvider);
+    final values = ref.watch(blockDataProvider)[tileId] ?? const [];
+    final now = ref.watch(clockProvider)();
+    // Everything except list blocks (their entries are the rows below):
+    // status, next_up, progress, charts, stats, countdown, slider.
+    final blocks = [
+      for (final (i, block) in tile.blocks.indexed)
+        if (block.type != BlockType.checklist && block.type != BlockType.chips)
+          ?buildBlock(
+            tile: tile,
+            block: block,
+            size: TileSize.large,
+            now: now,
+            data: i < values.length ? values[i] : null,
+            onSlide: (value) =>
+                ref.read(entryActionsProvider).setSlider(tile, block, value),
+          ),
+    ];
     final entries = ref.read(entryActionsProvider).entriesOf(tileId);
     final open = entries.where((e) => !e.$2.done).toList();
     final done = entries.where((e) => e.$2.done).toList();
@@ -147,7 +163,13 @@ class TileDetailSheet extends ConsumerWidget {
               dashboardMessenger: dashboardMessenger,
             ),
             const SizedBox(height: 16),
-            if (entries.isEmpty)
+            for (final b in blocks)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: b,
+              ),
+            // Only when there is really nothing to show.
+            if (entries.isEmpty && blocks.isEmpty)
               Text(
                 l10n.tileEmpty,
                 style: Theme.of(context).textTheme.bodyMedium,
