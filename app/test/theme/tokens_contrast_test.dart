@@ -1,6 +1,6 @@
-import 'dart:ui' show Color;
-
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:second_brain/theme/app_theme.dart';
 import 'package:second_brain/theme/tokens.dart';
 
 void main() {
@@ -91,6 +91,35 @@ void main() {
       }
     });
   }
+  group('Material widgets use the strong accent for text and controls', () {
+    for (final MapEntry(key: id, value: t) in themeTokens.entries) {
+      test(id.name, () {
+        final theme = buildTheme(t);
+        Color fg(ButtonStyle? s) => s!.foregroundColor!.resolve({})!;
+        for (final bg in [t.surface, t.bg]) {
+          expect(
+            contrastRatio(fg(theme.textButtonTheme.style), bg),
+            greaterThanOrEqualTo(4.5),
+            reason: 'TextButton text',
+          );
+          expect(
+            contrastRatio(fg(theme.outlinedButtonTheme.style), bg),
+            greaterThanOrEqualTo(4.5),
+            reason: 'OutlinedButton text',
+          );
+          // Selected radio: a control, WCAG 1.4.11 asks for 3:1.
+          expect(
+            contrastRatio(
+              theme.radioTheme.fillColor!.resolve({WidgetState.selected})!,
+              bg,
+            ),
+            greaterThanOrEqualTo(3),
+            reason: 'selected radio',
+          );
+        }
+      });
+    }
+  });
 }
 
 String _hex(Color c) =>

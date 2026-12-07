@@ -125,6 +125,11 @@ ThemeData buildTheme(ThemeTokens t) {
     surface: t.surface,
     onSurface: t.text,
   );
+  final strong = t.accentStrong;
+  // Disabled buttons keep Material's faded default.
+  final enabledStrong = WidgetStateProperty.resolveWith<Color?>(
+    (s) => s.contains(WidgetState.disabled) ? null : strong,
+  );
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: t.bg,
@@ -132,6 +137,19 @@ ThemeData buildTheme(ThemeTokens t) {
     textTheme: appTextTheme(t),
     // AppBars set their own bar style; keep it the same as the app's.
     appBarTheme: AppBarTheme(systemOverlayStyle: systemBarsStyle(t)),
+    // The soft accent is too light for text and controls on the light
+    // themes (2.4:1 on white); buttons and radios use the strong one.
+    textButtonTheme: TextButtonThemeData(
+      style: ButtonStyle(foregroundColor: enabledStrong),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: ButtonStyle(foregroundColor: enabledStrong),
+    ),
+    radioTheme: RadioThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? strong : t.textMuted,
+      ),
+    ),
     extensions: [AppColors(t)],
   );
 }
