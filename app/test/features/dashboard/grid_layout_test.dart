@@ -69,6 +69,25 @@ void main() {
       expect(layout.height, closeTo(3 * h + 2 * gridGap, 1e-9));
     });
 
+    // Decision 7.8 (docs/decisions.md): tile height comes from its size,
+    // not from its content, so a large tile with one status block stays
+    // large (the user or AI picks a smaller size).
+    test('large tile height does not depend on its blocks', () {
+      final bare = tile('l', size: TileSize.large);
+      final full = Tile.fromJson(
+        bare.toJson()
+          ..['blocks'] = [
+            {'type': 'status'},
+            {'type': 'next_up'},
+            {'type': 'checklist', 'source': {'kind': 'today'}},
+          ],
+      );
+      expect(
+        layoutGrid([bare], width).placements.single.rect.height,
+        layoutGrid([full], width).placements.single.rect.height,
+      );
+    });
+
     test('two smalls share a row', () {
       final layout = layoutGrid([
         tile('a', position: 0),
