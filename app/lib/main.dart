@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +14,8 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Draw behind the status and navigation bars; screens pad by the insets.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final config = AppConfig.fromEnvironment();
   assert(config.keyLooksPublishable, 'Only sb_publishable_ keys in the app');
   if (config.hasBackend) {
@@ -47,12 +50,17 @@ class SecondBrainApp extends ConsumerWidget {
       ],
       // "Ogranicz ruch" in the app acts like the system switch everywhere,
       // also in widgets without access to providers (e.g. chart entry).
-      builder: (context, child) => ref.watch(reduceMotionSettingProvider)
-          ? MediaQuery(
-              data: MediaQuery.of(context).copyWith(disableAnimations: true),
-              child: child!,
-            )
-          : child!,
+      // Status/navigation bar icons follow the current theme (dark icons on
+      // light themes), bars are transparent (edge to edge).
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: systemBarsStyle(AppColors.of(context)),
+        child: ref.watch(reduceMotionSettingProvider)
+            ? MediaQuery(
+                data: MediaQuery.of(context).copyWith(disableAnimations: true),
+                child: child!,
+              )
+            : child!,
+      ),
       home: AppLockGate(child: home),
     );
   }

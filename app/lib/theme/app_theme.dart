@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -129,6 +130,8 @@ ThemeData buildTheme(ThemeTokens t) {
     scaffoldBackgroundColor: t.bg,
     fontFamily: appFontFamily,
     textTheme: appTextTheme(t),
+    // AppBars set their own bar style; keep it the same as the app's.
+    appBarTheme: AppBarTheme(systemOverlayStyle: systemBarsStyle(t)),
     extensions: [AppColors(t)],
   );
 }
@@ -151,3 +154,26 @@ ThemeData buildTheme(ThemeTokens t) {
     ),
   };
 }
+
+/// Status and navigation bar style for a theme: transparent bars (edge to
+/// edge) with icons that contrast with the theme background — dark icons on
+/// the four light themes, light icons on Dark.
+SystemUiOverlayStyle systemBarsStyle(ThemeTokens t) {
+  final icons = t.isDark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: const Color(0x00000000),
+    statusBarIconBrightness: icons, // Android
+    statusBarBrightness: t.isDark ? Brightness.dark : Brightness.light, // iOS
+    systemNavigationBarColor: const Color(0x00000000),
+    systemNavigationBarDividerColor: const Color(0x00000000),
+    systemNavigationBarIconBrightness: icons,
+    systemNavigationBarContrastEnforced: false,
+    systemStatusBarContrastEnforced: false,
+  );
+}
+
+/// Color the system draws bar icons in for [style] (for contrast tests).
+Color systemBarIconColor(Brightness iconBrightness) =>
+    iconBrightness == Brightness.dark
+    ? const Color(0xFF000000)
+    : const Color(0xFFFFFFFF);
