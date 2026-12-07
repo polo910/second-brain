@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: **wszystkie etapy 0–6 zamknięte w kodzie** (sekcja 13 specyfikacji nie ma dalszych etapów). Dalej: kroki ręczne z `docs/release.md`, Blokery i poprawki z bety.
+Bieżący etap: **7 — Poprawki z telefonu** (etapy 0–6 zamknięte w kodzie).
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -111,6 +111,28 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 6.5 Realtime przez Broadcast zamiast Postgres Changes: wyzwalacz `realtime.broadcast_changes` na kanał użytkownika, apka słucha kanału. Testy SQL + Dart. Spec: 8.1, 13
 - [x] 6.6 Adapter OpenAI-kompatybilny w `llm_provider.ts` (model open source na vLLM/innym inference) + instrukcja przebiegu `/evals` na nim. Testy na fałszywym `fetch`. Spec: 10.1, 12
 - [x] 6.7 Podsumowanie etapu w dzienniku.
+
+## Etap 7 — Poprawki z telefonu
+
+Źródło: zrzuty ekranu z telefonu (Android, tryb demo) i decyzja właściciela o fizyce kafelków (część B ma pierwszeństwo przed 5.2 specyfikacji). Każde zadanie z testem.
+
+- [ ] 7.1 (A1) Pasek stanu zależny od jasności motywu (`SystemUiOverlayStyle`/`AnnotatedRegion`) dla 5 motywów. Test: ikony pasków kontrastują z tłem w każdym motywie.
+- [ ] 7.2 (A2) Edge-to-edge: przezroczysty pasek nawigacji, ikony pasujące do motywu, dolny odstęp = wcięcie systemowe — pulpit, panel kafelka, czat. Testy widgetu.
+- [ ] 7.3 (A3) Dolny odstęp listy pulpitu = wysokość przycisku „Rozmowa” + odstęp + wcięcie. Test: po przewinięciu do końca ostatni kafelek nie nachodzi na przycisk.
+- [ ] 7.4 (A4) „Na dziś”: licznik i lista liczą to samo; przy ucięciu „+N więcej” jak w Lodówce. Test na danych ponad limit.
+- [ ] 7.5 (A5) Dane demo z każdym rodzajem klocka: metryka Siłowni (kilkanaście pomiarów z 8 tygodni), kafelek z suwakiem „Energia”, słupki tygodnia. Test: każdy rodzaj klocka występuje w demo.
+- [ ] 7.6 (A6) Panel kafelka pokazuje status i next_up; „Na razie nic tu nie ma.” tylko gdy naprawdę pusto. Test widgetu.
+- [ ] 7.7 (A7) Obrys kółek „Odcień” o kontraście ≥ 3:1 z tłem panelu we wszystkich motywach. Rozszerzony test kontrastu.
+- [ ] 7.8 (A8) Duży kafelek z jednym klockiem / samym statusem: decyzja w `docs/decisions.md` (+ ewentualna zmiana z testem).
+- [ ] 7.9 (B5, B6) Parametry fizyki w jednej klasie stałych z komentarzami; luźniejsze ścianki (limit 12–15% krótszego boku, mniejsza sztywność, wolniejsze fale); wpis w `docs/decisions.md`. Test: deformacja nigdy nie przekracza limitu.
+- [ ] 7.10 (B1) Wgniecenie trzymane do puszczenia (bez wygasania w trakcie trzymania), powrót z 1–2 drgnięciami. Testy: po 2 s trzymania deformacja bliska maksymalnej; po puszczeniu ≤ 2 przebicia i spoczynek przed 0,8 s.
+- [ ] 7.11 (B2) Lokalne wgniecenie pod palcem, wydymanie reszty obwodu przy stałym polu, wgniecenie idzie za palcem. Testy: punkt najbliżej palca najgłębiej, maleje z odległością; pole zmienia się < kilka %.
+- [ ] 7.12 (B2) Rysowanie odkształconego obrysu w `soft_tile_painter` (treść się nie deformuje, najwyżej przesuwa się za środkiem masy). Test widgetu/golden.
+- [ ] 7.13 (B3) Długie przytrzymanie (400 ms) podnosi kafelek, jedzie za palcem, sąsiedzi robią miejsce sprężynowo, upuszczenie zapisuje kolejność (`reorder_tiles`); „Przesuń wyżej/niżej” zostaje. Testy widgetu: podniesienie, zmiana kolejności.
+- [ ] 7.14 (B4) Bezwładność wody przy przesuwaniu: siła od przyspieszenia, wydymanie tylnej krawędzi przy ruszaniu, przelewanie do przodu przy hamowaniu, wgniecenie sąsiadów przy styku. Testy: stabilizacja przy stałej prędkości, przednia krawędź wydyma się po hamowaniu.
+- [ ] 7.15 (B7) Wydajność i dostępność: stały krok, symulowany tylko kafelek pod palcem i sąsiedzi, Ticker zatrzymany w spoczynku; „Ogranicz ruch” wyłącza fizykę; haptyka przy podniesieniu i upuszczeniu. Testy widgetu.
+- [ ] 7.16 (B6) Ukryty ekran strojenia fizyki z Ustawień w trybie demo: suwaki, podgląd na żywo, „Przywróć domyślne”, „Skopiuj wartości”. Test widgetu.
+- [ ] 7.17 Podsumowanie etapu w dzienniku: co obejrzeć na telefonie.
 
 ## Blokery
 
