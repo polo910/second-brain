@@ -24,6 +24,7 @@ import '../../helpers/pump_app.dart';
 Future<ProviderContainer> pumpDashboard(
   WidgetTester tester, {
   List extra = const [],
+  double textScale = 1,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -35,6 +36,7 @@ Future<ProviderContainer> pumpDashboard(
       clockProvider.overrideWithValue(() => DateTime(2026, 11, 24, 9)),
       ...extra,
     ],
+    textScale: textScale,
   );
   return ProviderScope.containerOf(
     tester.element(find.byType(DashboardScreen)),
@@ -51,6 +53,12 @@ Tile tileById(ProviderContainer c, String id) =>
 
 Finder inSheet(Finder f) =>
     find.descendant(of: find.byType(TileDetailSheet), matching: f);
+
+void expect48(WidgetTester tester, Finder f) {
+  final size = tester.getSize(f);
+  expect(size.height, greaterThanOrEqualTo(48), reason: '$f');
+  expect(size.width, greaterThanOrEqualTo(48), reason: '$f');
+}
 
 void main() {
   testWidgets('sheet shows status, next_up and charts, not "empty"', (
@@ -382,6 +390,168 @@ void main() {
     )..where((e) => e.id.equals('e2'))).getSingle();
     expect(back.deletedAt, isNull);
     expect(tester.widget<ChartLineBlock>(chart).data.points, hasLength(3));
+  });
+
+  testWidgets('200% text: entry menu and due day dialog fit, 48 pt targets '
+      '(31.5)', (tester) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = LocalDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db
+        .into(db.items)
+        .insert(
+          ItemsCompanion.insert(
+            id: 'i1',
+            userId: 'u1',
+            kind: 'task',
+            title: 'Pranie',
+          ),
+        );
+    await pumpDashboard(
+      tester,
+      textScale: 2,
+      extra: [
+        localDbProvider.overrideWithValue(db),
+        dashboardTilesProvider.overrideWith(() => DashboardTiles(sampleTiles)),
+        blockDataProvider.overrideWithValue({
+          'sample-today': const [
+            null,
+            null,
+            EntriesData([
+              ListEntry(id: 'i1', label: 'Pranie', source: EntrySource.item),
+            ]),
+          ],
+        }),
+      ],
+    );
+    await settle(tester, frames: 40);
+
+    // Due day: menu and the date dialog.
+    await openToday(tester);
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      inSheet(find.text('Pranie')),
+      100,
+      scrollable: inSheet(find.byType(Scrollable)).first,
+    );
+    await settle(tester);
+    await tester.longPress(inSheet(find.text('Pranie')));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect48(
+      tester,
+      find
+          .ancestor(
+            of: find.text('Zmień termin'),
+            matching: find.byType(InkWell),
+          )
+          .first,
+    );
+    await tester.tap(find.text('Zmień termin'));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    for (final label in ['OK', 'Anuluj']) {
+      final button = find.ancestor(
+        of: find.text(label),
+        matching: find.byType(TextButton),
+      );
+      expect48(tester, button);
+      expect(
+        tester.getRect(button).bottom,
+        lessThanOrEqualTo(844),
+        reason: '$label on screen',
+      );
+    }
+  });
+
+  testWidgets('200% text: "Usuń pomiar" fits next to the caption (31.5)', (
+    tester,
+  ) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = LocalDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db
+        .into(db.metrics)
+        .insert(
+          MetricsCompanion.insert(
+            id: 'm1',
+            userId: 'u1',
+            key: 'squat',
+            label: 'Przysiad',
+            unit: const Value('kg'),
+          ),
+        );
+    for (final (i, day) in [20, 22, 23].indexed) {
+      await db
+          .into(db.metricEntries)
+          .insert(
+            MetricEntriesCompanion.insert(
+              id: 'e$i',
+              userId: 'u1',
+              metricId: 'm1',
+              value: 1080.5 + i * 5,
+              recordedAt: Value(DateTime(2026, 11, day, 12)),
+            ),
+          );
+    }
+    const gym = Tile(
+      id: 'gym',
+      userId: 'u1',
+      key: 'gym',
+      title: 'Siłownia',
+      icon: 'barbell',
+      tint: TileTint.sky,
+      size: TileSize.medium,
+      position: 0,
+      blocks: [
+        Block(
+          type: BlockType.chart,
+          source: Source(kind: SourceKind.metric, key: 'squat'),
+        ),
+      ],
+    );
+    await pumpDashboard(
+      tester,
+      textScale: 2,
+      extra: [
+        localDbProvider.overrideWithValue(db),
+        dashboardTilesProvider.overrideWith(() => DashboardTiles(const [gym])),
+      ],
+    );
+    await settle(tester, frames: 40);
+    await tester.tap(find.text('Siłownia'));
+    await settle(tester, frames: 40);
+    final chart = inSheet(find.byType(ChartLineBlock));
+    await tester.scrollUntilVisible(
+      chart,
+      100,
+      scrollable: inSheet(find.byType(Scrollable)).first,
+    );
+    await settle(tester);
+    final box = tester.getRect(
+      find.descendant(of: chart, matching: find.byType(CustomPaint)).first,
+    );
+    await tester.tapAt(Offset(box.right - 2, box.center.dy));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    final caption = find.byKey(const Key('chart-point'));
+    final delete = find.ancestor(
+      of: find.text('Usuń pomiar'),
+      matching: find.byType(TextButton),
+    );
+    expect48(tester, delete);
+    // The button is not squeezed in beside the caption: it goes under it,
+    // and the caption gets the full width of the chart.
+    final captionBox = tester.getRect(caption);
+    expect(tester.getRect(delete).top, greaterThanOrEqualTo(captionBox.bottom));
+    expect(captionBox.width, closeTo(box.width, 60));
+    await tester.ensureVisible(delete);
+    await tester.pump();
+    await tester.tap(delete);
+    await settle(tester, frames: 40);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Usunięto pomiar'), findsOneWidget);
   });
 
   testWidgets('demo chart points have no "Usuń pomiar"', (tester) async {

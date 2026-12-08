@@ -669,86 +669,116 @@ class _ChartLineBlockState extends State<ChartLineBlock> {
       ),
     );
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+    final value = Text(
+      formatValue(data.points.last.value, data.unit),
+      style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+    );
+    // Large text (5.4): when the number would take over half the width,
+    // it goes above the chart instead of squeezing it.
+    return LayoutBuilder(
+      builder: (context, outer) {
+        final measured = TextPainter(
+          text: TextSpan(text: value.data, style: value.style),
+          textScaler: MediaQuery.textScalerOf(context),
+          textDirection: Directionality.of(context),
+          maxLines: 1,
+        )..layout();
+        final stacked = measured.width > outer.maxWidth / 2;
+        measured.dispose();
+        final plot = _plot(context, l10n, textTheme, labels, still, chart);
+        return stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [value, plot],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  value,
+                  const SizedBox(width: 12),
+                  Expanded(child: plot),
+                ],
+              );
+      },
+    );
+  }
+
+  Widget _plot(
+    BuildContext context,
+    AppLocalizations l10n,
+    TextTheme textTheme,
+    List<String> labels,
+    bool still,
+    Widget Function(double grow) chart,
+  ) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          formatValue(data.points.last.value, data.unit),
-          style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+        LayoutBuilder(
+          builder: (context, box) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: widget.pickPoints
+                ? (d) => setState(
+                    () => picked = _pointAt(d.localPosition.dx, box.maxWidth),
+                  )
+                : null,
+            child: SizedBox(
+              height: 56,
+              width: double.infinity,
+              child: still
+                  ? chart(1)
+                  : TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 1),
+                      duration: ChartLineBlock.growDuration,
+                      curve: Curves.easeOutBack,
+                      builder: (_, grow, _) => chart(grow),
+                    ),
+            ),
+          ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+        if (labels.length > 1 || data.points.length > 1)
+          Row(
+            mainAxisAlignment: labels.length == 1
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.spaceBetween,
             children: [
-              LayoutBuilder(
-                builder: (context, box) => GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: widget.pickPoints
-                      ? (d) => setState(
-                          () => picked = _pointAt(
-                            d.localPosition.dx,
-                            box.maxWidth,
-                          ),
-                        )
-                      : null,
-                  child: SizedBox(
-                    height: 56,
-                    width: double.infinity,
-                    child: still
-                        ? chart(1)
-                        : TweenAnimationBuilder<double>(
-                            tween: Tween(begin: 0, end: 1),
-                            duration: ChartLineBlock.growDuration,
-                            curve: Curves.easeOutBack,
-                            builder: (_, grow, _) => chart(grow),
-                          ),
+              for (final m in labels) Text(m, style: textTheme.bodySmall),
+            ],
+          ),
+        // Wraps: on large text the button goes under the caption
+        // instead of squeezing it (5.4).
+        if (picked case final i? when i < data.points.length)
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  l10n.chartPoint(
+                    formatValue(data.points[i].value, data.unit),
+                    DateFormat(
+                      'd MMM',
+                      l10n.localeName,
+                    ).format(data.points[i].day),
                   ),
+                  key: const Key('chart-point'),
+                  style: textTheme.bodyMedium,
                 ),
               ),
-              if (labels.length > 1 || data.points.length > 1)
-                Row(
-                  mainAxisAlignment: labels.length == 1
-                      ? MainAxisAlignment.center
-                      : MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (final m in labels) Text(m, style: textTheme.bodySmall),
-                  ],
-                ),
-              if (picked case final i? when i < data.points.length)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          l10n.chartPoint(
-                            formatValue(data.points[i].value, data.unit),
-                            DateFormat(
-                              'd MMM',
-                              l10n.localeName,
-                            ).format(data.points[i].day),
-                          ),
-                          key: const Key('chart-point'),
-                          style: textTheme.bodyMedium,
-                        ),
-                      ),
-                    ),
-                    if (widget.onDeletePoint != null &&
-                        data.points[i].entryIds.isNotEmpty)
-                      TextButton(
-                        onPressed: () {
-                          final point = data.points[i];
-                          setState(() => picked = null);
-                          widget.onDeletePoint!(context, point);
-                        },
-                        child: Text(l10n.chartDeletePoint),
-                      ),
-                  ],
+              if (widget.onDeletePoint != null &&
+                  data.points[i].entryIds.isNotEmpty)
+                TextButton(
+                  onPressed: () {
+                    final point = data.points[i];
+                    setState(() => picked = null);
+                    widget.onDeletePoint!(context, point);
+                  },
+                  child: Text(l10n.chartDeletePoint),
                 ),
             ],
           ),
-        ),
       ],
     );
   }

@@ -484,37 +484,40 @@ class _EntryRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final action = await showModalBottomSheet<String>(
       context: context,
+      // Scrolls when large text makes it taller than the sheet (5.4).
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(l10n.entryRename),
-              onTap: () => Navigator.pop(context, 'rename'),
-            ),
-            // Pantry products belong to the pantry, not to a tile.
-            if (entry.source != EntrySource.pantry)
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               ListTile(
-                title: Text(l10n.entryMove),
-                onTap: () => Navigator.pop(context, 'move'),
+                title: Text(l10n.entryRename),
+                onTap: () => Navigator.pop(context, 'rename'),
               ),
-            // Only items have a due date (routines and events have their
-            // own schedule); demo entries are not items.
-            if (entry.source == EntrySource.item) ...[
+              // Pantry products belong to the pantry, not to a tile.
+              if (entry.source != EntrySource.pantry)
+                ListTile(
+                  title: Text(l10n.entryMove),
+                  onTap: () => Navigator.pop(context, 'move'),
+                ),
+              // Only items have a due date (routines and events have their
+              // own schedule); demo entries are not items.
+              if (entry.source == EntrySource.item) ...[
+                ListTile(
+                  title: Text(l10n.entryDue),
+                  onTap: () => Navigator.pop(context, 'due'),
+                ),
+                ListTile(
+                  title: Text(l10n.entryNoDue),
+                  onTap: () => Navigator.pop(context, 'no-due'),
+                ),
+              ],
               ListTile(
-                title: Text(l10n.entryDue),
-                onTap: () => Navigator.pop(context, 'due'),
-              ),
-              ListTile(
-                title: Text(l10n.entryNoDue),
-                onTap: () => Navigator.pop(context, 'no-due'),
+                title: Text(l10n.entryDelete),
+                onTap: () => Navigator.pop(context, 'delete'),
               ),
             ],
-            ListTile(
-              title: Text(l10n.entryDelete),
-              onTap: () => Navigator.pop(context, 'delete'),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -530,16 +533,18 @@ class _EntryRow extends ConsumerWidget {
         final to = await showModalBottomSheet<String>(
           context: context,
           builder: (context) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final t in targets)
-                  ListTile(
-                    leading: Icon(tileIcon(t.icon)),
-                    title: Text(t.title),
-                    onTap: () => Navigator.pop(context, t.id),
-                  ),
-              ],
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final t in targets)
+                    ListTile(
+                      leading: Icon(tileIcon(t.icon)),
+                      title: Text(t.title),
+                      onTap: () => Navigator.pop(context, t.id),
+                    ),
+                ],
+              ),
             ),
           ),
         );
