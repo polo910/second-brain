@@ -234,6 +234,15 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 16.3 Podwójne dotknięcie rutyny (dwa odhaczenia, zanim lista się odświeży) nie rzuca wyjątku i nie tworzy dwóch logów. Test. Spec 9.2
 - [x] 16.4 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
 
+## Etap 17 — Ulepszenia (audyt specyfikacji 9.2)
+
+Źródło: audyt specyfikacji, sekcja 9.2 (schemat SQL). Migracje mają wszystkie tabele i kolumny ze specyfikacji, lokalna baza Drift ma wszystkie kolumny tabel synchronizowanych (sprawdzone skryptem). Brakuje albo niesprawdzone:
+
+- [ ] 17.1 Metryka tworzona w apce (suwak) dostaje id wyznaczony z (użytkownik, klucz) (UUID v5), bo `metrics` ma `unique (user_id, key)` — ruch suwaka nowej metryki na dwóch urządzeniach offline daje jedną metrykę, a wpis dnia wskazuje istniejący rekord. Decyzja, test.
+- [ ] 17.2 Test kontraktu: wartości używane przez apkę (odcienie, rozmiary, `pinned`, `attention`, `state` kafelka, motywy, rodzaje wpisów, `due_window`, kategorie i status spiżarni) mieszczą się w listach `check` z 9.2 (test czyta `docs/spec.md`).
+- [ ] 17.3 Test: lokalna baza Drift ma każdą kolumnę z 9.2 dla każdej synchronizowanej tabeli (inaczej `applyRemoteRows` po cichu gubi kolumnę).
+- [ ] 17.4 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -254,7 +263,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -430,3 +439,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 16.2 gotowe: log rutyny dostaje id `routineLogId(rutyna, doba)` (UUID v5), więc odhaczenie tej samej rutyny tego samego dnia na dwóch urządzeniach offline daje na serwerze jeden log. Decyzja w `docs/decisions.md`. Test: dwa urządzenia (dwie bazy) → te same id, po wysłaniu jeden wiersz; inna doba → inne id. Testy 553, analyze czysto. Na telefonie: odhaczyć i odznaczyć rutynę kilka razy — bez błędów, stan zgodny po synchronizacji.
 - 2026-12-08 · 16.3 gotowe: test podwójnego dotknięcia rutyny (dwa odhaczenia naraz, zanim lista się odświeży) — jeden log lokalnie i na serwerze. Przyczyna wcześniej: losowe id → drugi zapis łamał `unique (routine_id, done_on)` i rzucał `SqliteException` (sprawdzone na starym kodzie); naprawione przez id z 16.2. Testy 554, analyze czysto. Na telefonie: szybkie podwójne stuknięcie w rutynę na „Na dziś” — bez błędu, rutyna odhaczona.
 - 2026-12-08 · 16.4 gotowe — podsumowanie etapu 16 (audyt 9–9.1). Do obejrzenia na telefonie (zalogowany): (1) rutyna `quota` („trening 3 razy w tygodniu”) na „Na dziś” i w panelu — „1 z 3 w tym tygodniu” po prawej, czytelne w jasnym i ciemnym, długa nazwa skraca się; (2) szybkie podwójne stuknięcie w rutynę — bez błędu (wcześniej wyjątek bazy); (3) ta sama rutyna odhaczona na dwóch urządzeniach — jeden wpis. Testy 554, analyze czysto. Etap 16 zamknięty.
+- 2026-12-08 · Etap 17 rozpisany (audyt 9.2: schemat zgodny; id metryki z suwaka, testy kontraktu wartości i kolumn).
