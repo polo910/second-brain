@@ -288,7 +288,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 - [x] 23.1 Cofnięcie zapisu AI z chatu bez zmiany kontraktu `changes`: dla każdego id z `undo_ids` apka znajduje wiersz w lokalnej bazie i odwraca działanie (nowa pozycja/rutyna/wydarzenie/pomiar → miękkie usunięcie, odhaczona pozycja → `done_at` null, usunięty rekord → przywrócony, log rutyny → usunięty, nowy kafelek → schowany, schowany → przywrócony); test jednostkowy na bazie w pamięci. Spec 4.6
 - [x] 23.2 Pasek „Zapisano · Cofnij” na 6 s w chacie po odpowiedzi ze zdarzeniem `changes` (niepuste `undo_ids`); test widgetu z fałszywym API chatu. Spec 4.6
-- [ ] 23.3 Podsumowanie etapu w Dzienniku.
+- [x] 23.3 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -509,3 +509,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 22.4: etap 22 (audyt 12) zamknięty — testy limitów dobowych i prywatności logów, usuwanie zdjęć na żądanie. Na telefonie: wpis 22.3. Poza kodem (przed premierą, bez zmian): region UE projektu, DPA dostawcy AI, polityka prywatności z podprocesorami, DPIA.
 - 2026-12-08 · 23.1: `features/chat/chat_undo.dart` — `undoChatChanges(db, undoIds)` odwraca zapis AI po tym, co widać w lokalnym wierszu (nowe → miękkie usunięcie, odhaczone → `done_at` null, usunięte → przywrócone, log rutyny → usunięty, nowy kafelek → schowany, schowany → przywrócony), zmiany idą przez outbox; id spoza lokalnej bazy (fakty) pomijane. Jeszcze niepodpięte do UI (23.2). Na telefonie: nic do obejrzenia.
 - 2026-12-08 · 23.2: chat pokazuje pasek „Zapisano · Cofnij” na 6 s po odpowiedzi ze zdarzeniem `changes` z niepustymi `undo_ids` (`chatUndoOfferProvider`); „Cofnij” najpierw synchronizuje, potem woła `undoChatChanges` i wysyła zmiany; ekran chatu ma własny `ScaffoldMessenger`, więc pasek nie przechodzi na pulpit; test widgetu (pasek, cofnięcie pozycji w bazie, brak paska bez `undo_ids`). Na telefonie (z kontem): napisać „kup mleko” → pasek „Zapisano · Cofnij” → Cofnij → mleko znika z kafelka Zakupy; „odhacz pranie” → Cofnij → pranie znów nieodhaczone; po wyjściu z chatu paska nie ma na pulpicie; kontrast „Cofnij” w 5 motywach.
+- 2026-12-08 · 23.3: etap 23 (audyt 3–4) zamknięty — zakres funkcji i system kafelków zgodne; dodane „Cofnij” po zapisie AI w chacie. Na telefonie: wpis 23.2.
