@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
@@ -31,7 +33,9 @@ void main() {
         ],
       );
       await settle(tester, frames: 40);
-      openTileDetail(tester.element(find.byType(DashboardScreen)), id);
+      unawaited(
+        openTileDetail(tester.element(find.byType(DashboardScreen)), id),
+      );
       await settle(tester, frames: 40);
       expect(find.byType(TileDetailSheet), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -67,9 +71,11 @@ void main() {
       ],
     );
     await settle(tester, frames: 40);
-    openTileDetail(
-      tester.element(find.byType(DashboardScreen)),
-      'sample-energy',
+    unawaited(
+      openTileDetail(
+        tester.element(find.byType(DashboardScreen)),
+        'sample-energy',
+      ),
     );
     await settle(tester, frames: 40);
     final slider = find.descendant(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -504,7 +506,7 @@ class _EntryRow extends ConsumerWidget {
           await _actions(ref).move(tile.id, blockIndex, entry, to);
         }
       case 'delete':
-        if (context.mounted) _delete(context, ref);
+        if (context.mounted) unawaited(_delete(context, ref));
     }
   }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,7 +43,7 @@ class AiConsent extends Notifier<DateTime?> {
       'ai_consent_at': at?.toIso8601String(),
       'ai_consent_version': at == null ? null : aiConsentVersion,
     });
-    ref.read(syncServiceProvider)?.syncNow();
+    unawaited(ref.read(syncServiceProvider)?.syncNow());
   }
 }
 

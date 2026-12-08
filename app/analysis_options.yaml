@@ -6,3 +6,12 @@ analyzer:
     - android/**
     - ios/**
     - lib/l10n/app_localizations*.dart
+
+linter:
+  rules:
+    - prefer_const_constructors
+    - prefer_final_locals
+    - unawaited_futures
+    - prefer_const_declarations
+    - avoid_print
+    - prefer_single_quotes

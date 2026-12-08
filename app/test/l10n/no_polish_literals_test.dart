@@ -5,9 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Interface texts go through l10n (CLAUDE.md): no string literal with
 /// Polish letters in `lib/`, except the generated l10n files and the demo
 /// tiles' content (sample user data, not interface).
-const allowed = {
-  'lib/features/dashboard/sample_tiles.dart',
-};
+const allowed = {'lib/features/dashboard/sample_tiles.dart'};
 
 final polishLiteral = RegExp(
   r"""(['"])[^'"\n]*[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ][^'"\n]*\1""",

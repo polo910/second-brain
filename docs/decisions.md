@@ -201,3 +201,4 @@
 - 2026-12-08 · Autoprzewijanie przy przeciąganiu: pas 72 pt przy krawędzi listy, do 12 pt na 16 ms (Timer, nie drugi Ticker — stan pulpitu ma już jeden dla symulatora); powód: najprościej, bez nowej zależności, wartości łatwe do zmiany w stałych `autoScrollEdge` / `autoScrollMaxStep`.
 - 2026-12-08 · Dane kafelków demo (`sample_tiles.dart`) zostają po polsku w kodzie, poza l10n; powód: to przykładowa treść użytkownika (jak dane z serwera), nie teksty interfejsu.
 - 2026-12-08 · Etykieta przycisku potwierdzenia w czacie dalej z początku pytania (bez nowego pola w zdarzeniu `confirm`, bo kontrakt 8.5 jest w spec, której nie zmieniam); początki w l10n i test zgodności z `tools.ts`.
+- 2026-12-08 · Ostrzejsze reguły analizatora (28.4): włączone tylko te, które dały kilkanaście poprawek bez przepisywania modułów; fire-and-forget (synchronizacja, usuwanie z menu) oznaczone `unawaited`, a nie `await`, żeby nie blokować interfejsu.

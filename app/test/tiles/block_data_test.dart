@@ -96,9 +96,12 @@ void main() {
     );
     expect(e.copyWith(), e);
 
+    // Separate (non-const) instances, so equality is by value, not identity.
+    // ignore: prefer_const_constructors
     expectValueEquality(EntriesData([e]), EntriesData([e]), [
       EntriesData([done]),
       const EntriesData([]),
+      // ignore: prefer_const_constructors
       EntriesData([e, e]),
     ]);
   });

@@ -20,7 +20,7 @@ void main() {
   test('32 points on the outline, normals point outward', () {
     final b = body();
     expect(b.rest, hasLength(32));
-    final center = const Offset(89, 80);
+    const center = Offset(89, 80);
     for (var i = 0; i < 32; i++) {
       final p = b.rest[i];
       expect(p.dx, inInclusiveRange(-1e-6, 178 + 1e-6));

@@ -1,6 +1,8 @@
 // Accessibility sweep (stage 8, C4): every interactive element has a
 // label and a touch target of at least 48×48, and text has enough contrast
 // — on the main screens, in all 5 themes.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/chat_api.dart';
@@ -66,9 +68,11 @@ void main() {
       testWidgets('tile panel', (tester) async {
         await pump(tester, const DashboardScreen());
         await settle(tester, frames: 40);
-        openTileDetail(
-          tester.element(find.byType(DashboardScreen)),
-          'sample-gym',
+        unawaited(
+          openTileDetail(
+            tester.element(find.byType(DashboardScreen)),
+            'sample-gym',
+          ),
         );
         await settle(tester, frames: 40);
         expect(find.byType(TileDetailSheet), findsOneWidget);

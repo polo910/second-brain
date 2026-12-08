@@ -130,7 +130,7 @@ class EntryActions {
     if (today != null) {
       await db.patchRow('metric_entries', today.id, {'value': value});
     } else {
-      var metric = snap.metrics.where((m) => m.key == key).firstOrNull;
+      final metric = snap.metrics.where((m) => m.key == key).firstOrNull;
       // A new metric gets the same id on every device: `metrics` is
       // unique on (user_id, key), so two offline devices make one upsert.
       final metricId = metric?.id ?? metricIdFor(tile.userId, key);

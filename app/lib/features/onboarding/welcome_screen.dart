@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -64,7 +66,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final userId = ref.read(authUserProvider).value?.id;
     if (name.isNotEmpty && db != null && userId != null) {
       await db.patchRow('profiles', userId, {'display_name': name});
-      ref.read(syncServiceProvider)?.syncNow();
+      unawaited(ref.read(syncServiceProvider)?.syncNow());
     }
     if (!mounted || !await ensureAiConsent(context, ref) || !mounted) return;
     await Navigator.of(context).push(

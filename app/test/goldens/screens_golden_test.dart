@@ -1,6 +1,8 @@
 // Golden images of the main screens in all 5 themes and at 200% text
 // (stage 8, C3). Regenerate after an intended visual change with:
 //   flutter test --update-goldens test/goldens
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/chat_api.dart';
@@ -57,9 +59,11 @@ void main() {
       testWidgets('tile panel', (tester) async {
         await pump(tester, const DashboardScreen());
         await settle(tester, frames: 40);
-        openTileDetail(
-          tester.element(find.byType(DashboardScreen)),
-          'sample-gym',
+        unawaited(
+          openTileDetail(
+            tester.element(find.byType(DashboardScreen)),
+            'sample-gym',
+          ),
         );
         await settle(tester, frames: 40);
         expect(find.byType(TileDetailSheet), findsOneWidget);

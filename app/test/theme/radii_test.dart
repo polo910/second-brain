@@ -25,8 +25,10 @@ void main() {
   test('the pattern finds numbers and skips tokens', () {
     expect(numericRadius.hasMatch('BorderRadius.circular(14)'), isTrue);
     expect(numericRadius.hasMatch('Radius.circular(28))'), isTrue);
-    expect(numericRadius.hasMatch('BorderRadius.circular(AppRadii.inset)'),
-        isFalse);
+    expect(
+      numericRadius.hasMatch('BorderRadius.circular(AppRadii.inset)'),
+      isFalse,
+    );
     expect(numericRadius.hasMatch('Radius.circular(radius)'), isFalse);
   });
 

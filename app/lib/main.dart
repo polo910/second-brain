@@ -17,7 +17,7 @@ import 'theme/app_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Draw behind the status and navigation bars; screens pad by the insets.
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final config = AppConfig.fromEnvironment();
   assert(config.keyLooksPublishable, 'Only sb_publishable_ keys in the app');
   if (config.hasBackend) {
