@@ -340,6 +340,18 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 28.4 Ostrzejsze reguły analizatora (np. `prefer_const_constructors`, `unawaited_futures`, `prefer_final_locals`) — włączyć te, które nie wymagają przepisywania modułów, poprawić ostrzeżenia; `flutter analyze` czyste.
 - [x] 28.5 Podsumowanie etapu w Dzienniku.
 
+## Etap 29 — Ulepszenia (wydajność)
+
+Źródło: wydajność (liczniki buildów i klatek przy przewijaniu pulpitu, otwieraniu panelu, dotyku i przeciąganiu). Ułożone 2026-12-08:
+
+- [x] 29.1 Przewijanie pulpitu o kilka ekranów (`tester.drag` po liście z wieloma kafelkami) nie przebudowuje `DashboardScreen` ani żadnego kafelka (`buildCount`, `debugTileBuilds`); poprawić, jeśli przebudowuje.
+- [ ] 29.2 Otwarcie panelu kafelka (`openTileDetail`) i jego zamknięcie: pulpit przebudowany najwyżej raz, kafelki nie są przebudowywane w każdej klatce animacji; test z licznikami.
+- [ ] 29.3 Naciśnięcie kafelka: przemalowuje się tylko kafelek pod palcem i jego sąsiedzi (licznik malowań `SoftTilePainter` na kafelek), dalekie kafelki ani razu; test.
+- [ ] 29.4 Przeciąganie kafelka przez kilka pozycji: na klatkę najwyżej jedna przebudowa pulpitu, kafelki inne niż przeciągany i przestawiane nie są przebudowywane w każdej klatce; test z licznikami.
+- [ ] 29.5 Układ siatki (`layoutGrid`) liczony ponownie tylko przy zmianie kafelków, kolejności, szerokości albo skali tekstu (nie przy każdej przebudowie, np. przy przeciąganiu bez zmiany kolejności); licznik wywołań w teście.
+- [ ] 29.6 Fizyka w spoczynku po puszczeniu kafelka: po ustaniu ruchu Ticker stoi i nie ma już zaplanowanych klatek (`tester.binding.hasScheduledFrame == false`) — także po przeciąganiu i po pojawieniu się nowego kafelka; test.
+- [ ] 29.7 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -364,7 +376,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08), 1–2 (2026-12-08); punkty „Na telefonie” z Dziennika (2026-12-08); pokrycie testami (2026-12-08); spójność (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08), 1–2 (2026-12-08); punkty „Na telefonie” z Dziennika (2026-12-08); pokrycie testami (2026-12-08); spójność (2026-12-08); wydajność (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -591,3 +603,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 28.3: skala promieni `AppRadii` w `lib/theme/radii.dart` (handle 2, checkbox 7, row 12, inset 14, photo 16, bubble 20, field 22, sheet 28) zamiast liczb w 11 miejscach; `test/theme/radii_test.dart` pilnuje, że w `lib/` nie ma `Radius.circular(<liczba>)`, i że wartości się nie zmieniły. Na telefonie: nic nowego (wygląd bez zmian).
 - 2026-12-08 · 28.4: w `analysis_options.yaml` włączone `prefer_const_constructors`, `prefer_const_declarations`, `prefer_final_locals`, `unawaited_futures`, `avoid_print`, `prefer_single_quotes`; poprawione 13 miejsc (synchronizacja w tle i usuwanie kafelka z menu jawnie przez `unawaited`, `await` na `setEnabledSystemUIMode` w `main`, testy otwierające panel). `flutter analyze` czyste, 618 testów. Na telefonie: start apki i usuwanie kafelka z panelu — bez zmian w zachowaniu.
 - 2026-12-08 · 28.5: etap 28 (spójność) zamknięty — brak polskich literałów w `lib/` poza l10n i danymi demo (pod testem), etykiety potwierdzeń w l10n, promienie z `AppRadii` (pod testem), ostrzejsze reguły analizatora. Na telefonie: wygląd bez zmian (promienie te same), odpowiedź demo w czacie i przyciski „Schowaj”/„Usuń” jak wcześniej.
+- 2026-12-08 · 29.1: `dashboard_performance_test.dart` — przewinięcie pulpitu w dół i z powrotem (6 przeciągnięć po 150 pt) nie przebudowuje ani pulpitu, ani żadnego kafelka; poprawka niepotrzebna (siatka to jedno dziecko listy, przewijanie tylko przesuwa warstwę). Uwaga: w demo jakaś animacja kafelka trwa bez końca (`pumpAndSettle` nie kończy się) — sprawdzę w 29.6. Na telefonie: płynność przewijania w trybie profile.
