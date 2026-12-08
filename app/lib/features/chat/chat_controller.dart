@@ -228,9 +228,12 @@ class ChatController extends Notifier<List<ChatEntry>> {
             );
           case ChatConfirm():
             _replace(id, (e) => e.copyWith(confirm: event));
-          case ChatChanges():
+          case ChatChanges(:final undoIds):
             // Pull what the assistant changed into the local database.
             unawaited(ref.read(syncServiceProvider)?.syncNow());
+            if (undoIds.isNotEmpty) {
+              ref.read(chatUndoOfferProvider.notifier).offer(undoIds);
+            }
           case ChatDone(:final messageId):
             finished = true;
             _replace(
@@ -273,3 +276,19 @@ class ChatController extends Notifier<List<ChatEntry>> {
 
 final chatControllerProvider =
     NotifierProvider<ChatController, List<ChatEntry>>(ChatController.new);
+
+/// The latest "Cofnij" the chat can offer (spec 4.6): ids from a `changes`
+/// event. [serial] makes two equal offers in a row still show the bar.
+typedef UndoOffer = ({int serial, List<String> ids});
+
+class ChatUndoOffer extends Notifier<UndoOffer?> {
+  @override
+  UndoOffer? build() => null;
+
+  void offer(List<String> ids) =>
+      state = (serial: (state?.serial ?? 0) + 1, ids: ids);
+}
+
+final chatUndoOfferProvider = NotifierProvider<ChatUndoOffer, UndoOffer?>(
+  ChatUndoOffer.new,
+);

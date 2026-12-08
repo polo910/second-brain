@@ -1,8 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:drift/native.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/chat_api.dart';
+import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/data/photo.dart';
 import 'package:second_brain/features/chat/chat_screen.dart';
 import 'package:second_brain/tiles/icons.dart';
@@ -379,6 +382,56 @@ void main() {
       [again.confirmToken, again.confirmAccept],
       [first.confirmToken, first.confirmAccept],
     );
+  });
+
+  testWidgets('"Zapisano · Cofnij" for 6 s after the assistant saves (4.6)', (
+    tester,
+  ) async {
+    final db = LocalDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.applyRemoteRows('items', [
+      {'id': 'i1', 'user_id': 'u', 'kind': 'shopping', 'title': 'mleko'},
+    ]);
+    final api = FakeChatApi();
+    await pumpThemed(
+      tester,
+      const ChatScreen(),
+      overrides: [
+        chatApiProvider.overrideWithValue(api),
+        reportApiProvider.overrideWithValue(reportApi),
+        localDbProvider.overrideWithValue(db),
+      ],
+    );
+    await type(tester, 'kup mleko');
+    await api.emit(tester, [
+      const ChatDelta('Dodane.'),
+      const ChatChanges(['items'], ['i1']),
+      const ChatDone('m1'),
+    ]);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Zapisano'), findsOneWidget);
+    await tester.tap(find.text('Cofnij'));
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    final row = await tester.runAsync(
+      () => db
+          .customSelect("SELECT deleted_at FROM items WHERE id = 'i1'")
+          .getSingle(),
+    );
+    expect(row!.data['deleted_at'], isNotNull);
+
+    // Nothing to undo (only updates): no bar.
+    await tester.pumpAndSettle(const Duration(seconds: 7));
+    await type(tester, 'zmień termin');
+    await api.emit(tester, [
+      const ChatChanges(['items'], []),
+      const ChatDone('m2'),
+    ]);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Zapisano'), findsNothing);
   });
 }
 

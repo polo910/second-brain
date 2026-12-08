@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/local_db.dart';
 import '../../data/photo.dart';
+import '../../data/sync.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../../tiles/icons.dart';
+import '../tile_detail/tile_detail_sheet.dart' show undoDuration;
 import 'chat_controller.dart';
+import 'chat_undo.dart';
 import 'mic_button.dart';
 
 /// Chat with the assistant (spec 5.3, 8.5, 12). The title says it is an AI.
@@ -24,6 +28,21 @@ class ChatScreen extends ConsumerStatefulWidget {
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _input = TextEditingController();
+
+  /// The chat's own messenger: the "Cofnij" bar belongs to the chat and
+  /// does not follow to the dashboard (like the dashboard's own, 9.3).
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+  /// "Cofnij" (4.6): fetch what the assistant saved first, so the rows
+  /// are local, then reverse them and send the changes.
+  Future<void> _undo(List<String> ids) async {
+    final db = ref.read(localDbProvider);
+    if (db == null) return;
+    final sync = ref.read(syncServiceProvider);
+    await sync?.syncNow();
+    await undoChatChanges(db, ids);
+    await sync?.syncNow();
+  }
 
   @override
   void initState() {
@@ -91,93 +110,111 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final l10n = AppLocalizations.of(context);
     final tokens = AppColors.of(context);
     final entries = ref.watch(chatControllerProvider);
+    ref.listen(chatUndoOfferProvider, (_, offer) {
+      if (offer == null) return;
+      _messengerKey.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            duration: undoDuration,
+            content: Text(l10n.quickSaved),
+            action: SnackBarAction(
+              label: l10n.undo,
+              onPressed: () => _undo(offer.ids),
+            ),
+          ),
+        );
+    });
     final canPhoto =
         ref.watch(photoUploaderProvider) != null && widget.mode == 'chat';
     final busy = entries.any((e) => e.streaming);
     final offline = entries.isNotEmpty && entries.last.error == 'offline';
-    return Scaffold(
-      backgroundColor: tokens.bg,
-      appBar: AppBar(backgroundColor: tokens.bg, title: Text(l10n.chatTitle)),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: entries.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(
-                          l10n.chatEmpty,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyLarge!
-                              .copyWith(color: tokens.textMuted),
+    return ScaffoldMessenger(
+      key: _messengerKey,
+      child: Scaffold(
+        backgroundColor: tokens.bg,
+        appBar: AppBar(backgroundColor: tokens.bg, title: Text(l10n.chatTitle)),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: entries.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Text(
+                            l10n.chatEmpty,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyLarge!
+                                .copyWith(color: tokens.textMuted),
+                          ),
+                        ),
+                      )
+                    : ListView(
+                        reverse: true,
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                        children: [
+                          for (final e in entries.reversed) _Bubble(entry: e),
+                        ],
+                      ),
+              ),
+              if (offline)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(
+                    l10n.chatOffline,
+                    style: Theme.of(context).textTheme.bodySmall!
+                        .copyWith(color: tokens.textMuted),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 12),
+                child: Row(
+                  children: [
+                    if (canPhoto)
+                      IconButton(
+                        tooltip: l10n.chatPhoto,
+                        onPressed: busy ? null : _photo,
+                        icon: Icon(
+                          Icons.photo_camera_outlined,
+                          color: tokens.textMuted,
                         ),
                       ),
-                    )
-                  : ListView(
-                      reverse: true,
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                      children: [
-                        for (final e in entries.reversed) _Bubble(entry: e),
-                      ],
+                    Expanded(
+                      child: TextField(
+                        controller: _input,
+                        minLines: 1,
+                        maxLines: 5,
+                        maxLength: 2000,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _send(),
+                        decoration: InputDecoration(
+                          hintText: l10n.chatHint,
+                          counterText: '',
+                          filled: true,
+                          fillColor: tokens.surface,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(22),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
                     ),
-            ),
-            if (offline)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text(
-                  l10n.chatOffline,
-                  style: Theme.of(context).textTheme.bodySmall!
-                      .copyWith(color: tokens.textMuted),
+                    MicButton(controller: _input),
+                    IconButton(
+                      tooltip: l10n.chatSend,
+                      onPressed: busy ? null : _send,
+                      // Accent as an icon color is accentStrong (spec 6).
+                      icon: Icon(
+                        AppIcons.paperPlane,
+                        color: busy ? tokens.textMuted : tokens.accentStrong,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 8, 12),
-              child: Row(
-                children: [
-                  if (canPhoto)
-                    IconButton(
-                      tooltip: l10n.chatPhoto,
-                      onPressed: busy ? null : _photo,
-                      icon: Icon(
-                        Icons.photo_camera_outlined,
-                        color: tokens.textMuted,
-                      ),
-                    ),
-                  Expanded(
-                    child: TextField(
-                      controller: _input,
-                      minLines: 1,
-                      maxLines: 5,
-                      maxLength: 2000,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      decoration: InputDecoration(
-                        hintText: l10n.chatHint,
-                        counterText: '',
-                        filled: true,
-                        fillColor: tokens.surface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(22),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  MicButton(controller: _input),
-                  IconButton(
-                    tooltip: l10n.chatSend,
-                    onPressed: busy ? null : _send,
-                    // Accent as an icon color is accentStrong (spec 6).
-                    icon: Icon(
-                      AppIcons.paperPlane,
-                      color: busy ? tokens.textMuted : tokens.accentStrong,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
