@@ -1,8 +1,11 @@
 // Performance guards (stage 29): build counters while the dashboard scrolls,
 // a tile panel opens, a tile is pressed or dragged.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
+import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
 
 import '../../helpers/app_fonts.dart';
 import '../../helpers/pump_app.dart';
@@ -47,4 +50,32 @@ void main() {
     expect(state.buildCount, builds, reason: 'dashboard not rebuilt');
     expect(debugTileBuilds, isEmpty, reason: 'tiles not rebuilt');
   });
+
+  testWidgets(
+    'opening and closing a tile panel rebuilds neither dashboard nor tiles',
+    (tester) async {
+      final state = await pumpDashboard(tester);
+      final builds = state.buildCount;
+      debugTileBuilds.clear();
+      unawaited(
+        openTileDetail(
+          tester.element(find.byType(DashboardScreen)),
+          'sample-gym',
+        ),
+      );
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(find.byType(TileDetailSheet), findsOneWidget);
+      Navigator.of(tester.element(find.byType(TileDetailSheet))).pop();
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(find.byType(TileDetailSheet), findsNothing);
+      // The panel is a route of its own: the dashboard and its tiles stay as
+      // they are underneath (the sheet animation repaints only the route).
+      expect(state.buildCount, builds, reason: 'dashboard not rebuilt');
+      expect(debugTileBuilds, isEmpty, reason: 'tiles not rebuilt');
+    },
+  );
 }
