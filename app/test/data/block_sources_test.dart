@@ -149,6 +149,32 @@ void main() {
       );
     });
 
+    test('daylight saving days: the day is read from the wall clock', () {
+      // Warsaw, 2026-03-29: clocks jump 02:00 → 03:00. At 04:30 the day has
+      // begun, although only 3 hours have passed since midnight. Run with
+      // TZ=Europe/Warsaw to see the old "subtract 4 h" version fail here.
+      expect(
+        userDay(DateTime(2026, 3, 29, 4, 30), '04:00'),
+        DateTime(2026, 3, 29),
+      );
+      expect(
+        userDay(DateTime(2026, 3, 29, 3, 30), '04:00'),
+        DateTime(2026, 3, 28),
+      );
+      // 2026-10-25: 03:00 → 02:00, the 25-hour day.
+      expect(
+        userDay(DateTime(2026, 10, 25, 3, 59), '04:00'),
+        DateTime(2026, 10, 24),
+      );
+      expect(
+        userDay(DateTime(2026, 10, 25, 4, 0), '04:00'),
+        DateTime(2026, 10, 25),
+      );
+      // Across a month and a year.
+      expect(userDay(DateTime(2027, 1, 1, 2), '04:00'), DateTime(2026, 12, 31));
+      expect(userDay(DateTime(2026, 3, 1, 1), '04:00'), DateTime(2026, 2, 28));
+    });
+
     test('a routine checked at 00:30 counts for the ending day', () {
       final snap = SourceSnapshot(
         routines: [routine('r', 'Zęby', kind: 'fixed', nextDue: '2026-11-25')],

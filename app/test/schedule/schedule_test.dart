@@ -76,4 +76,21 @@ void main() {
       );
     });
   }
+
+  test('local day at the edges of the world and on DST days (30.5)', () {
+    String at(String utc, String zone) => localDay(DateTime.parse(utc), zone);
+    // UTC+14: New Year comes first; before 04:00 it is still the old day.
+    expect(at('2026-12-31T10:00:00Z', 'Pacific/Kiritimati'), '2026-12-31');
+    expect(at('2026-12-31T14:30:00Z', 'Pacific/Kiritimati'), '2027-01-01');
+    // UTC−11 (the last inhabited zone; Etc/GMT+12 is not in the bundled
+    // database): New Year comes last.
+    expect(at('2027-01-01T14:00:00Z', 'Pacific/Pago_Pago'), '2026-12-31');
+    expect(at('2027-01-01T15:00:00Z', 'Pacific/Pago_Pago'), '2027-01-01');
+    // Warsaw, spring forward: 04:30 CEST is 02:30 UTC.
+    expect(at('2026-03-29T02:30:00Z', 'Europe/Warsaw'), '2026-03-29');
+    expect(at('2026-03-29T01:59:00Z', 'Europe/Warsaw'), '2026-03-28');
+    // Warsaw, fall back: 03:59 and 04:00 CET.
+    expect(at('2026-10-25T02:59:00Z', 'Europe/Warsaw'), '2026-10-24');
+    expect(at('2026-10-25T03:00:00Z', 'Europe/Warsaw'), '2026-10-25');
+  });
 }

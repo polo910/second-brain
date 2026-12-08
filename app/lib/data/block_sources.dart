@@ -7,15 +7,14 @@ import 'tile.dart' as model;
 
 /// The user's day starts at `day_rollover` (default 04:00), not at
 /// midnight (spec 4.2): at 00:30 it is still the previous day.
+/// Read from the wall clock, not by subtracting hours: on a daylight
+/// saving day 04:30 is already the new day (30.5).
 DateTime userDay(DateTime now, String rollover) {
   final parts = rollover.split(':');
-  final shifted = now.subtract(
-    Duration(
-      hours: int.parse(parts[0]),
-      minutes: parts.length > 1 ? int.parse(parts[1]) : 0,
-    ),
-  );
-  return DateTime(shifted.year, shifted.month, shifted.day);
+  final start =
+      int.parse(parts[0]) * 60 + (parts.length > 1 ? int.parse(parts[1]) : 0);
+  final before = now.hour * 60 + now.minute < start;
+  return DateTime(now.year, now.month, now.day - (before ? 1 : 0));
 }
 
 String isoDay(DateTime d) =>
