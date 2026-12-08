@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
+import 'package:second_brain/features/dashboard/grid_layout.dart';
 import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
 
 import '../../helpers/app_fonts.dart';
@@ -78,4 +79,44 @@ void main() {
       expect(debugTileBuilds, isEmpty, reason: 'tiles not rebuilt');
     },
   );
+
+  testWidgets('pressing a tile animates only it and its neighbors', (
+    tester,
+  ) async {
+    final state = await pumpDashboard(tester);
+    final layout = state.layout!;
+    final ids = [for (final p in layout.placements) p.tile.id];
+    const touched = 'sample-today'; // first tile, on screen
+    final near = {touched, ...neighborsOf(layout, touched)};
+    expect(near.length, lessThan(ids.length), reason: 'some tiles are far');
+    final ticks = {for (final id in ids) id: 0};
+    for (final id in ids) {
+      state.simulator
+          .handleFor(id)
+          .addListener(() => ticks[id] = ticks[id]! + 1);
+    }
+    final builds = state.buildCount;
+    debugTileBuilds.clear();
+
+    final gesture = await tester.startGesture(
+      // Title bar, away from the checklist rows (a tap there checks one).
+      tester.getTopLeft(find.byKey(const ValueKey(touched))) +
+          const Offset(60, 18),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    for (var i = 0; i < 180; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    expect(ticks[touched], greaterThan(0), reason: 'touched tile animates');
+    for (final id in ids.where((id) => !near.contains(id))) {
+      expect(ticks[id], 0, reason: '$id is far and stays a plain rect');
+    }
+    expect(state.buildCount, builds, reason: 'press does not rebuild');
+    expect(debugTileBuilds, isEmpty, reason: 'tiles repaint, not rebuild');
+    expect(state.simulator.isTicking, isFalse, reason: 'back at rest');
+  });
 }
