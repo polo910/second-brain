@@ -252,6 +252,9 @@ class _Header extends ConsumerWidget {
           child: Text(
             tile.title,
             style: Theme.of(context).textTheme.headlineSmall,
+            // A very long title does not push the panel content away (30.2).
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
         IconButton(
