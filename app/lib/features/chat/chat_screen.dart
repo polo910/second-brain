@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/chat_api.dart';
 import '../../data/local_db.dart';
 import '../../data/photo.dart';
 import '../../data/sync.dart';
@@ -14,13 +17,22 @@ import 'mic_button.dart';
 
 /// Chat with the assistant (spec 5.3, 8.5, 12). The title says it is an AI.
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key, this.tileId, this.mode = 'chat'});
+  const ChatScreen({
+    super.key,
+    this.tileId,
+    this.mode = 'chat',
+    this.fromDigest = false,
+  });
 
   /// Set when opened from a tile ("Powiedz AI", 4.6).
   final String? tileId;
 
   /// `onboarding` for the first talk (10.6), otherwise `chat`.
   final String mode;
+
+  /// Opened from the evening summary's notification: the summary comes
+  /// first, so the user can answer what to move to tomorrow (spec 2 C).
+  final bool fromDigest;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -44,6 +56,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     await sync?.syncNow();
   }
 
+  Future<void> _showDigest() async {
+    String? text;
+    try {
+      text = await ref.read(digestSourceProvider).latest();
+    } on Object {
+      return; // offline: the chat just opens
+    }
+    if (!mounted || text == null || text.trim().isEmpty) return;
+    ref.read(chatControllerProvider.notifier).showDigest(text);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -55,6 +78,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             .seed(AppLocalizations.of(context).onboardingGreeting);
       });
     }
+    if (widget.fromDigest) unawaited(_showDigest());
   }
 
   @override

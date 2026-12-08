@@ -50,6 +50,7 @@ Deno.test("FCM: signed OAuth assertion, cached token, v1 message, error mapping"
   assertEquals(send.auth, "Bearer tok");
   assertEquals(JSON.parse(send.body).message.token, "dev1");
   assertEquals(JSON.parse(send.body).message.notification, { title: "Urodziny mamy za 7 dni" });
+  assertEquals(JSON.parse(send.body).message.data, undefined);
 
   const cases: [number, string, SendResult][] = [
     [404, '{"error":{"details":[{"errorCode":"UNREGISTERED"}]}}', "unregistered"],

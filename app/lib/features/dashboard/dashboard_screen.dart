@@ -869,14 +869,29 @@ Future<void> openChat(
   BuildContext context,
   WidgetRef ref, {
   String? tileId,
+  bool fromDigest = false,
 }) async {
   if (!await ensureAiConsent(context, ref) || !context.mounted) return;
   await Navigator.of(context).push(
     chatRevealRoute(
       reduceMotion: MediaQuery.disableAnimationsOf(context),
-      builder: (_) => ChatScreen(tileId: tileId),
+      builder: (_) => ChatScreen(tileId: tileId, fromDigest: fromDigest),
     ),
   );
+}
+
+/// A tap on a server push (spec 11): its `data` says what to open. The
+/// evening summary (`type: digest`) opens the chat with the summary first
+/// (spec 2 C); others just open the app. Called by the FCM handler once
+/// Firebase is set up (see Blokery).
+Future<void> openFromPush(
+  BuildContext context,
+  WidgetRef ref,
+  Map<String, Object?> data,
+) async {
+  if (data['type'] == 'digest') {
+    await openChat(context, ref, fromDigest: true);
+  }
 }
 
 /// Duration of the "Rozmowa" button spreading into the chat (spec 5.3).

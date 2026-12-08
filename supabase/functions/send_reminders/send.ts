@@ -6,7 +6,8 @@ import type { Db, Row } from "../_shared/db.ts";
 import type { SendResult } from "../_shared/fcm.ts";
 
 export interface Sender {
-  send(deviceToken: string, title: string, body: string | null): Promise<SendResult>;
+  /** [data] tells the app what a tap opens (`type: digest` → chat). */
+  send(deviceToken: string, title: string, body: string | null, data?: Record<string, string>): Promise<SendResult>;
 }
 
 export interface SendDeps {

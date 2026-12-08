@@ -186,7 +186,7 @@ async function digestFor(deps: DigestDeps, userId: string, now: Date): Promise<b
   }]);
   const title = settings.hide_notification_content === true ? digestTexts.hidden : push;
   for (const t of await admin.select("push_tokens", { eq: { user_id: userId } })) {
-    const r = await deps.fcm.send(t.token as string, title, null);
+    const r = await deps.fcm.send(t.token as string, title, null, { type: "digest" });
     if (r === "unregistered") await admin.delete("push_tokens", { eq: { token: t.token, user_id: userId } });
   }
   // Exactly one digest pending afterwards (none after the farewell).

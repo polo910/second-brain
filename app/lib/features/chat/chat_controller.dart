@@ -108,6 +108,13 @@ class ChatController extends Notifier<List<ChatEntry>> {
     state = [ChatEntry(id: _uuid.v4(), fromUser: false, text: greeting)];
   }
 
+  /// Shows the evening summary as the assistant's message (spec 2 C),
+  /// unless it is already the last one.
+  void showDigest(String text) {
+    if (state.isNotEmpty && state.last.text == text) return;
+    state = [...state, ChatEntry(id: _uuid.v4(), fromUser: false, text: text)];
+  }
+
   /// Sends [text]; [tileId] when opened from a tile ("Powiedz AI", 4.6);
   /// [mode] `onboarding` for the first talk (10.6).
   void send(String text, {String? tileId, String mode = 'chat'}) {

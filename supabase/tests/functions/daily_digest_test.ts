@@ -9,9 +9,9 @@ import { ScriptedProvider } from "../../functions/_shared/llm_provider.ts";
 import { dbTest, newUser, pgDb, type Sql } from "./pg_db.ts";
 
 class FakeSender {
-  sent: { token: string; title: string }[] = [];
-  send(token: string, title: string): Promise<SendResult> {
-    this.sent.push({ token, title });
+  sent: { token: string; title: string; data?: Record<string, string> }[] = [];
+  send(token: string, title: string, _body: string | null, data?: Record<string, string>): Promise<SendResult> {
+    this.sent.push({ token, title, data });
     return Promise.resolve("ok");
   }
 }
@@ -53,6 +53,8 @@ dbTest("open tasks: strong model writes push and chat message with ids; next dig
   assertEquals(req.tier, "strong");
   assertEquals(JSON.parse(req.input).open_today, [{ id: item.id, title: "Pranie" }]);
   assertEquals(pushFor(fcm, user), ["Zostało pranie — może jutro rano?"]);
+  // A tap opens the chat with this summary (spec 2 C).
+  assertEquals(fcm.sent.find((s) => s.token === "tok-" + user)!.data, { type: "digest" });
   const [m] = await sql`select content, channel, meta from messages where user_id = ${user}`;
   assertEquals([m.channel, m.content], ["digest", "Dziś zostało pranie. Przenieść je na jutro?"]);
   assertEquals(m.meta.item_ids, [item.id]);

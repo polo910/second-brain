@@ -276,3 +276,35 @@ final reportApiProvider = Provider<ReportApi>(
       ? NoReportApi()
       : SupabaseReportApi(),
 );
+
+/// The latest evening summary (`messages` with channel `digest`, spec 11),
+/// shown first when a tap on its notification opens the chat (spec 2 C).
+abstract class DigestSource {
+  Future<String?> latest();
+}
+
+class SupabaseDigestSource implements DigestSource {
+  @override
+  Future<String?> latest() async {
+    final row = await sb.Supabase.instance.client
+        .from('messages')
+        .select('content')
+        .eq('channel', 'digest')
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    return row?['content'] as String?;
+  }
+}
+
+/// Demo mode: no summaries.
+class NoDigestSource implements DigestSource {
+  @override
+  Future<String?> latest() async => null;
+}
+
+final digestSourceProvider = Provider<DigestSource>(
+  (ref) => ref.watch(authServiceProvider) == null
+      ? NoDigestSource()
+      : SupabaseDigestSource(),
+);

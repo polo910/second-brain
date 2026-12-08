@@ -69,7 +69,12 @@ export class Fcm {
   }
 
   /** Sends one notification to one device token. */
-  async send(deviceToken: string, title: string, body: string | null): Promise<SendResult> {
+  async send(
+    deviceToken: string,
+    title: string,
+    body: string | null,
+    data?: Record<string, string>,
+  ): Promise<SendResult> {
     let res: Response;
     try {
       res = await this.fetchFn(`https://fcm.googleapis.com/v1/projects/${this.sa.project_id}/messages:send`, {
@@ -79,6 +84,7 @@ export class Fcm {
           message: {
             token: deviceToken,
             notification: { title, ...(body ? { body } : {}) },
+            ...(data ? { data } : {}),
             android: { priority: "high" },
             apns: { payload: { aps: { sound: "default" } } },
           },
