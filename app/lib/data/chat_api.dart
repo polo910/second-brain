@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../l10n/app_localizations.dart';
 import 'app_config.dart';
 import 'auth_service.dart';
 
@@ -229,11 +231,13 @@ class HttpChatApi implements ChatApi {
 
 /// Demo mode (no backend): a canned answer, so the screen can be seen.
 class DemoChatApi implements ChatApi {
+  DemoChatApi(this.reply);
+
+  /// The canned answer, from l10n (`chatDemoReply`).
+  final String reply;
+
   @override
   Stream<ChatEvent> send(ChatRequest request) async* {
-    const reply =
-        'Tryb demo: tu odpowie asystent AI. '
-        'Połącz apkę z Supabase, żeby rozmawiać naprawdę.';
     for (final word in reply.split(' ')) {
       await Future<void>.delayed(const Duration(milliseconds: 40));
       yield ChatDelta('$word ');
@@ -244,7 +248,11 @@ class DemoChatApi implements ChatApi {
 
 final chatApiProvider = Provider<ChatApi>((ref) {
   final config = ref.watch(appConfigProvider);
-  if (ref.watch(authServiceProvider) == null) return DemoChatApi();
+  if (ref.watch(authServiceProvider) == null) {
+    return DemoChatApi(
+      lookupAppLocalizations(const Locale('pl')).chatDemoReply,
+    );
+  }
   return HttpChatApi(
     config,
     () => sb.Supabase.instance.client.auth.currentSession?.accessToken,

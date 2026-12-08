@@ -262,6 +262,10 @@
   "@chatOffline": {
     "description": "Chat without network (spec 8.6)"
   },
+  "chatDemoReply": "Tryb demo: tu odpowie asystent AI. Połącz apkę z Supabase, żeby rozmawiać naprawdę.",
+  "@chatDemoReply": {
+    "description": "Canned chat answer in demo mode (no backend)"
+  },
   "chatSaveToInbox": "Zapisz do Skrzynki",
   "@chatSaveToInbox": {
     "description": "Chat offline: save the unsent message as an inbox item (spec 1 pkt 6)"

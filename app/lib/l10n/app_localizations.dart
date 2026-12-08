@@ -727,6 +727,12 @@ abstract class AppLocalizations {
   /// **'Brak połączenia — wrzuć to przez pulpit, posortuję później'**
   String get chatOffline;
 
+  /// Canned chat answer in demo mode (no backend)
+  ///
+  /// In pl, this message translates to:
+  /// **'Tryb demo: tu odpowie asystent AI. Połącz apkę z Supabase, żeby rozmawiać naprawdę.'**
+  String get chatDemoReply;
+
   /// Chat offline: save the unsent message as an inbox item (spec 1 pkt 6)
   ///
   /// In pl, this message translates to:

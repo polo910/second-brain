@@ -376,6 +376,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Brak połączenia — wrzuć to przez pulpit, posortuję później';
 
   @override
+  String get chatDemoReply =>
+      'Tryb demo: tu odpowie asystent AI. Połącz apkę z Supabase, żeby rozmawiać naprawdę.';
+
+  @override
   String get chatSaveToInbox => 'Zapisz do Skrzynki';
 
   @override

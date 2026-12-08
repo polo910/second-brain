@@ -199,3 +199,4 @@
 - 2026-12-08 · Wpisy zapisane bez sieci pamiętane jako lista id w SharedPreferences (a nie kolumna w bazie); powód: bez zmiany schematu lokalnego i kontraktu, a gdy prefs brak, sortuje je nocne `maintenance`.
 - 2026-12-08 · Test tonu (spec 1 pkt 4) dopuszcza wykrzyknik tylko w powitaniu „Cześć!”; powód: powitanie jest ciepłe, a w innych tekstach wykrzyknik brzmi jak ponaglenie.
 - 2026-12-08 · Autoprzewijanie przy przeciąganiu: pas 72 pt przy krawędzi listy, do 12 pt na 16 ms (Timer, nie drugi Ticker — stan pulpitu ma już jeden dla symulatora); powód: najprościej, bez nowej zależności, wartości łatwe do zmiany w stałych `autoScrollEdge` / `autoScrollMaxStep`.
+- 2026-12-08 · Dane kafelków demo (`sample_tiles.dart`) zostają po polsku w kodzie, poza l10n; powód: to przykładowa treść użytkownika (jak dane z serwera), nie teksty interfejsu.
