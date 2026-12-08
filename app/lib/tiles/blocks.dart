@@ -408,21 +408,7 @@ class ChecklistRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  color: entry.done ? tokens.positive : Colors.transparent,
-                  borderRadius: BorderRadius.circular(7),
-                  border: entry.done
-                      ? null
-                      : Border.all(color: tokens.textMuted, width: 2),
-                ),
-                child: entry.done
-                    ? Icon(AppIcons.check, size: 16, color: tokens.onAccent)
-                    : null,
-              ),
+              DropCheckbox(done: entry.done),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -858,6 +844,87 @@ class _SliderBlockState extends State<SliderBlock> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Fill time of the drop checkbox (spec 5.3).
+const dropFillDuration = Duration(milliseconds: 360);
+
+/// Drawn checkbox that fills like a drop of water (spec 5.3): a circle
+/// grows from the center with a small overshoot, then the tick appears.
+/// Unchecking drains it faster. With reduced motion only a short fade.
+class DropCheckbox extends StatelessWidget {
+  const DropCheckbox({super.key, required this.done});
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppColors.of(context);
+    final still = MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: done ? 1 : 0),
+      duration: still
+          ? const Duration(milliseconds: 150)
+          : done
+          ? dropFillDuration
+          : const Duration(milliseconds: 200),
+      curve: still || !done ? Curves.easeOut : Curves.easeOutBack,
+      builder: (context, fill, _) {
+        final f = fill.clamp(0.0, 1.2);
+        return SizedBox(
+          width: 22,
+          height: 22,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(7),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Outline fades out as the drop fills the box.
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(
+                      color: tokens.textMuted.withValues(
+                        alpha: (1 - f).clamp(0.0, 1.0),
+                      ),
+                      width: 2,
+                    ),
+                  ),
+                ),
+                if (still)
+                  Opacity(
+                    key: const Key('drop-fill'),
+                    opacity: f.clamp(0.0, 1.0),
+                    child: ColoredBox(
+                      color: tokens.positive,
+                      child: const SizedBox.expand(),
+                    ),
+                  )
+                else
+                  // Diameter 1.42 × side covers the corners at f = 1.
+                  OverflowBox(
+                    maxWidth: 40,
+                    maxHeight: 40,
+                    child: Container(
+                      key: const Key('drop-fill'),
+                      width: 31 * f,
+                      height: 31 * f,
+                      decoration: BoxDecoration(
+                        color: tokens.positive,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                Opacity(
+                  opacity: ((f - 0.6) / 0.4).clamp(0.0, 1.0),
+                  child: Icon(AppIcons.check, size: 16, color: tokens.onAccent),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -209,6 +209,52 @@ void main() {
     });
   });
 
+  group('drop checkbox (11.1)', () {
+    Future<void> pumpBox(
+      WidgetTester tester,
+      bool done, {
+      bool still = false,
+    }) => pumpBlock(
+      tester,
+      MediaQuery(
+        data: MediaQueryData(disableAnimations: still),
+        child: Center(child: DropCheckbox(done: done)),
+      ),
+    );
+
+    testWidgets('fills like a drop from the center', (tester) async {
+      await pumpBox(tester, false);
+      final fill = find.byKey(const Key('drop-fill'));
+      expect(tester.getSize(fill).width, 0);
+      await pumpBox(tester, true);
+      await tester.pump(dropFillDuration * 0.3);
+      final mid = tester.getSize(fill).width;
+      expect(mid, greaterThan(0));
+      expect(mid, lessThan(31));
+      // Centered: grows from the middle of the box.
+      expect(
+        tester.getCenter(fill),
+        tester.getCenter(find.byType(DropCheckbox)),
+      );
+      await tester.pump(dropFillDuration);
+      expect(tester.getSize(fill).width, 31);
+    });
+
+    testWidgets('reduced motion: only a fade', (tester) async {
+      await pumpBox(tester, false, still: true);
+      await pumpBox(tester, true, still: true);
+      await tester.pump(const Duration(milliseconds: 75));
+      final o = tester.widget<Opacity>(find.byKey(const Key('drop-fill')));
+      expect(o.opacity, inExclusiveRange(0, 1));
+      expect(tester.getSize(find.byKey(const Key('drop-fill'))).width, 22);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        tester.widget<Opacity>(find.byKey(const Key('drop-fill'))).opacity,
+        1,
+      );
+    });
+  });
+
   group('checklist', () {
     testWidgets('shows max_visible entries and "+N więcej"', (tester) async {
       await pumpBlock(
