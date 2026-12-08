@@ -66,6 +66,36 @@ void main() {
     }
   });
 
+  test('urgent wave does not jump when a body starts or rests (10.2)', () {
+    final handle = SoftBodyHandle();
+    final breath = ValueNotifier<double>(0.3);
+    final painter = SoftTilePainter(
+      handle: handle,
+      tint: Colors.white,
+      radius: 28,
+      dark: false,
+      breath: breath,
+    );
+    const size = Size(358, 155.7);
+    List<Offset> samples(Path path) {
+      final m = path.computeMetrics().single;
+      return [
+        for (var d = 0.0; d < m.length; d += 4)
+          m.getTangentForOffset(d)!.position,
+      ];
+    }
+
+    final waving = samples(painter.outline(size));
+    handle.body = SoftBody(size: size, radius: 28); // touched, still at rest
+    final simulated = samples(painter.outline(size));
+    var worst = 0.0;
+    for (var i = 0; i < waving.length && i < simulated.length; i++) {
+      final d = (waving[i] - simulated[i]).distance;
+      if (d > worst) worst = d;
+    }
+    expect(worst, lessThan(1));
+  });
+
   test('painter draws the tile shape when there is no body', () {
     final handle = SoftBodyHandle();
     final painter = SoftTilePainter(

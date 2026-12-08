@@ -58,10 +58,21 @@ class SoftTilePainter extends CustomPainter {
 
   Path outline(Size size) {
     final body = handle?.body;
-    if (body != null && sameTileSize(body.size, size)) {
-      return catmullRomPath(body.densePoints());
-    }
     final phase = breath?.value;
+    if (body != null && sameTileSize(body.size, size)) {
+      if (phase == null) return catmullRomPath(body.densePoints());
+      // Urgent tile touched: the wave keeps going on top of the
+      // simulation, so the outline does not jump when the body starts or
+      // comes to rest (10.2).
+      final wave = body.waveOffsets(phase * 2 * math.pi);
+      return catmullRomPath(
+        body.densePoints(
+          offsetsOverride: [
+            for (var i = 0; i < body.count; i++) body.offsets[i] + wave[i],
+          ],
+        ),
+      );
+    }
     if (phase != null) {
       final g = _geometry?.size == size
           ? _geometry!

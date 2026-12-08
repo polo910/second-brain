@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: **10 — Ulepszenia (Blokery)** (etapy 0–9 zamknięte; 0–8 zmergowane do `main`, 9 na `night`).
+Bieżący etap: brak — etapy 0–10 zamknięte (0–8 zmergowane do `main`, 9–10 na `night`). Następne źródło ulepszeń: audyt specyfikacji.
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -167,7 +167,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 Źródło: Blokery. W samym kodzie (bez Supabase, Firebase i telefonu) da się ruszyć tylko bloker „ścianki lekko migoczą”; reszta wymaga konsoli, telefonu albo zmiany kontraktu (decyzja w `docs/decisions.md`).
 
 - [x] 10.1 Ten sam sposób rysowania w spoczynku i w symulacji: w spoczynku zamiast `addRRect` (który silnik zamienia na `drawRRect` z innym, analitycznym rozmyciem cienia) ta sama ścieżka splajnu z punktów spoczynkowych (z pamięci podręcznej). Test: obrys w spoczynku = obrys ciała w spoczynku, przełączenie nie zmienia ścieżki.
-- [ ] 10.2 Kafelek „urgent”: dotknięcie albo uspokojenie ciała nie przeskakuje między falą oddechu a obrysem symulacji (fala dodawana do przesunięć ciała). Test: różnica obrysu w klatce przełączenia ≤ 1 px.
+- [x] 10.2 Kafelek „urgent”: dotknięcie albo uspokojenie ciała nie przeskakuje między falą oddechu a obrysem symulacji (fala dodawana do przesunięć ciała). Test: różnica obrysu w klatce przełączenia ≤ 1 px.
 
 ## Blokery
 
@@ -325,3 +325,4 @@ Przejrzane źródła: Blokery (2026-12-08).
 - 2026-12-08 · 9.8 gotowe (D7): usunięte z Dziennika powtórzone linie „Koniec sesji: brak zadań” z 2026-12-07 (bez zmian w kodzie). Na telefonie: nic.
 - 2026-12-08 · 9.9 gotowe — podsumowanie etapu 9 (Poprawki z telefonu 2), do obejrzenia na telefonie (Android, tryb demo, motyw jasny i ciemny): (1) przeciąganie Siłowni szybko i szarpanie przez kilka pozycji — bez migotania i „strzelania” ściankami, upuszczony kafelek wjeżdża na miejsce nad sąsiadami; ogólne migotanie ścianek w spoczynku/przy dotyku osobno w Blokerach (strojenie); (2) „Schowaj kafelek” → pasek „Schowano: …” — „Cofnij” czytelne w 5 motywach; po wejściu w Ustawienia/Strojenie fizyki paska nie ma; (3) „Na dziś” — więcej pozycji, „+N więcej” tuż nad dolną krawędzią, nie ucięte; (4) odhaczenie „Pranie” chowa „Następne: pranie”, odznaczenie przywraca; (5) Energia — tytuł raz, TalkBack czyta etykietę suwaka; (6) Siłownia jako średni kafelek — status + liczba „80 kg”; czy w innych kafelkach pomijanie niemieszczących się klocków nie daje dziwnej kolejności. Testy 448, analyze czysto.
 - 2026-12-08 · 10.1 gotowe: w spoczynku kafelek rysuje tę samą ścieżkę splajnu co symulacja (z pamięci podręcznej, `SoftTilePainter.restPath`), nie `addRRect`. Silnik zamienia ścieżkę-prostokąt zaokrąglony na `drawRRect` z innym rozmyciem cienia — goldeny to potwierdziły: ten sam kształt dawał inny cień (różnica ~2,5% pikseli, tylko w cieniach). Każde włączenie/wyłączenie symulacji (dotyk, sąsiedzi, uspokojenie) zmieniało więc cień — prawdopodobna przyczyna „ścianki lekko migoczą”. Test: obrys bez ciała = obrys ciała w spoczynku (co do 1e-6 px). Zaktualizowane goldeny pulpitu i kafelków (cienie). Testy 449, analyze czysto. Na telefonie: dotykać kafelki i patrzeć na cień i krawędzie sąsiadów przy starcie i końcu drgań (motyw jasny: cień pod spodem; ciemny: poświata) — nie powinny „mrugać”; czy cienie wyglądają tak samo ładnie jak wcześniej.
+- 2026-12-08 · 10.2 gotowe: kafelek „urgent” — fala oddechu jest dodawana do przesunięć symulowanego ciała, więc dotknięcie i uspokojenie nie przeskakują między falą a obrysem symulacji (wcześniej skok ~10 px w jednej klatce). Test: ten sam obrys z ciałem w spoczynku i bez ciała przy tej samej fazie (< 1 px). Testy 450, analyze czysto. Na telefonie: w danych demo nie ma kafelka „urgent” — do obejrzenia, gdy AI ustawi pilność (dotknąć oddychający kafelek: fala płynnie trwa dalej). Etap 10 zamknięty.
