@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/tile.dart';
+import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/sample_tiles.dart';
 import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
@@ -131,5 +132,83 @@ void main() {
           .first,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('empty and incomplete data: no errors, no "NaN" or "null"', (
+    tester,
+  ) async {
+    const blocks = [
+      Block(type: BlockType.status),
+      Block(type: BlockType.nextUp),
+      Block(type: BlockType.progress, variant: 'bar'),
+      Block(type: BlockType.progress, variant: 'drop'),
+      Block(type: BlockType.checklist),
+      Block(type: BlockType.chips),
+      Block(type: BlockType.countdown),
+      Block(type: BlockType.chart, metricKey: 'x'),
+      Block(type: BlockType.stat, metricKey: 'x'),
+      Block(type: BlockType.slider, label: 'Energia', min: 1, max: 5),
+    ];
+    const empty = <BlockData?>[
+      null,
+      null,
+      ProgressData(done: 0, total: 0),
+      ProgressData(done: 0, total: 0),
+      EntriesData([]),
+      EntriesData([]),
+      null,
+      MetricSeriesData(label: '', points: []),
+      StatData(last7: [], streak: 0),
+      SliderData(null),
+    ];
+    Tile tile(String id, TileSize size, int position, List<Block> blocks) =>
+        Tile(
+          id: id,
+          userId: 'local',
+          key: id,
+          title: '',
+          icon: 'unknown_icon',
+          tint: TileTint.cloud,
+          size: size,
+          position: position,
+          blocks: blocks,
+          statusText: '',
+        );
+    final tiles = [
+      tile('bare', TileSize.small, 0, const []),
+      tile('s', TileSize.small, 1, blocks),
+      tile('m', TileSize.medium, 2, blocks),
+      tile('l', TileSize.large, 3, blocks),
+    ];
+    await pumpTiles(
+      tester,
+      tiles,
+      overrides: [
+        blockDataProvider.overrideWithValue({
+          for (final t in tiles.skip(1)) t.id: empty,
+        }),
+      ],
+    );
+    expect(tester.takeException(), isNull);
+
+    void expectNoJunk() {
+      for (final t in tester.widgetList<Text>(find.byType(Text))) {
+        final text = t.data ?? t.textSpan?.toPlainText() ?? '';
+        expect(text, isNot(matches(RegExp(r'NaN|null|Infinity'))));
+      }
+    }
+
+    expectNoJunk();
+    for (final t in tiles) {
+      unawaited(
+        openTileDetail(tester.element(find.byType(DashboardScreen)), t.id),
+      );
+      await settle(tester, frames: 40);
+      expect(tester.takeException(), isNull, reason: '${t.id} panel');
+      expect(find.byType(TileDetailSheet), findsOneWidget);
+      expectNoJunk();
+      Navigator.of(tester.element(find.byType(TileDetailSheet))).pop();
+      await settle(tester, frames: 40);
+    }
   });
 }
