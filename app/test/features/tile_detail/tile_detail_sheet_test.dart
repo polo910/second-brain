@@ -151,6 +151,41 @@ void main() {
     expect(inSheet(find.text('Mycie zębów')), findsOneWidget);
   });
 
+  testWidgets('screen readers: checking a row and moving the slider in the '
+      'panel save like a finger does (32.2)', (tester) async {
+    final handle = tester.ensureSemantics();
+    final c = await pumpDashboard(tester);
+    await openToday(tester);
+    final row = find.semantics.byLabel('Pranie');
+    expect(row, findsOne);
+    expect(
+      row.evaluate().single,
+      isSemantics(hasCheckedState: true, isChecked: false, hasTapAction: true),
+    );
+    tester.semantics.tap(row);
+    await settle(tester);
+    expect(inSheet(find.text('Ukończone (4)')), findsOneWidget);
+    Navigator.of(tester.element(find.byType(TileDetailSheet))).pop();
+    await settle(tester, frames: 40);
+
+    await tester.tap(find.text('Energia').first);
+    await settle(tester, frames: 40);
+    final slider = find.semantics.byValue('Energia: 6');
+    expect(slider, findsOne);
+    tester.semantics.increase(slider);
+    await settle(tester);
+    expect(find.semantics.byValue('Energia: 7'), findsOne);
+    final saved = c.read(blockDataProvider)['sample-energy']!.first;
+    expect(saved, const SliderData(7));
+    tester.semantics.decrease(find.semantics.byValue('Energia: 7'));
+    await settle(tester);
+    expect(
+      c.read(blockDataProvider)['sample-energy']!.first,
+      const SliderData(6),
+    );
+    handle.dispose();
+  });
+
   testWidgets('tapping an entry checks it', (tester) async {
     final c = await pumpDashboard(tester);
     await openToday(tester);
