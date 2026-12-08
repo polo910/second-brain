@@ -309,6 +309,16 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 25.5 Zasada 4 („zero poczucia winy”): test, że teksty interfejsu (`app_pl.arb`) i powiadomień serwera nie zawierają słów o zaległościach i winie („zaległ”, „spóźni”, „nie zrobił”, „musisz”, „!!”); poprawki znalezionych. Spec 1 pkt 4
 - [x] 25.6 Podsumowanie etapu w Dzienniku.
 
+## Etap 26 — Ulepszenia (punkty „Na telefonie” z Dziennika)
+
+Źródło: punkty „Na telefonie” z Dziennika, które da się zabezpieczyć testem albo poprawić bez telefonu. Już pod testami: kontrast paska „Schowano · Cofnij”, „Następne” po odhaczeniu, „Energia” raz, liczba w średniej Siłowni, przeciąganie przy usunięciu kafelka przez synchronizację, przytrzymanie 2 s, paski systemowe w motywach, obwódki odcieni, panel kafelka przy 200%. Do zrobienia:
+
+- [ ] 26.1 Chat przy tekście 200% (wpis 25.2, 15.x): wiadomość bez sieci z „Spróbuj ponownie” i „Zapisz do Skrzynki”, przyciski potwierdzenia i „Zgłoś” — bez przepełnień, przyciski ≥ 48 pt; test widgetu.
+- [ ] 26.2 „Cofnij” w pasku „Zapisano · Cofnij” w chacie ma kontrast ≥ 4,5:1 we wszystkich 5 motywach (wpis 23.2); test widgetu.
+- [ ] 26.3 „Na dziś” przy tekście 200% (wpis 7.x, D3): wiersze nie są ucięte, „+N więcej” mieści się w całości w kafelku; test widgetu na danych demo.
+- [ ] 26.4 Autoprzewijanie pulpitu przy przeciąganiu kafelka przy górnej/dolnej krawędzi (wpisy 0.11, 9.x: „brak autoprzewijania — ewentualnie do dodania”); test: przeciągnięcie przy dolnej krawędzi przewija listę, puszczenie zatrzymuje.
+- [ ] 26.5 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -333,7 +343,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08), 1–2 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08), 1–2 (2026-12-08); punkty „Na telefonie” z Dziennika (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
