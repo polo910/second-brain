@@ -80,7 +80,7 @@ dbTest("refresh writes checked texts, caps attention, reorders only free tiles",
       }),
       text(tiles.b, { attention: "nudge", suggested_rank: 1 }),
       text(tiles.c, { attention: "nudge", suggested_rank: 1 }),
-      text(tiles.bare_minimum, { status: "Wypij 8 szklanek wody." }), // 8 is not in the data
+      text(tiles.bare_minimum, { status: "Wypij 97 szklanek wody." }), // 97 is in no date or time
       text(crypto.randomUUID()),                                     // not a tile we sent
     ],
   }]);

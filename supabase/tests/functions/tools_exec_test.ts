@@ -38,6 +38,27 @@ dbTest("create_tile stores normalized blocks and resolves icon aliases", async (
   assertEquals(unknownIcon.result.icon, "sparkle");
 });
 
+dbTest("create_tile: same tint as the last tile → the least used one (spec 6)", async (sql) => {
+  const ctx = ctxFor(sql, await newUser(sql));
+  // Defaults: Na dziś (sky) and Bare minimum (mint).
+  const first = ok(await runTool("create_tile", tileArgs({ tint: "lavender" }), ctx));
+  const [a] = await sql`select tint from tiles where id = ${first.result.tile_id as string}`;
+  assertEquals(a.tint, "lavender");
+  // Same as the last tile: blush is the first of the unused ones.
+  const second = ok(await runTool("create_tile", tileArgs({ key: "run", tint: "lavender" }), ctx));
+  const [b] = await sql`select tint from tiles where id = ${second.result.tile_id as string}`;
+  assertEquals(b.tint, "blush");
+  // A different tint than the last tile stays as asked, even if used.
+  const third = ok(await runTool("create_tile", tileArgs({ key: "read", tint: "lavender" }), ctx));
+  const [c] = await sql`select tint from tiles where id = ${third.result.tile_id as string}`;
+  assertEquals(c.tint, "lavender");
+  // Archived tiles do not count as the last one.
+  await sql`update tiles set state = 'archived' where id = ${third.result.tile_id as string}`;
+  const fourth = ok(await runTool("create_tile", tileArgs({ key: "walk", tint: "blush" }), ctx));
+  const [d] = await sql`select tint from tiles where id = ${fourth.result.tile_id as string}`;
+  assertEquals(d.tint, "sand");
+});
+
 dbTest("create_tile with an existing key returns it and wakes it", async (sql) => {
   const user = await newUser(sql);
   const ctx = ctxFor(sql, user);

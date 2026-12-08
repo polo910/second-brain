@@ -677,6 +677,26 @@ export function keyFromName(name: string): string {
   return /^[a-z]/.test(k) ? k : `tile_${k}`.slice(0, 40).replace(/_+$/, "");
 }
 
+/**
+ * Spec 6: a new tile with the same tint as the last tile on the dashboard
+ * (highest position, not archived) gets the least used tint instead; ties
+ * go by the order of `tints`.
+ */
+export async function pickTint(ctx: ToolCtx, wanted: string): Promise<string> {
+  const shown = (await ctx.db.select("tiles", {}))
+    .filter((t) => t.state !== "archived")
+    .sort((a, b) =>
+      (b.position as number) - (a.position as number) ||
+      String(b.created_at).localeCompare(String(a.created_at))
+    );
+  if (shown.length === 0 || shown[0].tint !== wanted) return wanted;
+  const uses = new Map<string, number>(tints.map((t) => [t, 0]));
+  for (const t of shown) uses.set(t.tint as string, (uses.get(t.tint as string) ?? 0) + 1);
+  return tints
+    .filter((t) => t !== wanted)
+    .reduce((best, t) => (uses.get(t)! < uses.get(best)! ? t : best));
+}
+
 async function nextPosition(ctx: ToolCtx): Promise<number> {
   const last = await ctx.db.select("tiles", {}, { order: { column: "position", ascending: false }, limit: 1 });
   return last.length ? (last[0].position as number) + 1 : 0;
@@ -723,7 +743,7 @@ export async function resolveTile(
     key: keyFromName(hint),
     title,
     icon: t.icon,
-    tint: t.tint,
+    tint: await pickTint(ctx, t.tint),
     size: "medium",
     blocks: t.blocks,
     position: await nextPosition(ctx),
@@ -754,7 +774,7 @@ handlers.create_tile = async (a, ctx) => {
     key,
     title,
     icon: iconName(a.icon),
-    tint,
+    tint: await pickTint(ctx, tint),
     size,
     pinned,
     blocks,
