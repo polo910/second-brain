@@ -1,4 +1,5 @@
 import 'package:device_calendar_plus/device_calendar_plus.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -106,8 +107,9 @@ List<Map<String, Object?>> calendarJson(
   for (final e in entries) {
     var title = e.title.trim();
     if (title.isEmpty) continue;
+    // Cut between characters as people see them, never inside an emoji.
     if (title.length > calendarMaxTitle) {
-      title = title.substring(0, calendarMaxTitle);
+      title = title.characters.take(calendarMaxTitle).toString();
     }
     for (var i = 0; i < calendarDays; i++) {
       final day = DateTime(first.year, first.month, first.day + i);

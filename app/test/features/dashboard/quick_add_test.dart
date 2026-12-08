@@ -120,6 +120,17 @@ void main() {
     },
   );
 
+  test('offline title is cut between characters, not inside a flag', () async {
+    final db = memoryDb();
+    final c = container(signedIn(db, FakeQuickAddApi(null)));
+    // The Polish flag (two code points, four UTF-16 units) sits at the cut.
+    final long = '${'a' * 78}🇵🇱🇵🇱 i dalej długi tekst';
+    await c.read(quickAddProvider).submit(long);
+    final item = await db.select(db.items).getSingle();
+    expect(item.title, '${'a' * 78}🇵🇱…');
+    expect(item.details, long);
+  });
+
   test(
     'server unusable: saved locally as inbox and queued; undo deletes it',
     () async {

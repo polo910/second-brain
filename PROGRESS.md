@@ -352,6 +352,19 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 29.6 Fizyka w spoczynku po puszczeniu kafelka: po ustaniu ruchu Ticker stoi i nie ma już zaplanowanych klatek (`tester.binding.hasScheduledFrame == false`) — także po przeciąganiu i po pojawieniu się nowego kafelka; test.
 - [x] 29.7 Podsumowanie etapu w Dzienniku.
 
+## Etap 30 — Ulepszenia (odporność)
+
+Źródło: odporność (puste i bardzo długie dane, emoji, 100 pozycji, skrajne strefy czasu, przerwana synchronizacja). Ułożone 2026-12-08:
+
+- [x] 30.1 Obcinanie tekstu nie przecina emoji ani znaków złożonych: `quick_add.dart` (tytuł inboxa do 80) i `phone_calendar.dart` (tytuł wydarzenia) tną po grafemach (`characters`), nie po jednostkach UTF-16; test z 👨‍👩‍👧 i flagą na granicy cięcia.
+- [ ] 30.2 Kafelek z bardzo długim tytułem (200 znaków, bez spacji, z emoji) w rozmiarach small/medium/large i w panelu: bez przepełnienia (`takeException` puste), tytuł ucięty; test widgetu.
+- [ ] 30.3 Lista ze 100 pozycjami: kafelek pokazuje tyle, ile się mieści, i „+N więcej” z poprawnym N; panel pokazuje wszystkie 100 (przewijanie do ostatniej); bez przepełnienia; test.
+- [ ] 30.4 Kafelek bez klocków i klocki z pustymi lub niepełnymi danymi (puste listy, brak wartości, 0 z 0) w każdym rozmiarze i w panelu: bez wyjątków i bez „NaN”/„null” na ekranie; test.
+- [ ] 30.5 Skrajne strefy czasu: granica dnia z `day_rollover` przy UTC+14 i UTC−12 oraz w dniu zmiany czasu (Europa/Warszawa, marzec i październik) — „na dziś” i plan przypomnień liczą właściwy dzień; testy jednostkowe.
+- [ ] 30.6 Odliczanie i urodziny przez koniec roku i 29 lutego (rok nieprzestępny), wydarzenie przez północ — poprawna liczba dni; testy jednostkowe.
+- [ ] 30.7 Przerwana synchronizacja: błąd w połowie wysyłania kolejki (część zmian przyjęta) — po ponowieniu nic nie ginie i nic się nie dubluje; test na fałszywym serwerze.
+- [ ] 30.8 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -376,7 +389,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08), 1–2 (2026-12-08); punkty „Na telefonie” z Dziennika (2026-12-08); pokrycie testami (2026-12-08); spójność (2026-12-08); wydajność (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08), 1–2 (2026-12-08); punkty „Na telefonie” z Dziennika (2026-12-08); pokrycie testami (2026-12-08); spójność (2026-12-08); wydajność (2026-12-08); odporność (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -610,3 +623,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 29.5: `layoutGrid` zapamiętany w pulpicie (te same kafelki, szerokość i skala tekstu → ten sam układ); licznik `layoutCount`: przebudowa bez zmian nie liczy układu, szersze okno i większy tekst liczą; przy przeciąganiu układ liczony tylko przy zmianie kolejności (< 10 razy na 40 klatek). Na telefonie: obrót/zmiana rozmiaru tekstu w systemie — kafelki układają się od nowa.
 - 2026-12-08 · 29.6: test na spokojnych kafelkach (bez nudge/urgent, które pulsują celowo): po upuszczeniu przeciągniętej Siłowni i po pojawieniu się nowego kafelka (Energia dodana jak przez AI) Ticker fizyki staje, żaden kafelek nie ma ciała, a `hasScheduledFrame` jest fałszywe — apka w spoczynku nie rysuje klatek. Poprawka niepotrzebna. Uwaga z 29.1 wyjaśniona: niekończąca się animacja w demo to pulsowanie kafelka Lodówka (nudge), zgodnie ze spec 5.2 pkt 6. Na telefonie: zużycie baterii na pulpicie z kafelkiem nudge (animacja trwa, dopóki kafelek jest widoczny).
 - 2026-12-08 · 29.7: etap 29 (wydajność) zamknięty — przewijanie, panel i naciśnięcie bez zbędnych przebudów (testy-strażnicy), przeciąganie już nie przebudowuje wszystkich kafelków co klatkę (zapamiętana kolejność, instancje `DashboardTile` i układ siatki), fizyka i klatki stają w spoczynku. Na telefonie (tryb profile): płynność przeciągania kafelka przez kilka pozycji, czy po upuszczeniu kafelki pokazują świeże dane, dotknięcie kafelka otwiera panel, „Cofnij” po schowaniu działa.
+- 2026-12-08 · 30.1: tytuł wpisu zapisanego bez sieci (80 znaków) i tytuł wydarzenia z kalendarza telefonu (120) cięte po znakach widzianych przez człowieka (`characters`, z Fluttera, bez nowej zależności) — wcześniej flaga albo emoji rodziny na granicy cięcia zamieniały się w „�” (testy najpierw nie przechodziły). Na telefonie: w trybie samolotowym wrzucić długi tekst z emoji na ok. 80. znaku → w Skrzynce tytuł bez „�”.

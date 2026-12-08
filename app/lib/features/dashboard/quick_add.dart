@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Variable;
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -82,12 +83,15 @@ class QuickAdd {
     if (t.isEmpty || db == null || userId == null) return null;
     final id = _uuid.v4();
     final now = DateTime.now().toUtc().toIso8601String();
+    // Counted as people see characters: an emoji is never cut in half.
+    final chars = t.characters;
+    final long = chars.length > 80;
     await db.insertRow('items', {
       'id': id,
       'user_id': userId,
       'kind': 'inbox',
-      'title': t.length > 80 ? '${t.substring(0, 79).trimRight()}…' : t,
-      'details': t.length > 80 ? t : null,
+      'title': long ? '${chars.take(79).toString().trimRight()}…' : t,
+      'details': long ? t : null,
       'priority': 2,
       'resurface_count': 0,
       'created_at': now,

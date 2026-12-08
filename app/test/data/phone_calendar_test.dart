@@ -120,6 +120,20 @@ void main() {
     });
   });
 
+  test('long titles are cut between characters, not inside an emoji', () {
+    // The family emoji spans UTF-16 units calendarMaxTitle-1 .. +6.
+    final title = '${'x' * (calendarMaxTitle - 1)}👨‍👩‍👧 dalej';
+    final json = calendarJson([
+      CalendarEntry(
+        title: title,
+        start: DateTime(2026, 12, 7, 10),
+        end: DateTime(2026, 12, 7, 11),
+      ),
+    ], DateTime(2026, 12, 7, 8));
+    final cut = json.single['title']! as String;
+    expect(cut, '${'x' * (calendarMaxTitle - 1)}👨‍👩‍👧');
+  });
+
   group('settings switch', () {
     Future<FakeCalendar> pumpSwitch(WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});
