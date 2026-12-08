@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/auth_service.dart';
 import '../../data/local_db.dart';
+import '../../data/prefs.dart';
 import '../../data/quick_add_api.dart';
 import '../../data/sync.dart';
 
@@ -47,6 +49,7 @@ class QuickAdd {
       try {
         final res = await api.add(_uuid.v4(), t);
         _sync();
+        unawaited(retryPending()); // the server answers again
         return QuickOutcome(
           tileTitles: [
             ...{for (final s in res.saved) ?s.tileTitle},
@@ -71,6 +74,7 @@ class QuickAdd {
       'created_at': now,
       'updated_at': now,
     });
+    await _remember(id);
     _sync();
     return QuickOutcome(
       tileTitles: const [],
@@ -80,6 +84,58 @@ class QuickAdd {
         _sync();
       },
     );
+  }
+
+  /// Ids of entries saved locally because the server could not be used;
+  /// [retryPending] sends them once the connection is back (spec 2 B).
+  static const pendingKey = 'quick_add_pending';
+
+  Future<void> _remember(String id) async {
+    final prefs = ref.read(prefsProvider);
+    if (prefs == null) return; // then maintenance sorts it on the server
+    await prefs.setStringList(pendingKey, [
+      ...?prefs.getStringList(pendingKey),
+      id,
+    ]);
+  }
+
+  /// Sends entries saved offline to `quick_add` (the entry id is the
+  /// `client_msg_id`, so a retry does not save twice). After any server
+  /// answer the local `inbox` row is soft-deleted: the server has the text,
+  /// sorted or as its own `inbox` item. Stops at the first failure and keeps
+  /// the rest. Returns how many were sent.
+  Future<int> retryPending() async {
+    final prefs = ref.read(prefsProvider);
+    final db = ref.read(localDbProvider);
+    final api = ref.read(quickAddApiProvider);
+    if (prefs == null || db == null || api == null) return 0;
+    final left = [...?prefs.getStringList(pendingKey)];
+    var sent = 0;
+    while (left.isNotEmpty) {
+      final id = left.first;
+      final row = await db
+          .customSelect(
+            'SELECT title, details FROM items '
+            "WHERE id = ? AND kind = 'inbox' AND deleted_at IS NULL",
+            variables: [Variable.withString(id)],
+          )
+          .getSingleOrNull();
+      if (row != null) {
+        final text =
+            row.readNullable<String>('details') ?? row.read<String>('title');
+        try {
+          await api.add(id, text);
+        } on QuickAddUnavailable {
+          break;
+        }
+        await db.softDelete('items', id);
+        sent++;
+      }
+      left.removeAt(0); // sent, undone or sorted elsewhere
+      await prefs.setStringList(pendingKey, left);
+    }
+    if (sent > 0) _sync();
+    return sent;
   }
 
   /// Soft-deletes what the server created; a tile made just for this

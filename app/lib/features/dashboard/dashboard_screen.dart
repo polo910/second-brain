@@ -188,6 +188,8 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
       );
     }
     ref.read(syncServiceProvider)?.syncNow();
+    // Entries saved offline get sorted once the server answers (spec 2 B).
+    unawaited(ref.read(quickAddProvider).retryPending());
     unawaited(_notifications?.refresh());
   }
 

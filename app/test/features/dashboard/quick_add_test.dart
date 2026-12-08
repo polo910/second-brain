@@ -1,16 +1,18 @@
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show OrderingTerm, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/auth_service.dart';
 import 'package:second_brain/data/local_db.dart';
+import 'package:second_brain/data/prefs.dart';
 import 'package:second_brain/data/quick_add_api.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart'
     show QuickAddField;
 import 'package:second_brain/features/dashboard/quick_add.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -71,6 +73,19 @@ List signedIn(LocalDb db, QuickAddApi api) => [
   quickAddApiProvider.overrideWithValue(api),
 ];
 
+/// Offline until [online] is set; remembers the ids it was sent.
+class SwitchingQuickAddApi implements QuickAddApi {
+  bool online = false;
+  final calls = <(String, String)>[];
+
+  @override
+  Future<QuickResult> add(String clientMsgId, String text) async {
+    if (!online) throw const QuickAddUnavailable();
+    calls.add((clientMsgId, text));
+    return sorted;
+  }
+}
+
 ProviderContainer container(List overrides) {
   final c = ProviderContainer(overrides: [...overrides]);
   addTearDown(c.dispose);
@@ -127,6 +142,41 @@ void main() {
       expect((await db.select(db.items).getSingle()).deletedAt, isNotNull);
     },
   );
+
+  test('entries saved offline are sent once the server answers', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = memoryDb();
+    final api = SwitchingQuickAddApi();
+    final c = container([
+      ...signedIn(db, api),
+      prefsProvider.overrideWithValue(prefs),
+    ]);
+    final quick = c.read(quickAddProvider);
+    final long = 'kupić ${'b' * 100}';
+    await quick.submit('kupić wodę');
+    await quick.submit(long);
+    final undone = await quick.submit('pomyłka');
+    await undone!.undo();
+    expect(prefs.getStringList(QuickAdd.pendingKey), hasLength(3));
+
+    // Still offline: nothing sent, nothing forgotten.
+    expect(await quick.retryPending(), 0);
+    expect(prefs.getStringList(QuickAdd.pendingKey), hasLength(3));
+
+    api.online = true;
+    expect(await quick.retryPending(), 2);
+    final items = await (db.select(
+      db.items,
+    )..orderBy([(i) => OrderingTerm(expression: i.createdAt)])).get();
+    // Each entry went with its own id (a retry does not save twice), the
+    // full text, and the local inbox rows are gone; the undone one stayed out.
+    expect(api.calls, [(items[0].id, 'kupić wodę'), (items[1].id, long)]);
+    expect(items.every((i) => i.deletedAt != null), isTrue);
+    expect(prefs.getStringList(QuickAdd.pendingKey), isEmpty);
+    expect(await quick.retryPending(), 0);
+    expect(api.calls, hasLength(2));
+  });
 
   test('empty entry or demo mode saves nothing', () async {
     final db = memoryDb();
@@ -235,4 +285,7 @@ class FakeQuickAdd implements QuickAdd {
     texts.add(text);
     return outcome;
   }
+
+  @override
+  Future<int> retryPending() async => 0;
 }
