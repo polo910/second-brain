@@ -152,6 +152,8 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Blokery
 
+- 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą. Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
+
 - 2026-12-06 · Do decyzji przed pierwszą wysyłką do sklepów (nie da się zmienić później): identyfikatory aplikacji (`com.secondbrain.second_brain` / `com.secondbrain.secondBrain` są robocze) razem z nazwą aplikacji; podpis release Androida (teraz klucz debug); strona WWW do usuwania konta dla Google Play (potrzebny adres kontaktowy). Szczegóły w `docs/release.md`.
 
 - 2026-12-06 · Do zrobienia ręcznie (kryterium etapu 4): 10 zdjęć typowych lodówek w `evals/fridge/photos/` (katalog poza repozytorium, prywatne zdjęcia) + dla każdego wpis w `evals/fridge/cases.json` (`expect` = wyraźnie widoczne produkty, `optional` = częściowo zasłonięte), potem `evals/fridge/run.ts` z kluczem API. Cel: średnio ≤ 2 poprawki na zdjęcie.
@@ -300,3 +302,4 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - 2026-12-07 · Koniec sesji: brak zadań
 - 2026-12-07 · Koniec sesji: brak zadań
 - 2026-12-07 · Koniec sesji: brak zadań
+- 2026-12-08 · Przegląd na telefonie (Android, release, tryb demo): poprawki z etapów 7 i 8 działają, gałąź `night` zmergowana do `main` (etapy 0–8 zrobione). Do dostrojenia: fizyka kafelków — ścianki lekko migoczą (wpis w Blokerach).
