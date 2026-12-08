@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../tiles/block_data.dart';
 import '../tiles/forecast.dart';
 import 'local_db.dart';
@@ -329,7 +331,9 @@ class BlockSources {
   static const maxPoints = 12;
 
   /// Series of a metric after `agg` per `bucket` (day, or week from
-  /// Monday), at most the last 12 buckets (spec 7).
+  /// Monday). More than 12 buckets are joined in equal runs of
+  /// consecutive buckets (counted from the newest), so the whole range
+  /// stays on the chart with 6–12 points (spec 7).
   MetricSeriesData? metricSeries(model.Source source) {
     final m = _metric(source.key);
     if (m == null) return null;
@@ -341,10 +345,21 @@ class BlockSources {
           : day;
       (buckets[start] ??= []).add(e.value);
     }
-    final points = [
-      for (final b in buckets.entries)
-        SeriesPoint(b.key, aggregate(b.value, source.agg ?? 'last')),
-    ]..sort((a, b) => a.day.compareTo(b.day));
+    final agg = source.agg ?? 'last';
+    final sorted = buckets.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    final run = math.max(1, (sorted.length / maxPoints).ceil());
+    final points = <SeriesPoint>[];
+    for (var end = sorted.length; end > 0; end -= run) {
+      final part = sorted.sublist(math.max(0, end - run), end);
+      points.insert(
+        0,
+        SeriesPoint(
+          part.last.key,
+          aggregate([for (final b in part) ...b.value], agg),
+        ),
+      );
+    }
     return MetricSeriesData(
       label: m.label,
       unit: m.unit,
@@ -356,9 +371,7 @@ class BlockSources {
               source.agg ?? 'last',
             )
           : null,
-      points: points.length > maxPoints
-          ? points.sublist(points.length - maxPoints)
-          : points,
+      points: points,
     );
   }
 

@@ -538,15 +538,34 @@ void main() {
       );
     });
 
-    test('range_days cuts old entries; at most 12 points', () {
+    test('range_days cuts old entries; more than 12 buckets are joined', () {
       final daily = [
         for (var i = 0; i < 20; i++)
           entry(DateTime(2026, 11, 24 - i, 12), i.toDouble()),
       ];
       final data = series(daily, chart(agg: 'last', bucket: 'day', range: 30));
-      expect(data.points.length, 12);
+      // 20 days in runs of 2: the whole range, not only the last 12 days.
+      expect(data.points.length, 10);
+      expect(data.points.first, SeriesPoint(DateTime(2026, 11, 6), 18));
       expect(data.points.last, SeriesPoint(DateTime(2026, 11, 24), 0));
       expect(series(daily, chart(bucket: 'day', range: 3)).points.length, 3);
+    });
+
+    test('40 daily entries: 6–12 points from the first to the last week', () {
+      final daily = [
+        for (var i = 0; i < 40; i++)
+          entry(DateTime(2026, 11, 24 - i, 12), 100 - i.toDouble()),
+      ];
+      final avg = series(daily, chart(agg: 'avg', bucket: 'day', range: 56));
+      expect(avg.points.length, inInclusiveRange(6, 12));
+      // Runs of 4 days, the newest run ends today.
+      expect(avg.points.last, SeriesPoint(DateTime(2026, 11, 24), 98.5));
+      expect(avg.points.first.day, DateTime(2026, 10, 19));
+      final sum = series(daily, chart(agg: 'sum', bucket: 'day', range: 56));
+      expect(
+        sum.points.fold<double>(0, (a, p) => a + p.value),
+        [for (var i = 0; i < 40; i++) 100 - i].reduce((a, b) => a + b),
+      );
     });
 
     test('forecast only for metrics that show it', () {

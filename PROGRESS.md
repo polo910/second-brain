@@ -204,6 +204,14 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 13.6 Obrys fokusu (klawiatura, sterowanie przełącznikami) w `accentStrong` z kontrastem ≥ 3:1 do tła w 5 motywach. Test. Spec 6
 - [x] 13.7 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
 
+## Etap 14 — Ulepszenia (audyt specyfikacji 7)
+
+Źródło: audyt specyfikacji, sekcja 7 (wizualizacje low-poly). Już zgodne i pod testami: brak siatki i osi Y, najwyżej 3 podpisy miesięcy, duża liczba, zdanie zachęty przy 0 pomiarów, wzrost od podstawy (500 ms), odcienie wg nachylenia, `LowPolyPalette` 6/12/18%, prognoza od 5 punktów z 14 dni, seria bez zera, opis dla czytnika, falka z 6 odcinków, kulka-kryształ z 8 ścian, linia 2,75 pt z zaokrąglonymi końcami. Brakuje:
+
+- [x] 14.1 Wykres `line`: gdy kubełków dziennych jest więcej niż 12, łączyć je w tygodnie wg `agg` (cały zakres na wykresie) zamiast ucinać starsze punkty. Test: 40 dziennych pomiarów → 6–12 punktów obejmujących pierwszy i ostatni tydzień. Spec 7
+- [ ] 14.2 Jeden pomiar: pojedynczy sześciokąt i liczba, bez linii i pola. Test malowania i widgetu. Spec 7
+- [ ] 14.3 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -224,7 +232,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -382,3 +390,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 13.5 gotowe: test użycia akcentu w 5 motywach — „Rozmowa” i przyciski wypełnione: tło `accent`, tekst i ikona `onAccent`. Test znalazł akcent jako kolor cienkiej ikony: „Wyślij” w chacie i mikrofon w trakcie słuchania miały `accent` (w jasnych motywach ~2:1 na białym); teraz `accentStrong` (≥ 3:1), a „Wyślij” w trakcie odpowiedzi szary (`textMuted`), bo ikona z własnym kolorem nie szarzała. Goldeny chatu zaktualizowane (ciemniejsza ikona wysyłania; w Ciemnym bez zmian). Testy 531, analyze czysto. Na telefonie: chat — ikona samolotu wyraźna w 4 jasnych motywach, szara, gdy AI odpowiada; mikrofon w trakcie słuchania wyraźny.
 - 2026-12-08 · 13.6 gotowe: kolor fokusu (klawiatura, sterowanie przełącznikami) to `accentStrong` (24% krycia jako podświetlenie Materiala) zamiast szarego; test: kolor fokusu w 5 motywach + kontrast `accentStrong` ≥ 3:1 do `bg` i `surface`. Obrys jako osobna linia nie został dodany — Material 3 zaznacza fokus podświetleniem. Testy 536, analyze czysto. Na telefonie (opcjonalnie): klawiatura Bluetooth albo „Sterowanie przełącznikami” — zaznaczony element podświetlony fioletem/akcentem motywu.
 - 2026-12-08 · 13.7 gotowe — podsumowanie etapu 13 (audyt sekcji 6), do obejrzenia na telefonie: (1) motyw zostaje po pełnym zamknięciu apki, bez przejścia z Pudrowego przy starcie (także „Według systemu”, „Ogranicz ruch”, „Wibracje”); (2) chat — ikona „Wyślij” i mikrofon wyraźne w 4 jasnych motywach, „Wyślij” szare w trakcie odpowiedzi; (3) po deployu `chat`: dwa nowe kafelki pod rząd nie mają tego samego koloru; (4) fokus z klawiatury w kolorze akcentu. Tokeny = tabela ze specyfikacji, brak czerwieni (testy). Testy 536, `supabase/tests/run.sh` zielone. Etap 13 zamknięty.
+- 2026-12-08 · Etap 14 rozpisany (audyt sekcji 7; większość już zgodna i pod testami, stąd 3 zadania). 14.1 gotowe: wykres z więcej niż 12 kubełkami łączy kolejne kubełki w równe serie (wg `agg`), więc pokazuje cały zakres w 6–12 punktach; wcześniej ucinał starsze punkty (20 dni → widać było tylko 12 ostatnich). Decyzja w `docs/decisions.md`. Testy: 20 dni → 10 punktów od pierwszego do ostatniego dnia, 40 dni (`avg`, `sum`) → 6–12 punktów, suma zachowana. Testy 537, analyze czysto. Na telefonie: wykres metryki z codziennymi pomiarami przez kilka tygodni — linia obejmuje cały okres, podpisy miesięcy pasują.
