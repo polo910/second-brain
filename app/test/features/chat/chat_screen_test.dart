@@ -337,6 +337,49 @@ void main() {
       expect(find.byTooltip('Dodaj zdjęcie'), findsNothing);
     });
   });
+
+  testWidgets('stream error mid-answer: each retry repeats the same request', (
+    tester,
+  ) async {
+    final api = await pumpChat(tester);
+    await type(tester, 'dodaj mleko');
+    for (var i = 0; i < 2; i++) {
+      api.streams.last.add(const ChatDelta('Dod'));
+      api.streams.last.addError(Exception('connection reset'));
+      await api.emit(tester, const []);
+      await tester.tap(find.text('Spróbuj ponownie'));
+      await tester.pump();
+    }
+    expect(api.requests, hasLength(3));
+    expect(api.requests.map((r) => r.clientMsgId).toSet(), hasLength(1));
+    expect(api.requests.map((r) => r.text).toSet(), {'dodaj mleko'});
+    // A new message is a new operation: a new id.
+    await api.emit(tester, [const ChatDelta('Dodane.'), const ChatDone('m')]);
+    await type(tester, 'i chleb');
+    expect(api.requests.last.clientMsgId, isNot(api.requests[0].clientMsgId));
+  });
+
+  testWidgets('confirmation cut off: retry keeps its id and token', (
+    tester,
+  ) async {
+    final api = await pumpChat(tester);
+    await type(tester, 'schowaj siłownię');
+    await api.emit(tester, [
+      const ChatConfirm('tok', 'Schować kafelek „Siłownia”?'),
+      const ChatDone('m1'),
+    ]);
+    await tester.tap(find.widgetWithText(FilledButton, 'Schowaj'));
+    await tester.pump();
+    await api.emit(tester, [const ChatDelta('Scho')]); // dropped
+    await tester.tap(find.text('Spróbuj ponownie'));
+    await tester.pump();
+    final first = api.requests[1], again = api.requests[2];
+    expect(again.clientMsgId, first.clientMsgId);
+    expect(
+      [again.confirmToken, again.confirmAccept],
+      [first.confirmToken, first.confirmAccept],
+    );
+  });
 }
 
 class FakePicker implements PhotoPicker {
