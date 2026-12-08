@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: **11 — Ulepszenia (audyt specyfikacji 5.2–5.3)** (etapy 0–10 zamknięte; 0–8 zmergowane do `main`, 9–10 na `night`).
+Bieżący etap: brak — etapy 0–11 zamknięte (0–8 zmergowane do `main`, 9–11 na `night`). Następne źródło: dalszy audyt specyfikacji (kolejne sekcje).
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -178,7 +178,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 11.3 Ukończenie 100%: kafelek robi jeden podskok (skala 1 → 1,04 → 1) i na chwilę kilka bąbelków; tylko przy przejściu < 100% → 100%, bez dźwięku; przy ograniczeniu ruchu nic. Test. Spec 5.3
 - [x] 11.4 Zniknięcie kafelka: kurczy się i „wsiąka” (skala → 0 i krycie → 0, ~300 ms), zamiast znikać od razu. Test: w trakcie kafelek jest jeszcze narysowany, po animacji go nie ma. Spec 5.2 pkt 5
 - [x] 11.5 AI włożyło coś do kafelka: po zamknięciu chatu kafelki zmienione w trakcie rozmowy krótko się „napełniają” (lekkie wydęcie obrysu). Test: po powrocie z chatu zmieniony kafelek ma aktywne ciało z wydęciem, inne nie. Spec 5.3
-- [ ] 11.6 Otwarcie chatu: przycisk „Rozmowa” rozlewa się w panel od dołu (przejście trasy z obrysem od prostokąta przycisku do panelu). Test: w połowie przejścia obrys między przyciskiem a pełnym panelem. Spec 5.3
+- [x] 11.6 Otwarcie chatu: przycisk „Rozmowa” rozlewa się w panel od dołu (przejście trasy z obrysem od prostokąta przycisku do panelu). Test: w połowie przejścia obrys między przyciskiem a pełnym panelem. Spec 5.3
 
 ## Blokery
 
@@ -342,3 +342,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 11.3 gotowe: gdy postęp kafelka przechodzi na 100%, kafelek robi jeden podskok (skala 1 → 1,04 → 1, ~600 ms) i przez chwilę unosi się 5 bąbelków (białe kółka, gasną, 900 ms); bez dźwięku; nie przy pierwszym pokazaniu ani przy pozostawaniu na 100%; przy ograniczeniu ruchu nic. Warstwa bąbelków jest w stałym `Stack`, więc start nie przebudowuje kafelka (bez migotania). Testy: skala w trakcie > 1,03, bąbelki widoczne i znikają, brak powtórki, brak przy starcie i przy ograniczonym ruchu. Testy 458, analyze czysto. Na telefonie: odhaczyć wszystkie pozycje w „Na dziś” — jeden radosny podskok i bąbelki; czy bąbelki są widoczne w motywie jasnym (białe na pastelu) i nie za mocne w ciemnym.
 - 2026-12-08 · 11.4 gotowe: kafelek, który znika z pulpitu (schowany, uśpiony poza widokiem, usunięty przez synchronizację), przez 320 ms kurczy się do zera i gaśnie w swoim miejscu, pod pozostałymi kafelkami (`SoakAway`), bez dotyku i bez czytnika ekranu; przy ograniczeniu ruchu tylko gaśnie. „Cofnij” w trakcie od razu przywraca kafelek. Testy: w trakcie kafelek jeszcze narysowany i półprzezroczysty, po animacji go nie ma; cofnięcie w trakcie. Testy 460, analyze czysto. Na telefonie: schować kafelek z panelu — po zamknięciu panelu kafelek „wsiąka”, sąsiedzi dosuwają się; „Cofnij” przywraca go od razu.
 - 2026-12-08 · 11.5 gotowe: po zamknięciu chatu otwartego z pulpitu kafelki, których treść zmieniła się w trakcie rozmowy (tytuł, status, „Następne”, wartości klocków), po 350 ms krótko się „napełniają” — obrys wydyma się na zewnątrz i wraca z 1–2 drgnięciami (`SoftBody.swell`); przy ograniczeniu ruchu nic. Test: po zmianie w „Na dziś” w trakcie rozmowy i zamknięciu chatu symulowany jest „Na dziś” (wydęcie > 1 px), a nie Siłownia. Testy 461, analyze czysto. Na telefonie: w rozmowie dodać coś do „Na dziś”, zamknąć chat — ten kafelek lekko się wydyma; czy efekt jest widoczny, ale nie przesadny.
+- 2026-12-08 · 11.6 gotowe: chat otwiera się z przycisku „Rozmowa” — strona jest przycinana zaokrąglonym prostokątem, który rośnie od przycisku (160 × 56, dół ekranu, pełne zaokrąglenie) do całego ekranu (450 ms, easeOutCubic; zamykanie odwrotnie 300 ms); przy ograniczeniu ruchu samo przenikanie (`chatRevealRoute`, także z „Powiedz AI” w panelu). Testy: obrys na początku = przycisk, na końcu = cały ekran; w połowie przejścia obrys pośredni. Testy 463, analyze czysto. Na telefonie: dotknąć „Rozmowa” — przycisk rozlewa się w panel; zamknąć — panel zwija się z powrotem w dół; płynność w trybie profile. Etap 11 zamknięty.

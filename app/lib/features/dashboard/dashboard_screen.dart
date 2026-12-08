@@ -859,9 +859,80 @@ Future<void> openChat(
   String? tileId,
 }) async {
   if (!await ensureAiConsent(context, ref) || !context.mounted) return;
-  await Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => ChatScreen(tileId: tileId)));
+  await Navigator.of(context).push(
+    chatRevealRoute(
+      reduceMotion: MediaQuery.disableAnimationsOf(context),
+      builder: (_) => ChatScreen(tileId: tileId),
+    ),
+  );
+}
+
+/// Duration of the "Rozmowa" button spreading into the chat (spec 5.3).
+const chatRevealDuration = Duration(milliseconds: 450);
+
+/// Route where the "Rozmowa" button spreads into the chat panel: the page
+/// is clipped to a rounded rect growing from the button at the bottom
+/// center to the whole screen (spec 5.3). Reduced motion: a fade.
+PageRoute<void> chatRevealRoute({
+  required WidgetBuilder builder,
+  bool reduceMotion = false,
+}) => PageRouteBuilder<void>(
+  transitionDuration: reduceMotion
+      ? const Duration(milliseconds: 200)
+      : chatRevealDuration,
+  reverseTransitionDuration: reduceMotion
+      ? const Duration(milliseconds: 200)
+      : const Duration(milliseconds: 300),
+  pageBuilder: (context, _, _) => builder(context),
+  transitionsBuilder: (context, animation, _, child) {
+    if (reduceMotion) return FadeTransition(opacity: animation, child: child);
+    final t = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return AnimatedBuilder(
+      animation: t,
+      builder: (context, child) => ClipRRect(
+        key: const Key('chat-reveal'),
+        clipper: ChatRevealClipper(
+          t.value,
+          bottomInset: MediaQuery.paddingOf(context).bottom,
+        ),
+        child: child,
+      ),
+      child: child,
+    );
+  },
+);
+
+/// Clip of [chatRevealRoute] at progress [t]: from the button (160 × 56,
+/// bottom center, fully round) to the whole page (square corners).
+class ChatRevealClipper extends CustomClipper<RRect> {
+  ChatRevealClipper(this.t, {this.bottomInset = 0});
+  final double t;
+  final double bottomInset;
+
+  static const buttonSize = Size(160, chatButtonHeight);
+
+  @override
+  RRect getClip(Size size) {
+    final button = Rect.fromCenter(
+      center: Offset(
+        size.width / 2,
+        size.height - bottomInset - 16 - buttonSize.height / 2,
+      ),
+      width: buttonSize.width,
+      height: buttonSize.height,
+    );
+    final rect = Rect.lerp(button, Offset.zero & size, t)!;
+    final radius = buttonSize.height / 2 * (1 - t);
+    return RRect.fromRectAndRadius(rect, Radius.circular(radius));
+  }
+
+  @override
+  bool shouldReclip(ChatRevealClipper old) =>
+      old.t != t || old.bottomInset != bottomInset;
 }
 
 /// Height of the floating "Rozmowa" button (Material 3 extended FAB is fixed

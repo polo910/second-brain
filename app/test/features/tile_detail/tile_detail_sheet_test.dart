@@ -317,6 +317,40 @@ void main() {
     expect(peak, greaterThan(1));
   });
 
+  test('chat reveal goes from the button to the whole page (11.6)', () {
+    const size = Size(390, 844);
+    final start = ChatRevealClipper(0).getClip(size);
+    expect(start.width, 160);
+    expect(start.height, chatButtonHeight);
+    expect(start.center.dx, 195);
+    expect(start.tlRadiusX, chatButtonHeight / 2);
+    final end = ChatRevealClipper(1).getClip(size);
+    expect(end.outerRect, Offset.zero & size);
+    expect(end.tlRadiusX, 0);
+  });
+
+  testWidgets('"Rozmowa" spreads into the chat panel (11.6)', (tester) async {
+    final c = await pumpDashboard(
+      tester,
+      extra: [chatApiProvider.overrideWithValue(FakeChatApi())],
+    );
+    await c.read(aiConsentProvider.notifier).give();
+    await tester.tap(find.text('Rozmowa'));
+    await tester.pump();
+    await tester.pump(chatRevealDuration * 0.4);
+    RRect clip() {
+      final w = tester.widget<ClipRRect>(find.byKey(const Key('chat-reveal')));
+      return w.clipper!.getClip(const Size(390, 844));
+    }
+
+    final mid = clip();
+    expect(mid.width, inExclusiveRange(160, 390));
+    expect(mid.height, inExclusiveRange(chatButtonHeight, 844));
+    await tester.pump(chatRevealDuration);
+    expect(clip().outerRect, const Rect.fromLTWH(0, 0, 390, 844));
+    expect(find.byType(ChatScreen), findsOneWidget);
+  });
+
   testWidgets('tint buttons are 48 pt and labelled', (tester) async {
     await pumpDashboard(tester);
     await openToday(tester);
