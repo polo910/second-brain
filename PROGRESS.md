@@ -264,6 +264,15 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 20.1 Chip produktu, który pewnie się kończy, mówi to czytnikowi ekranu („mleko, pewnie się kończy”, tekst z l10n); test widgetu + test, że żaden tekst w `app_pl.arb` nie ocenia przydatności do jedzenia. Spec 10.5
 - [x] 20.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 21 — Ulepszenia (audyt specyfikacji 11)
+
+Źródło: audyt specyfikacji, sekcja 11 (przypomnienia i powiadomienia). Już zgodne i pod testami: pory dnia → godziny, główny blok, łączenie tej samej chwili, 4 lokalne dziennie, 48 zaplanowanych, cisza nocna z wyjątkiem podanej godziny, akcje Zrobione / Za godzinę / Jutro, `interval` 3 dni i milknie, `fixed` przepada, ukryta treść, zmiana czasu, prośba o zgodę dopiero przy pierwszej rzeczy; serwer: `remind_days_before` {7,1,0}, `skip locked`, 3 próby, `UNREGISTERED`, > 12 h nie wysyła, podsumowanie (znikający użytkownik, potwierdzenie bez modelu, następny termin). Zadanie w tle (WorkManager) świadomie odłożone (decyzja 2026-11-30). Brakuje:
+
+- [x] 21.1 `send_reminders`: kilka przypomnień o wydarzeniach jednego użytkownika w jednym przebiegu = jeden zbiorczy push (budżet: „jedno zbiorcze o wydarzeniach”); test Deno.
+- [ ] 21.2 Ton powiadomień: test, że teksty powiadomień w `app_pl.arb` i stałe teksty podsumowania/przypomnień w backendzie nie mają „!” ani „zapomnia”; zadanie bez godziny i okna → rano (`day_start` + 30 min) pod testem planera.
+- [ ] 21.3 Dokładne alarmy (Android): przełącznik w ustawieniach (domyślnie wyłączony); gdy włączony, tylko powiadomienia z godziną podaną wprost idą jako dokładne (po prośbie o `SCHEDULE_EXACT_ALARM`), reszta niedokładna; test z fałszywym planerem.
+- [ ] 21.4 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -284,7 +293,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -473,3 +482,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 19.2: etap 19 (audyt 10.3–10.4) zamknięty — prompt, kontekst i `refresh_tiles` zgodne ze specyfikacją, limity kontekstu pod testem. Na telefonie: nic nowego (zmiany tylko w testach backendu).
 - 2026-12-08 · 20.1: chip spiżarni, który pewnie się kończy (`ListEntry.runningOut`), czytnik ekranu czyta jako „mleko, pewnie się kończy” (l10n `pantryRunningOut`); widoczny tekst chipa bez zmian; test strażnik: brak w `app_pl.arb` słów o przydatności do jedzenia. Na telefonie: TalkBack na kafelku Lodówka w demo — „mleko, pewnie się kończy”.
 - 2026-12-08 · 20.2: etap 20 (audyt 10.5–10.6) zamknięty — funkcje specjalne i onboarding zgodne ze specyfikacją; jedyna luka (opis „pewnie się kończy”) naprawiona. Na telefonie: TalkBack na chipach Lodówki (wpis 20.1).
+- 2026-12-08 · 21.1: `send_reminders` grupuje przypomnienia o wydarzeniach jednego użytkownika z jednego przebiegu w jeden push („Urodziny mamy za 7 dni · Jutro: wizyta”), ponowienie i porzucanie dalej per rekord; test Deno. Na telefonie (po skonfigurowaniu Firebase): dwa wydarzenia z przypomnieniem tego samego dnia → jedno powiadomienie.

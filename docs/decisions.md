@@ -191,3 +191,4 @@
 - 2026-12-08 · Id metryki tworzonej w apce (suwak) = UUID v5 z `metric:<user_id>:<key>` zamiast losowego · `metrics` ma `unique (user_id, key)`; ta sama nowa metryka z dwóch urządzeń offline daje jeden upsert, a wpis dnia z drugiego urządzenia nie wskazuje odrzuconej metryki.
 - 2026-12-08 · „Pewnie się kończy” (10.5) przy chipie spiżarni tylko w opisie dla czytnika ekranu, widoczny tekst chipa bez zmian · chip ma być krótki, a kafelek Lodówka z filtrem `running_out` i jego status już mówią to wzrokowo.
 - 2026-12-08 · Etap 20 (audyt 10.5–10.6) ma 2 zadania · reszta obu sekcji jest już zgodna i pod testami; nie dopisuję zadań bez luki.
+- 2026-12-08 · Zbiorczy push o wydarzeniach (11): przypomnienia jednego użytkownika pobrane w tym samym przebiegu `send_reminders` idą jako jeden push, teksty złączone „ · ” · wszystkie mają ten sam `fire_at` (`day_start` + 60 min), więc to zwykle cała dzienna paczka; bez nowej kolumny ani tabeli.

@@ -124,3 +124,16 @@ dbTest("hidden content and users without devices", async (sql) => {
   assertEquals(fcm.sent.find((s) => s.token === "h-" + user)?.title, "Masz przypomnienie");
   assert((await sql`select sent_at from reminders where id = ${lonelyId}`)[0].sent_at !== null);
 });
+
+dbTest("several event reminders of one user due together: one combined push (spec 11)", async (sql) => {
+  const user = await newUser(sql);
+  await sql`insert into push_tokens (token, user_id, platform) values (${"c-" + user}, ${user}, 'android')`;
+  const a = await reminderFor(sql, user, "Urodziny mamy za 7 dni");
+  const b = await reminderFor(sql, user, "Jutro: wizyta");
+  const fcm = new FakeSender(() => "ok");
+  await runSendReminders({ admin: pgDb(sql, null), fcm });
+  const mine = fcm.sent.filter((s) => s.token === "c-" + user);
+  assertEquals(mine.length, 1);
+  assertEquals(mine[0].title.split(" · ").sort(), ["Jutro: wizyta", "Urodziny mamy za 7 dni"]);
+  for (const id of [a, b]) assert((await sql`select sent_at from reminders where id = ${id}`)[0].sent_at !== null);
+});

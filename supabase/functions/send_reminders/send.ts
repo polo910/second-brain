@@ -19,43 +19,46 @@ const maxAttempts = 3;
 /** "Masz przypomnienie" when the user hides notification content (11). */
 const hiddenTitle = "Masz przypomnienie";
 
+/** Several event reminders of one user due together become one push
+ *  (spec 11: the server's budget is the digest + one combined event push). */
+export function combinedText(texts: string[]): string {
+  return texts.join(" · ");
+}
+
 export async function runSendReminders(deps: SendDeps): Promise<{ sent: number; retry: number; dropped: number }> {
   const { admin, fcm } = deps;
   const claimed = ((await admin.rpc("claim_reminders", { p_limit: 100 })) ?? []) as Row[];
   const stats = { sent: 0, retry: 0, dropped: 0 };
-  const tokensOf = new Map<string, Row[]>();
-  const hideOf = new Map<string, boolean>();
+  const byUser = new Map<string, Row[]>();
+  for (const r of claimed) byUser.set(r.user_id as string, [...(byUser.get(r.user_id as string) ?? []), r]);
 
-  for (const r of claimed) {
-    const userId = r.user_id as string;
-    if (!tokensOf.has(userId)) {
-      tokensOf.set(userId, await admin.select("push_tokens", { eq: { user_id: userId } }));
-      const [p] = await admin.select("profiles", { eq: { id: userId } });
-      hideOf.set(userId, (p?.settings as Row | undefined)?.hide_notification_content === true);
-    }
-    const tokens = tokensOf.get(userId)!;
-    const hide = hideOf.get(userId)!;
-    const title = hide ? hiddenTitle : (r.body as string | null) ?? (r.title as string);
+  for (const [userId, rows] of byUser) {
+    let tokens = await admin.select("push_tokens", { eq: { user_id: userId } });
+    const [p] = await admin.select("profiles", { eq: { id: userId } });
+    const hide = (p?.settings as Row | undefined)?.hide_notification_content === true;
+    const title = hide ? hiddenTitle : combinedText(rows.map((r) => (r.body as string | null) ?? (r.title as string)));
     const results: SendResult[] = [];
     for (const t of tokens) {
       const res = await fcm.send(t.token as string, title, null);
       results.push(res);
       if (res === "unregistered") {
         await admin.delete("push_tokens", { eq: { token: t.token, user_id: userId } });
-        tokensOf.set(userId, tokensOf.get(userId)!.filter((x) => x.token !== t.token));
+        tokens = tokens.filter((x) => x.token !== t.token);
       }
     }
-    if (results.includes("ok") || tokens.length === 0) {
-      stats.sent += results.includes("ok") ? 1 : 0;
-      if (tokens.length === 0) stats.dropped++;
+    if (results.includes("ok") || results.length === 0) {
+      stats.sent += results.includes("ok") ? rows.length : 0;
+      if (results.length === 0) stats.dropped += rows.length;
       continue; // sent_at was set by the claim
     }
-    if (results.includes("retry") && (r.attempts as number) < maxAttempts) {
-      // Transient failure: free it for the next run.
-      await admin.update("reminders", { sent_at: null }, { eq: { id: r.id, user_id: userId } });
-      stats.retry++;
-    } else {
-      stats.dropped++;
+    for (const r of rows) {
+      if (results.includes("retry") && (r.attempts as number) < maxAttempts) {
+        // Transient failure: free it for the next run.
+        await admin.update("reminders", { sent_at: null }, { eq: { id: r.id, user_id: userId } });
+        stats.retry++;
+      } else {
+        stats.dropped++;
+      }
     }
   }
   return stats;
