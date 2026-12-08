@@ -2,9 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 import 'data/app_config.dart';
+import 'data/prefs.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'features/settings/app_lock.dart';
 import 'features/settings/motion.dart';
@@ -24,7 +26,18 @@ Future<void> main() async {
       publishableKey: config.publishableKey,
     );
   }
-  runApp(const ProviderScope(child: SecondBrainApp(home: AuthGate())));
+  SharedPreferences? prefs;
+  try {
+    prefs = await SharedPreferences.getInstance();
+  } on Object {
+    // Settings then keep their defaults.
+  }
+  runApp(
+    ProviderScope(
+      overrides: [prefsProvider.overrideWithValue(prefs)],
+      child: const SecondBrainApp(home: AuthGate()),
+    ),
+  );
 }
 
 class SecondBrainApp extends ConsumerWidget {

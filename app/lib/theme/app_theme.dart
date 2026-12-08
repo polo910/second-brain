@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/prefs.dart';
 
 import 'tokens.dart';
 
@@ -34,12 +37,50 @@ class FixedTheme extends ThemeChoice {
   int get hashCode => id.hashCode;
 }
 
-/// Current theme choice. Default: Powder.
+/// Current theme choice. Default: Powder. Remembered on this phone
+/// ("system" or the theme name); read in main, so the first frame already
+/// has the saved theme.
 class ThemeChoiceNotifier extends Notifier<ThemeChoice> {
-  @override
-  ThemeChoice build() => const FixedTheme(AppThemeId.powder);
+  static const prefKey = 'theme';
 
-  void select(ThemeChoice choice) => state = choice;
+  bool _changed = false;
+
+  @override
+  ThemeChoice build() {
+    if (ref.read(prefsProvider) case final prefs?) {
+      return parse(prefs.getString(prefKey));
+    }
+    _load();
+    return const FixedTheme(AppThemeId.powder);
+  }
+
+  Future<void> _load() async {
+    try {
+      final saved = (await SharedPreferences.getInstance()).getString(prefKey);
+      if (saved != null && !_changed && ref.mounted) state = parse(saved);
+    } on Object {
+      // No storage (e.g. in tests): keep the default.
+    }
+  }
+
+  void select(ThemeChoice choice) {
+    _changed = true;
+    state = choice;
+    SharedPreferences.getInstance()
+        .then((p) => p.setString(prefKey, encode(choice)))
+        .ignore();
+  }
+
+  static String encode(ThemeChoice c) => switch (c) {
+    FollowSystem() => 'system',
+    FixedTheme(:final id) => id.name,
+  };
+
+  static ThemeChoice parse(String? s) {
+    if (s == 'system') return const FollowSystem();
+    final id = AppThemeId.values.where((t) => t.name == s).firstOrNull;
+    return FixedTheme(id ?? AppThemeId.powder);
+  }
 }
 
 final themeChoiceProvider = NotifierProvider<ThemeChoiceNotifier, ThemeChoice>(

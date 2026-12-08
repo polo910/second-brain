@@ -2,9 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/prefs.dart';
+
 /// An on/off setting of this phone, remembered in shared preferences
-/// (like the app lock). Starts with [fallback] and switches to the saved
-/// value as soon as it is read.
+/// (like the app lock). Read at once when [prefsProvider] has them;
+/// otherwise starts with [fallback] and switches to the saved value as
+/// soon as it is read.
 abstract class SavedSwitch extends Notifier<bool> {
   String get key;
   bool get fallback;
@@ -13,6 +16,9 @@ abstract class SavedSwitch extends Notifier<bool> {
 
   @override
   bool build() {
+    if (ref.read(prefsProvider) case final prefs?) {
+      return prefs.getBool(key) ?? fallback;
+    }
     _load();
     return fallback;
   }
