@@ -2,7 +2,15 @@ import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:second_brain/data/auth_service.dart';
+import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/data/realtime.dart';
+import 'package:second_brain/data/sync.dart';
+
+import 'sync_test.dart' show FakeRemote;
 
 class FakeFeed implements ChangeFeed {
   final controller = StreamController<String>.broadcast(sync: true);
@@ -81,5 +89,64 @@ void main() {
       isNull,
     );
     expect(changedTable({'event': 'INSERT', 'payload': 'x'}), isNull);
+  });
+
+  test('not a synced table, or no table: ignored', () {
+    expect(changedTable({'table': 'messages'}), isNull);
+    expect(
+      changedTable({
+        'payload': {'table': 'ai_usage'},
+      }),
+      isNull,
+    );
+    expect(changedTable({'payload': 'text'}), isNull);
+    expect(changedTable({}), isNull);
+    expect(changedTable({'table': 42}), isNull);
+  });
+
+  test('starting again replaces the old subscription', () {
+    fakeAsync((async) {
+      final feed = FakeFeed();
+      var pulls = 0;
+      final rt = RealtimeSync(feed: feed, pull: () async => pulls++)
+        ..start('u1')
+        ..start('u2');
+      expect(feed.subscribedFor, 'u2');
+      feed.controller.add('items');
+      async.elapse(const Duration(seconds: 1));
+      expect(pulls, 1, reason: 'one listener, one pull');
+      rt.stop();
+    });
+  });
+
+  group('realtimeSyncProvider', () {
+    test('null without a signed-in user or sync (demo)', () {
+      final c = ProviderContainer(
+        overrides: [changeFeedProvider.overrideWithValue(FakeFeed())],
+      );
+      addTearDown(c.dispose);
+      expect(c.read(realtimeSyncProvider), isNull);
+    });
+
+    test('subscribes for the user and stops when disposed', () {
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      final db = LocalDb(NativeDatabase.memory());
+      addTearDown(db.close);
+      final feed = FakeFeed();
+      final c = ProviderContainer(
+        overrides: [
+          changeFeedProvider.overrideWithValue(feed),
+          syncServiceProvider.overrideWithValue(SyncService(db, FakeRemote())),
+          authUserProvider.overrideWithValue(
+            const AsyncData(AuthUser(id: 'u7')),
+          ),
+        ],
+      );
+      expect(c.read(realtimeSyncProvider), isNotNull);
+      expect(feed.subscribedFor, 'u7');
+      expect(feed.controller.hasListener, isTrue);
+      c.dispose();
+      expect(feed.controller.hasListener, isFalse);
+    });
   });
 }
