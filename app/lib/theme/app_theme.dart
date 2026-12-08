@@ -202,6 +202,11 @@ ThemeData buildTheme(ThemeTokens t) {
       ),
       actionTextColor: snackActionColor(t),
     ),
+    // No red (spec 6): `gentle` marks an error border, but it is a fill
+    // color too light for text, so the error message itself is in `text`.
+    inputDecorationTheme: InputDecorationTheme(
+      errorStyle: TextStyle(color: t.text, fontFamily: appFontFamily),
+    ),
     radioTheme: RadioThemeData(
       fillColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? strong : t.textMuted,
