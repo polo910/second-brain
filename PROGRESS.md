@@ -273,6 +273,15 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 21.3 Dokładne alarmy (Android): przełącznik w ustawieniach (domyślnie wyłączony); gdy włączony, tylko powiadomienia z godziną podaną wprost idą jako dokładne (po prośbie o `SCHEDULE_EXACT_ALARM`), reszta niedokładna; test z fałszywym planerem.
 - [x] 21.4 Podsumowanie etapu w Dzienniku.
 
+## Etap 22 — Ulepszenia (audyt specyfikacji 12)
+
+Źródło: audyt specyfikacji, sekcja 12 (prywatność, bezpieczeństwo, koszty). Już zgodne i pod testami: zgoda AI (niezaznaczona, z treściami o zdrowiu, `consent_required`, wycofanie), „Asystent AI” w nagłówku, filtr zdrowia w `remember_fact`, oświadczenie o pełnoletności, eksport, usunięcie konta, historii chatu i faktów, „Zgłoś”, zdjęcia bez EXIF i kasowane po 30 dniach, RLS dwóch kont, sekrety tylko w funkcjach, potwierdzenia działań masowych, 10 wiadomości/min, 60 szybkich wpisów/h, 6 obrotów i 12 narzędzi, prywatny bucket. Brakuje:
+
+- [x] 22.1 Testy limitów 150 wiadomości na dobę i 10 zdjęć na dobę → `rate_limited` bez wywołania modelu (Deno). Spec 12
+- [ ] 22.2 Test strażnik logów: każde `console.*` w `supabase/functions` loguje tylko stały tekst albo nazwę błędu (bez treści wiadomości i tytułów). Spec 12
+- [ ] 22.3 „Usuń zdjęcia lodówki” w sekcji Prywatność (zdjęcia „wcześniej na żądanie”): usuwa pliki z własnego folderu `photos/{user_id}/` (polityka delete już jest), z potwierdzeniem i komunikatem; test widgetu z fałszywym API. Spec 12
+- [ ] 22.4 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -293,7 +302,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -486,3 +495,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 21.2: testy tonu — teksty `notif*` w `app_pl.arb` oraz stałe teksty serwera (podsumowanie, `reminderBody`) bez „!” i „zapomnia”; planer: zadanie bez godziny i okna → `day_start` + 30 min („Dziś rano: rachunki”, zgodnie z decyzją 2026-11-30). Kod bez zmian. Na telefonie: nic nowego.
 - 2026-12-08 · 21.3: przełącznik „Dokładne godziny przypomnień” w Ustawieniach (tylko Android, domyślnie wyłączony); włączenie prosi system o dokładne alarmy (odmowa → zostaje wyłączony); `Planned.exact` tylko dla godziny podanej wprost, planer systemowy czyta ustawienie sam (działa też w tle); w manifeście `SCHEDULE_EXACT_ALARM`; goldeny ustawień odświeżone. Na telefonie (Android 14): włączyć przełącznik → otwiera się ekran systemowy „Alarmy i przypomnienia”; po zgodzie przypomnienie „o 23:00” przychodzi co do minuty, a „wieczorem” dalej z opóźnieniem; po odmowie przełącznik wraca na wyłączony.
 - 2026-12-08 · 21.4: etap 21 (audyt 11) zamknięty — zbiorczy push o wydarzeniach, testy tonu i domyślnej pory zadań, opcjonalne dokładne alarmy. Na telefonie: wpis 21.3 (przełącznik i ekran systemowy na Androidzie 14, dokładność „o 23:00”) oraz 21.1 po skonfigurowaniu Firebase. Zadanie odnawiania w tle (WorkManager) dalej odłożone wg decyzji 2026-11-30.
+- 2026-12-08 · 22.1: test Deno limitów dobowych — 150 wiadomości z ostatniej doby i 10 zdjęć na dobę → `rate_limited` bez wywołania modelu; starsze niż doba się nie liczą, tekst po limicie zdjęć dalej przechodzi. Kod bez zmian. Na telefonie: nic.

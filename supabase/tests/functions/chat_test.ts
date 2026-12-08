@@ -326,3 +326,29 @@ dbTest("at most 10 photos a day; text messages still go through", async (sql) =>
   const plain = await chat(sql, user, [text("Jasne.")]);
   assertEquals(plain.names.at(-1), "done");
 });
+
+dbTest("150 messages a day and 10 photos a day, then rate_limited without a model call (12)", async (sql) => {
+  const user = await consentingUser(sql);
+  // Spread over the last day, none in the last minute.
+  await sql`insert into messages (user_id, role, content, created_at)
+    select ${user}, 'user', 'x', now() - (g * interval '5 minutes') from generate_series(1, ${limits.perDay}) g`;
+  const busy = await chat(sql, user, [text("x")]);
+  assertEquals(busy.events, [{ event: "error", data: { code: "rate_limited", retryable: true } }]);
+  assertEquals(busy.provider.requests.length, 0);
+  // Older than a day: does not count.
+  await sql`update messages set created_at = now() - interval '25 hours' where user_id = ${user}`;
+  assertEquals((await chat(sql, user, [text("ok")])).names, ["delta", "done"]);
+
+  const photos = await consentingUser(sql);
+  await sql`insert into messages (user_id, role, content, meta, created_at)
+    select ${photos}, 'user', '[zdjęcie]', jsonb_build_object('image_path', ${photos} || '/' || g || '.jpg'),
+           now() - (g * interval '10 minutes') from generate_series(1, ${limits.photosPerDay}) g`;
+  const files = new MemoryFiles();
+  const path = `${photos}/${crypto.randomUUID()}.jpg`;
+  files.put("photos", path, new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
+  const tooMany = await chat(sql, photos, [text("x")], { text: null, image_path: path }, files);
+  assertEquals(tooMany.events, [{ event: "error", data: { code: "rate_limited", retryable: true } }]);
+  assertEquals(tooMany.provider.requests.length, 0);
+  // Text messages still go through.
+  assertEquals((await chat(sql, photos, [text("ok")])).names, ["delta", "done"]);
+});
