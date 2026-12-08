@@ -123,6 +123,11 @@ final dashboardTilesProvider = NotifierProvider<DashboardTiles, List<Tile>>(
 /// Long press before a tile can be dragged (spec 4.5).
 const dragDelay = Duration(milliseconds: 400);
 
+/// Autoscroll while dragging: zone at the list's top and bottom edge and
+/// the fastest step per 16 ms tick (~750 px/s at the very edge).
+const autoScrollEdge = 72.0;
+const autoScrollMaxStep = 12.0;
+
 /// How fast a long-pressed tile grows when picked up and shrinks on drop.
 const liftDuration = Duration(milliseconds: 180);
 
@@ -222,6 +227,8 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     _pushTokens?.cancel();
     _lifecycle.dispose();
     _settle?.cancel();
+    _autoScroll?.cancel();
+    scroll.dispose();
     simulator.dispose();
     super.dispose();
   }
@@ -261,6 +268,53 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   Offset _lastVelocity = Offset.zero;
   Duration _lastMoveTime = Duration.zero;
 
+  /// The dashboard list; scrolls by itself while a dragged tile is held
+  /// near its top or bottom edge (Dziennik 0.11: autoscroll).
+  final scroll = ScrollController();
+  final _listKey = GlobalKey();
+  Timer? _autoScroll;
+  double _scrollAtStart = 0;
+  Offset _finger = Offset.zero;
+
+  double get _scrollOffset => scroll.hasClients ? scroll.offset : 0;
+
+  /// Scroll step for one 16 ms tick: up to [autoScrollMaxStep] px, more the
+  /// deeper the finger is in the [autoScrollEdge] zone; 0 outside it.
+  double _autoScrollStep() {
+    final box = _listKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return 0;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final bottom = top + box.size.height;
+    final y = _finger.dy;
+    if (y < top + autoScrollEdge) {
+      return -autoScrollMaxStep *
+          ((top + autoScrollEdge - y) / autoScrollEdge).clamp(0, 1);
+    }
+    if (y > bottom - autoScrollEdge) {
+      return autoScrollMaxStep *
+          ((y - (bottom - autoScrollEdge)) / autoScrollEdge).clamp(0, 1);
+    }
+    return 0;
+  }
+
+  void _tickAutoScroll(Timer t) {
+    if (draggingId == null || !scroll.hasClients || !mounted) {
+      t.cancel();
+      _autoScroll = null;
+      return;
+    }
+    final step = _autoScrollStep();
+    if (step == 0) return;
+    final pos = scroll.position;
+    final next = (pos.pixels + step).clamp(
+      pos.minScrollExtent,
+      pos.maxScrollExtent,
+    );
+    if (next == pos.pixels) return;
+    scroll.jumpTo(next);
+    updateDrag(_finger); // the tile stays under the finger
+  }
+
   Widget _dragGestures(TilePlacement p, Widget child) {
     if (!isDraggable(p.tile)) return child;
     return RawGestureDetector(
@@ -293,6 +347,13 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
       _lastVelocity = Offset.zero;
     });
     _lastMoveTime = Duration.zero;
+    _finger = finger;
+    _scrollAtStart = _scrollOffset;
+    _autoScroll?.cancel();
+    _autoScroll = Timer.periodic(
+      const Duration(milliseconds: 16),
+      _tickAutoScroll,
+    );
   }
 
   void updateDrag(Offset finger) {
@@ -304,7 +365,11 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
         .where((p) => p.tile.id == id)
         .firstOrNull;
     if (placement == null) return;
-    final topLeft = _startTopLeft + (finger - _fingerStart);
+    _finger = finger;
+    final topLeft =
+        _startTopLeft +
+        (finger - _fingerStart) +
+        Offset(0, _scrollOffset - _scrollAtStart);
 
     // Outline reacts to acceleration (spec 5.2). Sampled once per frame
     // on the frame clock: several pointer events arrive within the same
@@ -346,6 +411,8 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     if (id == null || order == null) return;
     // Haptics on drop too, like picking up (7.15).
     if (ref.read(hapticsSettingProvider)) HapticFeedback.lightImpact();
+    _autoScroll?.cancel();
+    _autoScroll = null;
     simulator.handleFor(id).body?.drag(Offset.zero);
     if (!_sameOrder(order, _orderAtStart)) {
       ref.read(dashboardTilesProvider.notifier).reorder(order, id);
@@ -515,6 +582,8 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
           body: SafeArea(
             bottom: false,
             child: ListView(
+              key: _listKey,
+              controller: scroll,
               // The last tile scrolls fully above the "Rozmowa" button and the
               // system navigation bar (edge to edge).
               padding: EdgeInsets.only(

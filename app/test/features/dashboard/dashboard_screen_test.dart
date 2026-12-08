@@ -517,6 +517,64 @@ void main() {
     expect(state.draggingId, isNull);
   });
 
+  testWidgets('dragging near the bottom edge scrolls the list (autoscroll)', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    expect(state.scroll.position.maxScrollExtent, greaterThan(100));
+    expect(state.scroll.offset, 0);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Siłownia')),
+    );
+    await tester.pump(dragDelay + const Duration(milliseconds: 50));
+    expect(state.draggingId, 'sample-gym');
+
+    // In the middle of the screen nothing scrolls.
+    await gesture.moveTo(const Offset(200, 420));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(state.scroll.offset, 0);
+
+    // Held at the bottom edge: the list scrolls and the tile stays under
+    // the finger.
+    final view = tester.view.physicalSize / tester.view.devicePixelRatio;
+    await gesture.moveTo(Offset(200, view.height - 10));
+    await tester.pump(const Duration(milliseconds: 16));
+    final tileBefore = tester.getTopLeft(
+      find.byKey(const ValueKey('sample-gym')),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final scrolled = state.scroll.offset;
+    expect(scrolled, greaterThan(50));
+    final tileAfter = tester.getTopLeft(
+      find.byKey(const ValueKey('sample-gym')),
+    );
+    expect((tileAfter.dy - tileBefore.dy).abs(), lessThan(1));
+
+    // Back to the middle: scrolling stops; dropping stops it for good.
+    await gesture.moveTo(const Offset(200, 420));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final held = state.scroll.offset;
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(state.scroll.offset, held);
+    await gesture.up();
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(state.draggingId, isNull);
+  });
+
   testWidgets('a short press does not start a drag', (tester) async {
     await pumpDashboard(tester);
     final gesture = await tester.startGesture(
