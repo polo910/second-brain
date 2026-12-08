@@ -184,6 +184,31 @@ void main() {
     });
   });
 
+  group('nextUpDone (D4)', () {
+    const list = EntriesData([
+      ListEntry(id: 'i1', label: 'Pranie', done: true),
+      ListEntry(id: 'i2', label: 'Odkurzanie'),
+    ]);
+    test('by text, ignoring case and spaces', () {
+      expect(nextUpDone(const NextUp(text: ' pranie'), [null, list]), isTrue);
+      expect(nextUpDone(const NextUp(text: 'odkurzanie'), [list]), isFalse);
+    });
+    test('by item or routine id before text', () {
+      expect(
+        nextUpDone(const NextUp(text: 'pranie', itemId: 'i2'), [list]),
+        isFalse,
+      );
+      expect(
+        nextUpDone(const NextUp(text: 'x', routineId: 'i1'), [list]),
+        isTrue,
+      );
+    });
+    test('no matching entry: shown', () {
+      expect(nextUpDone(const NextUp(text: 'nogi'), [list]), isFalse);
+      expect(nextUpDone(const NextUp(text: 'nogi'), const []), isFalse);
+    });
+  });
+
   group('checklist', () {
     testWidgets('shows max_visible entries and "+N więcej"', (tester) async {
       await pumpBlock(

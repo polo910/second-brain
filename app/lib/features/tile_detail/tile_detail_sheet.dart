@@ -129,6 +129,7 @@ class TileDetailSheet extends ConsumerWidget {
             size: TileSize.large,
             now: now,
             data: i < values.length ? values[i] : null,
+            tileData: values,
             onSlide: (value) =>
                 ref.read(entryActionsProvider).setSlider(tile, block, value),
           ),

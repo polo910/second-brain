@@ -24,7 +24,9 @@ String tileSemanticLabel({
       case BlockType.status:
         if (aiVisible && tile.statusText != null) parts.add(tile.statusText!);
       case BlockType.nextUp:
-        if (aiVisible && tile.nextUp != null) {
+        if (aiVisible &&
+            tile.nextUp != null &&
+            !nextUpDone(tile.nextUp!, data)) {
           parts.add(nextUpText(l10n, tile.nextUp!));
         }
       case BlockType.progress:

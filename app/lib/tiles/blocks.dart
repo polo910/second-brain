@@ -97,6 +97,24 @@ String? statSemanticText(
   return data.label == null ? v : l10n.chartValue(data.label!, v);
 }
 
+/// Whether [next] points at an entry of the tile that is already done:
+/// by `item_id` / `routine_id`, or (no id) by the same text. Such a
+/// suggestion is hidden until the AI writes a new one (D4).
+bool nextUpDone(NextUp next, List<BlockData?> tileData) {
+  final text = next.text.trim().toLowerCase();
+  final id = next.itemId ?? next.routineId;
+  for (final d in tileData) {
+    if (d is! EntriesData) continue;
+    for (final e in d.entries) {
+      final same = id != null
+          ? e.id == id
+          : e.label.trim().toLowerCase() == text;
+      if (same) return e.done;
+    }
+  }
+  return false;
+}
+
 /// Builds the widget of one block. Returns null when there is nothing
 /// to show (e.g. an expired AI text or missing data).
 Widget? buildBlock({
@@ -105,6 +123,7 @@ Widget? buildBlock({
   required TileSize size,
   required DateTime now,
   BlockData? data,
+  List<BlockData?> tileData = const [],
   void Function(ListEntry entry)? onToggle,
   void Function(double value)? onSlide,
 }) {
@@ -114,6 +133,7 @@ Widget? buildBlock({
     size: size,
     now: now,
     data: data,
+    tileData: tileData,
     onToggle: onToggle,
     onSlide: onSlide,
   );
@@ -133,6 +153,7 @@ Widget? _buildBlock({
   required TileSize size,
   required DateTime now,
   BlockData? data,
+  List<BlockData?> tileData = const [],
   void Function(ListEntry entry)? onToggle,
   void Function(double value)? onSlide,
 }) {
@@ -144,7 +165,11 @@ Widget? _buildBlock({
       return StatusBlock(text: text);
     case BlockType.nextUp:
       final next = tile.nextUp;
-      if (next == null || !tile.aiTextVisibleAt(now)) return null;
+      if (next == null ||
+          !tile.aiTextVisibleAt(now) ||
+          nextUpDone(next, tileData)) {
+        return null;
+      }
       return NextUpBlock(nextUp: next);
     case BlockType.progress:
       if (data is! ProgressData) return null;

@@ -128,6 +128,20 @@ void main() {
     expect(find.text('4 z 5'), findsOneWidget);
   });
 
+  testWidgets('"Następne" hides once its entry is checked (D4)', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    expect(find.text('Następne: pranie, ~10 min'), findsOneWidget);
+    await tester.tap(find.text('Pranie'));
+    await tester.pump();
+    expect(find.textContaining('Następne'), findsNothing);
+    // Unchecking brings it back.
+    await tester.tap(find.text('Pranie'));
+    await tester.pump();
+    expect(find.text('Następne: pranie, ~10 min'), findsOneWidget);
+  });
+
   testWidgets('only the touched tile and its neighbors are simulated', (
     tester,
   ) async {

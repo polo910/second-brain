@@ -658,6 +658,7 @@ List<Widget> _blocks(
         size: p.size,
         now: now,
         data: i < values.length ? values[i] : null,
+        tileData: values,
         onToggle: (entry) =>
             ref.read(entryActionsProvider).toggle(p.tile.id, i, entry),
         onSlide: (value) => ref
