@@ -472,6 +472,18 @@ class _EntryRow extends ConsumerWidget {
                 title: Text(l10n.entryMove),
                 onTap: () => Navigator.pop(context, 'move'),
               ),
+            // Only items have a due date (routines and events have their
+            // own schedule); demo entries are not items.
+            if (entry.source == EntrySource.item) ...[
+              ListTile(
+                title: Text(l10n.entryDue),
+                onTap: () => Navigator.pop(context, 'due'),
+              ),
+              ListTile(
+                title: Text(l10n.entryNoDue),
+                onTap: () => Navigator.pop(context, 'no-due'),
+              ),
+            ],
             ListTile(
               title: Text(l10n.entryDelete),
               onTap: () => Navigator.pop(context, 'delete'),
@@ -508,6 +520,18 @@ class _EntryRow extends ConsumerWidget {
         if (to != null) {
           await _actions(ref).move(tile.id, blockIndex, entry, to);
         }
+      case 'due':
+        final now = ref.read(clockProvider)();
+        final today = DateTime(now.year, now.month, now.day);
+        final day = await showDatePicker(
+          context: context,
+          initialDate: today,
+          firstDate: DateTime(today.year - 1),
+          lastDate: DateTime(today.year + 5),
+        );
+        if (day != null) await _actions(ref).setDue(entry, day);
+      case 'no-due':
+        await _actions(ref).setDue(entry, null);
       case 'delete':
         if (context.mounted) unawaited(_delete(context, ref));
     }

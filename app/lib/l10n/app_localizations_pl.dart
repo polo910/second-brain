@@ -125,6 +125,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get entryMove => 'Przenieś do innego kafelka';
 
   @override
+  String get entryDue => 'Zmień termin';
+
+  @override
+  String get entryNoDue => 'Bez terminu';
+
+  @override
   String get entryDelete => 'Usuń';
 
   @override

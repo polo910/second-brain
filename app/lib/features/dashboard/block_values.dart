@@ -209,6 +209,17 @@ class EntryActions {
     _sync();
   }
 
+  /// Sets or clears (null) the day an item is due (4.6). Only items have a
+  /// due date; demo entries do not change.
+  Future<void> setDue(ListEntry e, DateTime? day) async {
+    final db = _db;
+    if (db == null || e.source != EntrySource.item) return;
+    await db.patchRow('items', e.id, {
+      'due_date': day == null ? null : isoDay(day),
+    });
+    _sync();
+  }
+
   /// Tiles an entry can be moved to.
   List<Tile> moveTargets(String fromTileId) => [
     for (final t in ref.read(dashboardTilesProvider))

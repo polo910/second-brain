@@ -265,6 +265,18 @@ abstract class AppLocalizations {
   /// **'Przenieś do innego kafelka'**
   String get entryMove;
 
+  /// No description provided for @entryDue.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zmień termin'**
+  String get entryDue;
+
+  /// No description provided for @entryNoDue.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez terminu'**
+  String get entryNoDue;
+
   /// No description provided for @entryDelete.
   ///
   /// In pl, this message translates to:

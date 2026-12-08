@@ -136,6 +136,8 @@
   "tileHide": "Schowaj kafelek",
   "entryRename": "Zmień nazwę",
   "entryMove": "Przenieś do innego kafelka",
+  "entryDue": "Zmień termin",
+  "entryNoDue": "Bez terminu",
   "entryDelete": "Usuń",
   "entryDeleted": "Usunięto: {label}",
   "@entryDeleted": {

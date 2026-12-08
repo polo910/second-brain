@@ -1,7 +1,10 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/chat_api.dart';
+import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/features/chat/chat_screen.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
@@ -182,6 +185,79 @@ void main() {
     await tester.tap(find.text('Zapisz'));
     await settle(tester);
     expect(inSheet(find.text('Pranie ręczników')), findsOneWidget);
+  });
+
+  testWidgets('"Zmień termin" only for items; picking a day saves it (31.1)', (
+    tester,
+  ) async {
+    // Demo entries are not items: no due date options.
+    await pumpDashboard(tester);
+    await openToday(tester);
+    await tester.longPress(inSheet(find.text('Pranie')));
+    await settle(tester);
+    expect(find.text('Zmień termin'), findsNothing);
+  });
+
+  testWidgets('signed in: an item gets a due day or none (31.1)', (
+    tester,
+  ) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = LocalDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db
+        .into(db.items)
+        .insert(
+          ItemsCompanion.insert(
+            id: 'i1',
+            userId: 'u1',
+            kind: 'task',
+            title: 'Pranie',
+          ),
+        );
+    await pumpDashboard(
+      tester,
+      extra: [
+        localDbProvider.overrideWithValue(db),
+        dashboardTilesProvider.overrideWith(() => DashboardTiles(sampleTiles)),
+        blockDataProvider.overrideWithValue({
+          'sample-today': const [
+            null,
+            null,
+            EntriesData([
+              ListEntry(id: 'i1', label: 'Pranie', source: EntrySource.item),
+              ListEntry(id: 'r1', label: 'Zęby', source: EntrySource.routine),
+            ]),
+          ],
+        }),
+      ],
+    );
+    await openToday(tester);
+
+    // A routine has its own schedule.
+    await tester.longPress(inSheet(find.text('Zęby')));
+    await settle(tester);
+    expect(find.text('Zmień termin'), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await settle(tester);
+
+    await tester.longPress(inSheet(find.text('Pranie')));
+    await settle(tester);
+    await tester.tap(find.text('Zmień termin'));
+    await settle(tester);
+    await tester.tap(find.text('26'));
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    var item = await db.select(db.items).getSingle();
+    expect(item.dueDate, '2026-11-26');
+    final queued = await db.pendingOutbox();
+    expect(queued.last.target, 'items');
+
+    await tester.longPress(inSheet(find.text('Pranie')));
+    await settle(tester);
+    await tester.tap(find.text('Bez terminu'));
+    await settle(tester);
+    item = await db.select(db.items).getSingle();
+    expect(item.dueDate, isNull);
   });
 
   testWidgets('move an entry to another tile', (tester) async {
