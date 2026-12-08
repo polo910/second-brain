@@ -178,6 +178,9 @@ ThemeData buildTheme(ThemeTokens t) {
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: t.bg,
+    // Keyboard / switch access focus is marked with accentStrong (spec 6),
+    // not Material's grey overlay.
+    focusColor: t.accentStrong.withValues(alpha: 0.24),
     fontFamily: appFontFamily,
     textTheme: appTextTheme(t),
     // AppBars set their own bar style; keep it the same as the app's.
