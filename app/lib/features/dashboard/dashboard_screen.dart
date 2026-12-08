@@ -573,6 +573,29 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     return shown;
   }
 
+  /// Grid layouts computed (performance test, 29.5).
+  @visibleForTesting
+  int layoutCount = 0;
+
+  ({List<Tile> tiles, double width, double scale, GridLayout layout})?
+  _layoutMemo;
+
+  /// The grid layout, computed again only when the tiles, their order, the
+  /// width or the text scale change (29.5).
+  GridLayout _layoutFor(List<Tile> tiles, double width, double scale) {
+    final m = _layoutMemo;
+    if (m != null &&
+        identical(m.tiles, tiles) &&
+        m.width == width &&
+        m.scale == scale) {
+      return m.layout;
+    }
+    layoutCount++;
+    final layout = layoutGrid(tiles, width, heightScale: scale);
+    _layoutMemo = (tiles: tiles, width: width, scale: scale, layout: layout);
+    return layout;
+  }
+
   /// Scaffold under the dashboard's own messenger; the tile panel opens
   /// from its context so undo bars stay on the dashboard (D2).
   final _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -704,10 +727,10 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                         ? tiles
                         : _shownInOrder(tiles, order);
                     final previous = this.layout;
-                    final layout = this.layout = layoutGrid(
+                    final layout = this.layout = _layoutFor(
                       shown,
                       constraints.maxWidth,
-                      heightScale: MediaQuery.textScalerOf(context).scale(1),
+                      MediaQuery.textScalerOf(context).scale(1),
                     );
                     _trackLeaving(previous, layout);
                     final firstBuild = _seen == null;

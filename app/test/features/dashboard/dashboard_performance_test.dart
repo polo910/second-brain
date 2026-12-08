@@ -147,6 +147,7 @@ void main() {
     }
 
     final builds = state.buildCount;
+    final layouts = state.layoutCount;
     debugTileBuilds.clear();
     const frames = 40;
     for (var i = 0; i < frames; i++) {
@@ -157,6 +158,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
     expect(state.buildCount - builds, lessThanOrEqualTo(frames));
+    // The grid is laid out again only when the order changes (29.5).
+    expect(state.layoutCount - layouts, greaterThan(0), reason: 'reordered');
+    expect(state.layoutCount - layouts, lessThan(frames ~/ 4));
     // Tiles are rebuilt only when their place changes (a few reorders on
     // the way), not on every frame of the drag.
     for (final e in debugTileBuilds.entries) {
@@ -164,5 +168,26 @@ void main() {
     }
     await gesture.up();
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('the grid layout is reused until tiles, width or text scale '
+      'change', (tester) async {
+    final state = await pumpDashboard(tester);
+    final layouts = state.layoutCount;
+    // A rebuild with nothing new keeps the layout.
+    final builds = state.buildCount;
+    tester.element(find.byType(DashboardScreen)).markNeedsBuild();
+    await tester.pump();
+    expect(state.buildCount, builds + 1);
+    expect(state.layoutCount, layouts);
+    // Wider screen: laid out again.
+    tester.view.physicalSize = const Size(420, 600);
+    await tester.pump();
+    expect(state.layoutCount, layouts + 1);
+    // Bigger text: laid out again.
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pump();
+    expect(state.layoutCount, layouts + 2);
   });
 }
