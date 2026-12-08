@@ -362,6 +362,15 @@ class SoftBody {
     _wake();
   }
 
+  /// The whole outline swells outward and springs back: the tile "fills
+  /// up" after the AI put something in it (spec 5.3). [speed] in px/s.
+  void swell(double speed) {
+    for (var i = 0; i < count; i++) {
+      velocities[i] += normals[i] * speed;
+    }
+    _wake();
+  }
+
   /// Contact with a neighbor at [at]: a small dent that springs back.
   void bump(Offset at, {double? depthFraction}) {
     final reach = 0.3 * size.width;

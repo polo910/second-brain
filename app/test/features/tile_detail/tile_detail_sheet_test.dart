@@ -5,12 +5,14 @@ import 'package:second_brain/data/chat_api.dart';
 import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/features/chat/chat_screen.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
+import 'package:second_brain/features/dashboard/block_values.dart';
 import 'package:second_brain/features/dashboard/reorder.dart';
 import 'package:second_brain/features/dashboard/sample_tiles.dart';
 import 'package:second_brain/features/onboarding/ai_consent.dart';
 import 'package:second_brain/features/settings/settings_screen.dart';
 import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
 import 'package:second_brain/theme/tokens.dart';
+import 'package:second_brain/tiles/block_data.dart';
 import 'package:second_brain/tiles/blocks.dart';
 
 import '../../helpers/fake_chat_api.dart';
@@ -271,6 +273,48 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(find.text('Schowano: Na dziś'), findsNothing);
     expect(find.text('Cofnij'), findsNothing);
+  });
+
+  testWidgets('tiles changed during a chat fill up after it closes (11.5)', (
+    tester,
+  ) async {
+    final c = await pumpDashboard(
+      tester,
+      extra: [chatApiProvider.overrideWithValue(FakeChatApi())],
+    );
+    await c.read(aiConsentProvider.notifier).give();
+    await tester.tap(find.text('Rozmowa'));
+    await settle(tester);
+    expect(find.byType(ChatScreen), findsOneWidget);
+    // The AI checks "Pranie" in "Na dziś" meanwhile.
+    final entries =
+        c.read(blockDataProvider)['sample-today']![2]! as EntriesData;
+    await c
+        .read(entryActionsProvider)
+        .toggle('sample-today', 2, entries.entries[2]);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen, skipOffstage: false),
+    );
+    // Peak of the mean outward offset (along the normals) after closing.
+    var peak = 0.0;
+    final active = <String>{};
+    for (var t = 0; t < 1200; t += 16) {
+      await tester.pump(const Duration(milliseconds: 16));
+      active.addAll(state.simulator.activeIds);
+      final body = state.simulator.handleFor('sample-today').body;
+      if (body == null) continue;
+      var outward = 0.0;
+      for (var i = 0; i < body.count; i++) {
+        outward +=
+            body.offsets[i].dx * body.normals[i].dx +
+            body.offsets[i].dy * body.normals[i].dy;
+      }
+      if (outward / body.count > peak) peak = outward / body.count;
+    }
+    expect(active, contains('sample-today'));
+    expect(active, isNot(contains('sample-gym')));
+    expect(peak, greaterThan(1));
   });
 
   testWidgets('tint buttons are 48 pt and labelled', (tester) async {

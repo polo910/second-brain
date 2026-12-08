@@ -398,6 +398,46 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     }
   }
 
+  /// What a tile shows, to spot tiles the AI changed during a chat.
+  Map<String, Object> _contents() {
+    final values = ref.read(blockDataProvider);
+    return {
+      for (final t in ref.read(dashboardTilesProvider))
+        t.id: (
+          t.title,
+          t.statusText,
+          t.nextUp?.text,
+          _TileValues(values[t.id] ?? const []),
+        ),
+    };
+  }
+
+  /// Delay before changed tiles fill up: the chat route is closing.
+  static const fillDelay = Duration(milliseconds: 350);
+
+  /// Opens the chat; afterwards every tile whose contents changed briefly
+  /// swells, so it is visible where things went (spec 5.3).
+  Future<void> chatAndFill() async {
+    final before = _contents();
+    await openChat(context, ref);
+    if (!mounted) return;
+    final after = _contents();
+    final changed = [
+      for (final e in after.entries)
+        if (before.containsKey(e.key) && before[e.key] != e.value) e.key,
+    ];
+    if (changed.isEmpty || reduceMotion) return;
+    Timer(fillDelay, () {
+      if (!mounted) return;
+      for (final p in layout?.placements ?? const <TilePlacement>[]) {
+        if (!changed.contains(p.tile.id)) continue;
+        simulator
+            .activate(p.tile.id, p.rect.size, tileRadius(p.size))
+            .swell(0.04 * p.rect.size.shortestSide * 13);
+      }
+    });
+  }
+
   /// Tile ids already shown; tiles not in it appear with the drop animation.
   Set<String>? _seen;
 
@@ -596,7 +636,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
               FloatingActionButtonLocation.centerFloat,
           floatingActionButton: ChatButton(
             // Consent is asked first (spec 12).
-            onPressed: () => openChat(context, ref),
+            onPressed: chatAndFill,
           ),
         ),
       ),
@@ -623,9 +663,7 @@ class SoakAway extends StatelessWidget {
         curve: Curves.easeIn,
         builder: (context, v, child) => Opacity(
           opacity: v,
-          child: reduceMotion
-              ? child
-              : Transform.scale(scale: v, child: child),
+          child: reduceMotion ? child : Transform.scale(scale: v, child: child),
         ),
         child: child,
       ),
