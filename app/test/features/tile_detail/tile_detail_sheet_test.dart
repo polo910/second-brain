@@ -64,6 +64,21 @@ void main() {
     expect(inSheet(find.text('Na razie nic tu nie ma.')), findsNothing);
   });
 
+  testWidgets('screen readers hear the status, numbers and chart text', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpDashboard(tester);
+    await tester.tap(find.text('Siłownia'));
+    await settle(tester);
+    // Spec 5.4: the hand-drawn chart has a text description, in the panel too.
+    expect(
+      inSheet(find.bySemanticsLabel(RegExp(r'Dziś odpoczynek.*Przysiad.*80'))),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
+
   testWidgets('next_up shows in the sheet', (tester) async {
     await pumpDashboard(tester);
     await openToday(tester);

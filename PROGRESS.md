@@ -180,6 +180,18 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 11.5 AI włożyło coś do kafelka: po zamknięciu chatu kafelki zmienione w trakcie rozmowy krótko się „napełniają” (lekkie wydęcie obrysu). Test: po powrocie z chatu zmieniony kafelek ma aktywne ciało z wydęciem, inne nie. Spec 5.3
 - [x] 11.6 Otwarcie chatu: przycisk „Rozmowa” rozlewa się w panel od dołu (przejście trasy z obrysem od prostokąta przycisku do panelu). Test: w połowie przejścia obrys między przyciskiem a pełnym panelem. Spec 5.3
 
+## Etap 12 — Ulepszenia (audyt specyfikacji 5.1 i 5.4)
+
+Źródło: audyt specyfikacji, sekcje 5.1 (kształt i styl) i 5.4 (dostępność). Już zgodne: etykiety kafelków na pulpicie, „Przesuń wyżej/niżej” w panelu, kropka attention, ✓ przy 100%, pola dotyku 48 pt na pulpicie, tekst 200% na pulpicie, przełącznik „Ogranicz ruch”. Opcjonalny połysk z 5.1 pominięty (decyzja). Brakuje:
+
+- [x] 12.1 Panel kafelka: czytnik ekranu nie słyszy statusu, liczb, postępu ani opisu wykresu (bloki są wyłączone z semantyki, a panel nie ma etykiety). Dodać opis tekstowy bloków w panelu. Test semantyki: w panelu Siłowni czytany opis wykresu i liczba. Spec 5.4
+- [ ] 12.2 Przełącznik „Wibracje” w ustawieniach; wszystkie wywołania haptyki przez jedną funkcję, która go respektuje. Test: wyłączony = brak wywołań `HapticFeedback` przy dotyku i przeciąganiu. Spec 5.4
+- [ ] 12.3 „Ogranicz ruch” i „Wibracje” zapamiętane po ponownym uruchomieniu (SharedPreferences, jak blokada aplikacji). Test z wartościami początkowymi. Spec 5.4
+- [ ] 12.4 Miary kafelka z 5.1: padding 16, odstępy 12, promień 28 / 22 (small), tytuł 17, status 15, drobne 13. Test, który mierzy je w wyrenderowanym kafelku; poprawić rozbieżności. Spec 5.1
+- [ ] 12.5 Kropka attention nie tylko kolorem: widoczna przy ograniczeniu ruchu i z kontrastem ≥ 3:1 do tła kafelka w 5 motywach (WCAG 1.4.11). Test. Spec 5.4
+- [ ] 12.6 Panel kafelka przy tekście 200%: pola dotyku ≥ 48 pt (checkbox, etykieta, suwak) i brak przepełnień. Test z `textScale: 2`. Spec 5.1, 5.4
+- [ ] 12.7 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -200,7 +212,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -344,3 +356,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 11.5 gotowe: po zamknięciu chatu otwartego z pulpitu kafelki, których treść zmieniła się w trakcie rozmowy (tytuł, status, „Następne”, wartości klocków), po 350 ms krótko się „napełniają” — obrys wydyma się na zewnątrz i wraca z 1–2 drgnięciami (`SoftBody.swell`); przy ograniczeniu ruchu nic. Test: po zmianie w „Na dziś” w trakcie rozmowy i zamknięciu chatu symulowany jest „Na dziś” (wydęcie > 1 px), a nie Siłownia. Testy 461, analyze czysto. Na telefonie: w rozmowie dodać coś do „Na dziś”, zamknąć chat — ten kafelek lekko się wydyma; czy efekt jest widoczny, ale nie przesadny.
 - 2026-12-08 · 11.6 gotowe: chat otwiera się z przycisku „Rozmowa” — strona jest przycinana zaokrąglonym prostokątem, który rośnie od przycisku (160 × 56, dół ekranu, pełne zaokrąglenie) do całego ekranu (450 ms, easeOutCubic; zamykanie odwrotnie 300 ms); przy ograniczeniu ruchu samo przenikanie (`chatRevealRoute`, także z „Powiedz AI” w panelu). Testy: obrys na początku = przycisk, na końcu = cały ekran; w połowie przejścia obrys pośredni. Testy 463, analyze czysto. Na telefonie: dotknąć „Rozmowa” — przycisk rozlewa się w panel; zamknąć — panel zwija się z powrotem w dół; płynność w trybie profile. Etap 11 zamknięty.
 - 2026-12-08 · Koniec sesji: zrobione etapy 9 (Poprawki z telefonu 2: migotanie przy przeciąganiu, pasek „Cofnij”, „Na dziś”, „Następne”, Energia, średnia Siłownia, porządki Dziennika), 10 (Blokery: cień w spoczynku = cień w symulacji, fala urgent bez skoku) i 11 (audyt 5.2–5.3: kropla w checkboxie, nalewanie paska, podskok i bąbelki przy 100%, wsiąkanie kafelka, napełnienie po chacie, rozlewanie „Rozmowy”). Zablokowane: nic nowego. Na telefonie: lista z wpisu 9.9 + 10.1 (cienie i krawędzie przy dotyku) + 11.1–11.6 (każda mikrointerakcja w trybie jasnym i ciemnym, płynność w profile). Testy 463, analyze czysto. Następna sesja: nowy etap z dalszego audytu specyfikacji (5.4 i dalej).
+- 2026-12-08 · Etap 12 rozpisany (audyt 5.1 i 5.4). 12.1 gotowe: panel kafelka ma dla czytnika ekranu opis bloków (status, liczby, postęp, opis wykresu — ta sama funkcja co etykieta kafelka na pulpicie, bez tytułu, który czyta nagłówek); wcześniej bloki w panelu były wyłączone z semantyki i TalkBack nie słyszał nic poza listą. Test semantyki w panelu Siłowni. Testy 464, analyze czysto. Na telefonie: TalkBack, otworzyć panel Siłowni — po nagłówku czytany status, „Przysiad 80 kg…” i opis wykresu; suwak Energii dalej osobną kontrolką.

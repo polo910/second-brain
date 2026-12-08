@@ -7,6 +7,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../tiles/block_data.dart';
 import '../../tiles/blocks.dart';
+import '../../tiles/tile_semantics.dart';
 import '../../tiles/icons.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../dashboard/reorder.dart';
@@ -164,8 +165,29 @@ class TileDetailSheet extends ConsumerWidget {
               dashboardMessenger: dashboardMessenger,
             ),
             const SizedBox(height: 16),
-            for (final b in blocks)
-              Padding(padding: const EdgeInsets.only(bottom: 12), child: b),
+            // Blocks are hand-drawn and hidden from screen readers one by
+            // one; this reads their status, numbers and chart text (5.4).
+            if (blocks.isNotEmpty)
+              Semantics(
+                container: true,
+                label: tileSemanticLabel(
+                  tile: tile,
+                  data: values,
+                  now: now,
+                  l10n: l10n,
+                  withTitle: false,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final b in blocks)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: b,
+                      ),
+                  ],
+                ),
+              ),
             // Only when there is really nothing to show.
             if (entries.isEmpty && blocks.isEmpty)
               Text(

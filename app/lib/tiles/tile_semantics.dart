@@ -5,16 +5,18 @@ import 'blocks.dart';
 
 /// Screen reader label of a tile (spec 5.4): title, attention, status and
 /// numbers, e.g. "Siłownia. Dziś odpoczynek. 3 z 5". Lists are not part
-/// of it; their rows are separate checkable controls.
+/// of it; their rows are separate checkable controls. The tile panel
+/// leaves out the title, which its header already reads.
 String tileSemanticLabel({
   required Tile tile,
   required List<BlockData?> data,
   required DateTime now,
   required AppLocalizations l10n,
+  bool withTitle = true,
 }) {
   final aiVisible = tile.aiTextVisibleAt(now);
   final parts = <String>[
-    tile.title,
+    if (withTitle) tile.title,
     if (tile.attention != TileAttention.calm) l10n.tileAttention,
   ];
   for (var i = 0; i < tile.blocks.length; i++) {
