@@ -4,6 +4,8 @@ import 'package:drift/native.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:second_brain/data/auth_service.dart';
 import 'package:second_brain/data/chat_api.dart';
 import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/data/photo.dart';
@@ -146,6 +148,51 @@ void main() {
     await api.emit(tester, [const ChatDelta('Jestem.'), const ChatDone('m')]);
     expect(find.text('Jestem.'), findsOneWidget);
     expect(find.text('Spróbuj ponownie'), findsNothing);
+  });
+
+  testWidgets('offline: "Zapisz do Skrzynki" keeps the text as inbox once', (
+    tester,
+  ) async {
+    final db = LocalDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    final api = FakeChatApi();
+    await pumpThemed(
+      tester,
+      const ChatScreen(),
+      overrides: [
+        chatApiProvider.overrideWithValue(api),
+        reportApiProvider.overrideWithValue(reportApi),
+        localDbProvider.overrideWithValue(db),
+        authUserProvider.overrideWithValue(const AsyncData(AuthUser(id: 'u1'))),
+      ],
+    );
+    await type(tester, 'kupić baterie');
+    await api.emit(tester, [const ChatFailure('offline', retryable: true)]);
+    await tester.tap(find.text('Zapisz do Skrzynki'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+    expect(
+      find.text('Zapisane w Skrzynce — posortuję, gdy wróci internet'),
+      findsOneWidget,
+    );
+    expect(find.text('Zapisz do Skrzynki'), findsNothing);
+    expect(find.text('Spróbuj ponownie'), findsNothing);
+    final items = await tester.runAsync(() => db.select(db.items).get());
+    expect(items!.map((i) => (i.kind, i.title, i.userId)), [
+      ('inbox', 'kupić baterie', 'u1'),
+    ]);
+  });
+
+  testWidgets('no "Zapisz do Skrzynki" without a local database (demo)', (
+    tester,
+  ) async {
+    final api = await pumpChat(tester);
+    await type(tester, 'hej');
+    await api.emit(tester, [const ChatFailure('offline', retryable: true)]);
+    expect(find.text('Spróbuj ponownie'), findsOneWidget);
+    expect(find.text('Zapisz do Skrzynki'), findsNothing);
   });
 
   testWidgets('answer cut off without "done": offline hint and retry', (

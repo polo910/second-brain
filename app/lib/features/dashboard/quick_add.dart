@@ -61,6 +61,25 @@ class QuickAdd {
         // Fall through to the local inbox.
       }
     }
+    final id = (await saveLocally(t))!;
+    return QuickOutcome(
+      tileTitles: const [],
+      later: true,
+      undo: () async {
+        await db.softDelete('items', id);
+        _sync();
+      },
+    );
+  }
+
+  /// Saves [text] as a local `inbox` item, queued for the server and for
+  /// [retryPending] (also used by the chat without network, spec 1 pkt 6).
+  /// Returns its id, or null without a database or account.
+  Future<String?> saveLocally(String text) async {
+    final t = text.trim();
+    final db = ref.read(localDbProvider);
+    final userId = ref.read(authUserProvider).value?.id;
+    if (t.isEmpty || db == null || userId == null) return null;
     final id = _uuid.v4();
     final now = DateTime.now().toUtc().toIso8601String();
     await db.insertRow('items', {
@@ -76,14 +95,7 @@ class QuickAdd {
     });
     await _remember(id);
     _sync();
-    return QuickOutcome(
-      tileTitles: const [],
-      later: true,
-      undo: () async {
-        await db.softDelete('items', id);
-        _sync();
-      },
-    );
+    return id;
   }
 
   /// Ids of entries saved locally because the server could not be used;

@@ -288,4 +288,7 @@ class FakeQuickAdd implements QuickAdd {
 
   @override
   Future<int> retryPending() async => 0;
+
+  @override
+  Future<String?> saveLocally(String text) async => null;
 }

@@ -376,6 +376,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Brak połączenia — wrzuć to przez pulpit, posortuję później';
 
   @override
+  String get chatSaveToInbox => 'Zapisz do Skrzynki';
+
+  @override
+  String get chatSavedToInbox =>
+      'Zapisane w Skrzynce — posortuję, gdy wróci internet';
+
+  @override
   String get chatRateLimited => 'Za dużo wiadomości naraz. Spróbuj za chwilę.';
 
   @override

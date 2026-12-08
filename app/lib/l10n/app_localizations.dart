@@ -727,6 +727,18 @@ abstract class AppLocalizations {
   /// **'Brak połączenia — wrzuć to przez pulpit, posortuję później'**
   String get chatOffline;
 
+  /// Chat offline: save the unsent message as an inbox item (spec 1 pkt 6)
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisz do Skrzynki'**
+  String get chatSaveToInbox;
+
+  /// After saving an unsent chat message to the inbox
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisane w Skrzynce — posortuję, gdy wróci internet'**
+  String get chatSavedToInbox;
+
   /// Error rate_limited
   ///
   /// In pl, this message translates to:

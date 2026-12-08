@@ -9,6 +9,7 @@ import '../../data/phone_calendar.dart';
 import '../../data/photo.dart';
 import '../../data/sync.dart';
 import '../dashboard/dashboard_screen.dart' show clockProvider;
+import '../dashboard/quick_add.dart';
 
 /// One bubble in the chat.
 class ChatEntry {
@@ -25,6 +26,7 @@ class ChatEntry {
     this.messageId,
     this.reported = false,
     this.photo,
+    this.savedToInbox = false,
   });
 
   final String id;
@@ -55,6 +57,9 @@ class ChatEntry {
   final String? messageId;
   final bool reported;
 
+  /// The unsent text was saved to the inbox ("Zapisz do Skrzynki").
+  final bool savedToInbox;
+
   ChatEntry copyWith({
     String? text,
     bool? streaming,
@@ -65,6 +70,7 @@ class ChatEntry {
     bool clearError = false,
     String? messageId,
     bool? reported,
+    bool? savedToInbox,
   }) => ChatEntry(
     id: id,
     fromUser: fromUser,
@@ -78,6 +84,7 @@ class ChatEntry {
     photo: photo,
     messageId: messageId ?? this.messageId,
     reported: reported ?? this.reported,
+    savedToInbox: savedToInbox ?? this.savedToInbox,
   );
 }
 
@@ -174,6 +181,15 @@ class ChatController extends Notifier<List<ChatEntry>> {
   }
 
   /// Sends the same request again for a failed answer.
+  /// Without network nothing is lost (spec 1 pkt 6): the text behind an
+  /// unanswered message becomes a local `inbox` item, sorted later.
+  Future<void> saveToInbox(ChatEntry entry) async {
+    final text = entry.request?.text;
+    if (text == null || entry.savedToInbox) return;
+    final id = await ref.read(quickAddProvider).saveLocally(text);
+    if (id != null) _replace(entry.id, (e) => e.copyWith(savedToInbox: true));
+  }
+
   void retry(ChatEntry entry) {
     final r = entry.request;
     if (r == null || busy) return;

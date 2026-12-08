@@ -262,6 +262,14 @@
   "@chatOffline": {
     "description": "Chat without network (spec 8.6)"
   },
+  "chatSaveToInbox": "Zapisz do Skrzynki",
+  "@chatSaveToInbox": {
+    "description": "Chat offline: save the unsent message as an inbox item (spec 1 pkt 6)"
+  },
+  "chatSavedToInbox": "Zapisane w Skrzynce — posortuję, gdy wróci internet",
+  "@chatSavedToInbox": {
+    "description": "After saving an unsent chat message to the inbox"
+  },
   "chatRateLimited": "Za dużo wiadomości naraz. Spróbuj za chwilę.",
   "@chatRateLimited": {
     "description": "Error rate_limited"

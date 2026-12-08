@@ -404,11 +404,33 @@ class _Bubble extends ConsumerWidget {
                           color: tokens.textMuted,
                         ),
                       ),
-                      if (entry.error != 'consent_required' &&
-                          entry.error != 'unauthorized')
-                        TextButton(
-                          onPressed: () => controller.retry(entry),
-                          child: Text(l10n.chatRetry),
+                      if (entry.savedToInbox)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            l10n.chatSavedToInbox,
+                            style: text.bodySmall!.copyWith(
+                              color: tokens.textMuted,
+                            ),
+                          ),
+                        )
+                      else
+                        Wrap(
+                          children: [
+                            if (entry.error != 'consent_required' &&
+                                entry.error != 'unauthorized')
+                              TextButton(
+                                onPressed: () => controller.retry(entry),
+                                child: Text(l10n.chatRetry),
+                              ),
+                            if (entry.error == 'offline' &&
+                                (entry.request?.text?.isNotEmpty ?? false) &&
+                                ref.watch(localDbProvider) != null)
+                              TextButton(
+                                onPressed: () => controller.saveToInbox(entry),
+                                child: Text(l10n.chatSaveToInbox),
+                              ),
+                          ],
                         ),
                     ],
                   ),
