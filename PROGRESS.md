@@ -315,7 +315,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 - [x] 26.1 Chat przy tekście 200% (wpis 25.2, 15.x): wiadomość bez sieci z „Spróbuj ponownie” i „Zapisz do Skrzynki”, przyciski potwierdzenia i „Zgłoś” — bez przepełnień, przyciski ≥ 48 pt; test widgetu.
 - [x] 26.2 „Cofnij” w pasku „Zapisano · Cofnij” w chacie ma kontrast ≥ 4,5:1 we wszystkich 5 motywach (wpis 23.2); test widgetu.
-- [ ] 26.3 „Na dziś” przy tekście 200% (wpis 7.x, D3): wiersze nie są ucięte, „+N więcej” mieści się w całości w kafelku; test widgetu na danych demo.
+- [x] 26.3 „Na dziś” przy tekście 200% (wpis 7.x, D3): wiersze nie są ucięte, „+N więcej” mieści się w całości w kafelku; test widgetu na danych demo.
 - [ ] 26.4 Autoprzewijanie pulpitu przy przeciąganiu kafelka przy górnej/dolnej krawędzi (wpisy 0.11, 9.x: „brak autoprzewijania — ewentualnie do dodania”); test: przeciągnięcie przy dolnej krawędzi przewija listę, puszczenie zatrzymuje.
 - [ ] 26.5 Podsumowanie etapu w Dzienniku.
 
@@ -555,3 +555,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 25.6: etap 25 (audyt 1–2) zamknięty — wpisy bez sieci sortowane po powrocie połączenia (25.1), „Zapisz do Skrzynki” w chacie bez sieci (25.2), ewaluacje scenariuszy A i G (25.3), push z podsumowaniem otwiera chat z podsumowaniem (25.4, czeka na Firebase), test tonu (25.5). Na telefonie: wpisy 25.1 i 25.2 (tryb samolotowy, z kontem).
 - 2026-12-08 · 26.1: `test/a11y/chat_text200_test.dart` — chat przy tekście 200% na wąskim ekranie (360 pt): wiadomość bez sieci z „Spróbuj ponownie” i „Zapisz do Skrzynki” (zawijają się pod sobą), przyciski potwierdzenia i „Zgłoś” bez przepełnień, pola dotyku ≥ 48 pt i z etykietami; poprawek nie trzeba było. Na telefonie: nic nowego (punkt z 25.2 zabezpieczony testem).
 - 2026-12-08 · 26.2: `chat_undo_contrast_test.dart` — w każdym z 5 motywów pasek „Zapisano · Cofnij” w chacie: „Cofnij” i „Zapisano” ≥ 4,5:1 względem tła paska (kolory odczytane z narysowanego tekstu); chat korzysta z tego samego `snackBarTheme` co pulpit (D2), poprawek nie trzeba było. Na telefonie: nic nowego.
+- 2026-12-08 · 26.3: test „Na dziś” na pulpicie demo przy tekście 100% i 200%: każdy widoczny wiersz i „+N więcej” mieszczą się w całości w kafelku, a N = 5 − widoczne (nic nie ginie); bez „+N więcej”, gdy mieszczą się wszystkie. Poprawek nie trzeba było. Na telefonie: nic nowego (punkt z 7.x i D3 zabezpieczony testem).

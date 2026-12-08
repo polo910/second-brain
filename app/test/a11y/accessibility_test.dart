@@ -6,6 +6,7 @@ import 'package:second_brain/features/dashboard/grid_layout.dart';
 import 'package:second_brain/l10n/app_localizations_pl.dart';
 import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/block_data.dart';
+import 'package:second_brain/tiles/blocks.dart';
 import 'package:second_brain/tiles/soft_tile.dart';
 import 'package:second_brain/tiles/tile_semantics.dart';
 
@@ -172,6 +173,55 @@ void main() {
     expect(find.text('Dzień dobry'), findsOneWidget);
     expect(find.text('Rozmowa'), findsOneWidget);
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('"Na dziś" at ${scale}x text: rows and "+N więcej" fit whole', (
+      tester,
+    ) async {
+      await pumpDashboard(tester, textScale: scale);
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      final tile = find.ancestor(
+        of: find.text('Na dziś'),
+        matching: find.byType(SoftTile),
+      );
+      final box = tester.getRect(tile);
+      final rows = find
+          .descendant(of: tile, matching: find.byType(ChecklistRow))
+          .hitTestable();
+      final shown = rows.evaluate().length;
+      expect(shown, greaterThanOrEqualTo(1));
+      for (final r in rows.evaluate()) {
+        final rect = tester.getRect(find.byWidget(r.widget));
+        expect(
+          box.top <= rect.top && rect.bottom <= box.bottom,
+          isTrue,
+          reason: 'row $rect inside tile $box',
+        );
+      }
+      final more = find
+          .descendant(of: tile, matching: find.textContaining('więcej'))
+          .hitTestable();
+      if (shown < 5) {
+        // Demo "Na dziś" has 5 entries: the rest is counted, not lost.
+        expect(
+          find.descendant(
+            of: tile,
+            matching: find.text('+${5 - shown} więcej'),
+          ),
+          findsOneWidget,
+        );
+        final rect = tester.getRect(more);
+        expect(
+          rect.bottom,
+          lessThanOrEqualTo(box.bottom),
+          reason: '"+N więcej" $rect inside tile $box',
+        );
+      } else {
+        expect(more, findsNothing);
+      }
+    });
+  }
 
   test('heightScale is clamped to 1..2', () {
     const t = Tile(
