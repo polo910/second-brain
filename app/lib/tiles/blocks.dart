@@ -339,6 +339,8 @@ class ChecklistBlock extends StatelessWidget {
     // always counts everything missing (rows over the limit + cut rows).
     return FitColumn(
       tails: visible.length + 1,
+      // "+N więcej" may use most of the tile's 16 px bottom padding.
+      tailOverflow: 12,
       children: [
         for (final e in visible)
           ChecklistRow(entry: e, onTap: () => onToggle?.call(e)),

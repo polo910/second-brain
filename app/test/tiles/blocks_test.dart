@@ -224,10 +224,53 @@ void main() {
       final shownRows = find.byType(ChecklistRow).hitTestable().evaluate();
       expect(shownRows.length, inInclusiveRange(1, 3));
       final hidden = 5 - shownRows.length;
-      final label = find.text('+$hidden więcej').hitTestable();
-      expect(label, findsOneWidget);
-      expect(find.textContaining('więcej').hitTestable(), findsOneWidget);
-      expect(tester.getRect(label).bottom, lessThanOrEqualTo(16 + 150 + 0.01));
+      final label = find.text('+$hidden więcej');
+      expect(shownTexts(tester).where((t) => t.contains('więcej')), [
+        '+$hidden więcej',
+      ]);
+      // The indicator may reach into the tile's bottom padding (12 px).
+      expect(
+        tester.getRect(label).bottom,
+        lessThanOrEqualTo(16 + 150 + 12 + 0.01),
+      );
+    });
+
+    Future<int> rowsShownAt(WidgetTester tester, double height, int n) async {
+      await pumpBlock(
+        tester,
+        SizedBox(
+          width: 300,
+          height: height,
+          child: FitColumn(
+            children: [
+              block(
+                BlockType.checklist,
+                maxVisible: 7,
+                data: EntriesData(entries.take(n).toList()),
+              )!,
+            ],
+          ),
+        ),
+      );
+      return find.byType(ChecklistRow).hitTestable().evaluate().length;
+    }
+
+    testWidgets('free height is used: indicator does not cost a row (D3)', (
+      tester,
+    ) async {
+      // 150 px: 3 rows (144) + "+2 więcej" (17) reaching into the padding;
+      // before, the indicator pushed out the third row.
+      expect(await rowsShownAt(tester, 150, 5), 3);
+      expect(shownTexts(tester).where((t) => t.contains('więcej')), [
+        '+2 więcej',
+      ]);
+    });
+
+    testWidgets('"+N więcej" only when rows really do not fit (D3)', (
+      tester,
+    ) async {
+      expect(await rowsShownAt(tester, 240, 5), 5);
+      expect(shownTexts(tester).where((t) => t.contains('więcej')), isEmpty);
     });
 
     testWidgets('default max_visible depends on tile size', (tester) async {
@@ -768,4 +811,19 @@ void main() {
       expect(height(pressed), lessThan(height(still)));
     });
   });
+}
+
+// Texts of the "+N więcej" lines the list column actually shows.
+List<String> shownTexts(WidgetTester tester) {
+  final list = tester
+      .renderObjectList<RenderFitColumn>(find.byType(FitColumn))
+      .firstWhere((r) => r.tails > 0);
+  final out = <String>[];
+  for (final e in find.byType(MoreEntries).evaluate()) {
+    final box = e.renderObject! as RenderBox;
+    if (box.parent == list && list.isShown(box)) {
+      out.add((e.widget as MoreEntries).count.toString());
+    }
+  }
+  return [for (final c in out) '+$c więcej'];
 }

@@ -10,26 +10,35 @@ import 'package:flutter/widgets.dart';
 /// for n rows there are n + 1 of them, the one at index h meaning "h rows
 /// hidden". The column shows as many rows as fit together with the matching
 /// indicator, so a cut list always says how much is missing.
+///
+/// The indicator may reach [tailOverflow] px below the column (into the
+/// tile's bottom padding): otherwise a 17 px line a few px too tall cost
+/// a whole 48 px row and left that space empty (D3).
 class FitColumn extends MultiChildRenderObjectWidget {
   const FitColumn({
     super.key,
     this.spacing = 0,
     this.tails = 0,
+    this.tailOverflow = 0,
     super.children,
   });
 
   final double spacing;
   final int tails;
+  final double tailOverflow;
 
   @override
   RenderFitColumn createRenderObject(BuildContext context) =>
-      RenderFitColumn(spacing)..tails = tails;
+      RenderFitColumn(spacing)
+        ..tails = tails
+        ..tailOverflow = tailOverflow;
 
   @override
   void updateRenderObject(BuildContext context, RenderFitColumn renderObject) {
     renderObject
       ..spacing = spacing
-      ..tails = tails;
+      ..tails = tails
+      ..tailOverflow = tailOverflow;
   }
 }
 
@@ -58,6 +67,18 @@ class RenderFitColumn extends RenderBox
     _tails = value;
     markNeedsLayout();
   }
+
+  double _tailOverflow = 0;
+  double get tailOverflow => _tailOverflow;
+  set tailOverflow(double value) {
+    if (value == _tailOverflow) return;
+    _tailOverflow = value;
+    markNeedsLayout();
+  }
+
+  /// Whether [child] is shown after the last layout (tests).
+  bool isShown(RenderBox child) =>
+      (child.parentData! as _FitParentData).visible;
 
   /// Number of children shown after the last layout.
   int visibleCount = 0;
@@ -126,6 +147,9 @@ class RenderFitColumn extends RenderBox
     final tailBoxes = all.sublist(all.length - _tails);
     final n = rows.length;
 
+    bool hasTail(int v) =>
+        n - v < tailBoxes.length && tailBoxes[n - v].size.height > 0;
+
     // Height of the first v rows followed by the indicator for n - v hidden.
     double heightWith(int v) {
       final parts = [
@@ -138,7 +162,8 @@ class RenderFitColumn extends RenderBox
     }
 
     var v = n;
-    while (v > 0 && heightWith(v) > maxH + 0.01) {
+    while (v > 0 &&
+        heightWith(v) > maxH + (hasTail(v) ? _tailOverflow : 0) + 0.01) {
       v--;
     }
     final shown = [
@@ -150,7 +175,8 @@ class RenderFitColumn extends RenderBox
     for (final box in shown) {
       if (box.size.height == 0) continue;
       final top = visibleCount == 0 ? 0.0 : y + spacing;
-      if (top + box.size.height > maxH + 0.01) break;
+      final allowance = rows.contains(box) ? 0.0 : _tailOverflow;
+      if (top + box.size.height > maxH + allowance + 0.01) break;
       (box.parentData! as _FitParentData)
         ..visible = true
         ..offset = Offset(0, top);
