@@ -142,6 +142,11 @@ void main() {
     expect(find.text('Następne: pranie, ~10 min'), findsOneWidget);
   });
 
+  testWidgets('"Energia" is not shown twice in its tile (D5)', (tester) async {
+    await pumpDashboard(tester);
+    expect(find.text('Energia', skipOffstage: false), findsOneWidget);
+  });
+
   testWidgets('only the touched tile and its neighbors are simulated', (
     tester,
   ) async {

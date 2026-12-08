@@ -211,6 +211,10 @@ Widget? _buildBlock({
       if (min == null || max == null || min >= max) return null;
       return SliderBlock(
         label: block.label ?? '',
+        // "Energia" under the tile title "Energia" only repeats it (D5).
+        showLabel:
+            (block.label ?? '').trim().toLowerCase() !=
+            tile.title.trim().toLowerCase(),
         min: min,
         max: max,
         step: block.step?.toDouble() ?? 1,
@@ -746,6 +750,7 @@ class SliderBlock extends StatefulWidget {
     required this.max,
     required this.step,
     required this.tint,
+    this.showLabel = true,
     this.value,
     this.onChanged,
   });
@@ -755,6 +760,10 @@ class SliderBlock extends StatefulWidget {
   final double max;
   final double step;
   final TileTint tint;
+
+  /// Visible label above the track; when false it is still read by screen
+  /// readers (and in the slider's value).
+  final bool showLabel;
 
   /// Today's saved value; null = not rated yet (the knob waits in the middle).
   final double? value;
@@ -798,18 +807,23 @@ class _SliderBlockState extends State<SliderBlock> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                widget.label,
-                style: textTheme.bodyMedium,
-                overflow: TextOverflow.ellipsis,
+        if (widget.showLabel || rated)
+          Row(
+            children: [
+              Expanded(
+                child: widget.showLabel
+                    ? Text(
+                        widget.label,
+                        style: textTheme.bodyMedium,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    : Semantics(label: widget.label),
               ),
-            ),
-            if (rated) Text(valueText, style: textTheme.labelLarge),
-          ],
-        ),
+              if (rated) Text(valueText, style: textTheme.labelLarge),
+            ],
+          )
+        else
+          Semantics(label: widget.label),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             trackHeight: 12,

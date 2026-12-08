@@ -781,6 +781,32 @@ void main() {
     });
   });
 
+  testWidgets('slider label equal to the tile title is hidden but read (D5)', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpBlock(
+      tester,
+      buildBlock(
+        tile: tileWith(),
+        block: const Block(
+          type: BlockType.slider,
+          metricKey: 'energy',
+          min: 1,
+          max: 5,
+          step: 1,
+          label: 'test ',
+        ),
+        size: TileSize.medium,
+        now: now,
+        onSlide: (_) {},
+      ),
+    );
+    expect(find.text('test '), findsNothing);
+    expect(find.bySemanticsLabel('test '), findsOneWidget);
+    semantics.dispose();
+  });
+
   group('slider', () {
     Widget? slider({double? value, void Function(double)? onSlide}) =>
         buildBlock(
