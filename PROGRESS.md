@@ -298,6 +298,17 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 24.2 `maintenance`: ponowna klasyfikacja wpisów `inbox` (8.2 pkt 7) — dla użytkowników ze zgodą na AI, najwyżej kilka wpisów na przebieg, tani model z promptem `quick_add`; udane → wpis `inbox` miękko usunięty, nieudane → zostaje; bez zgody nic nie wychodzi do modelu; test Deno ze skryptowanym dostawcą.
 - [x] 24.3 Podsumowanie etapu w Dzienniku.
 
+## Etap 25 — Ulepszenia (audyt specyfikacji 1–2)
+
+Źródło: audyt specyfikacji, sekcje 1 (wizja i zasady) i 2 (scenariusze). Już zgodne i pod testami: pulpit + chat jednym dotknięciem, kafelki z rozmów, „Wrzuć coś…” z „Dodano do: … · Cofnij”, wieczorne podsumowanie (serwer), zdjęcie lodówki i „pewnie się skończyło”, plan dnia, siłownia z wykresem i prognozą, przenoszenie pozycji przytrzymaniem. Brakuje:
+
+- [ ] 25.1 Scenariusz B: wpisy z „Wrzuć coś…” zapisane bez sieci jako lokalny `inbox` apka po odzyskaniu połączenia wysyła do `quick_add` (`client_msg_id` = id wpisu, więc ponowienie nie dubluje); po każdej odpowiedzi serwera lokalny wpis jest miękko usuwany (serwer zapisał tekst — posortowany albo jako własny `inbox`); test z fałszywym API i bazą w pamięci. Spec 2 B, 8.6
+- [ ] 25.2 Zasada 6 („nic nie ginie”) w chacie: wiadomość, której nie dało się wysłać bez sieci, ma akcję „Zapisz do Skrzynki” (lokalny `inbox`, sortowany później jak w 25.1); test widgetu. Spec 1 pkt 6
+- [ ] 25.3 Ewaluacje scenariuszy A i G: przypadek onboardingu z czterema rzeczami (3 typy rutyn + coroczne wydarzenie) i przypadek „to miało być do zakupów” (pozycja przeniesiona do kafelka Zakupy przez `update_item`); test poprawności przypadków (`evals_test.ts`). Spec 2 A, G
+- [ ] 25.4 Scenariusz C po stronie apki: dotknięcie powiadomienia z danymi `type: digest` otwiera chat (obsługa danych powiadomienia + test); podpięcie FCM zostaje w Blokerach. Spec 2 C, 11
+- [ ] 25.5 Zasada 4 („zero poczucia winy”): test, że teksty interfejsu (`app_pl.arb`) i powiadomień serwera nie zawierają słów o zaległościach i winie („zaległ”, „spóźni”, „nie zrobił”, „musisz”, „!!”); poprawki znalezionych. Spec 1 pkt 4
+- [ ] 25.6 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -322,7 +333,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08), 1–2 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
