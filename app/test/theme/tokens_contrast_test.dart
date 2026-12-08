@@ -33,6 +33,18 @@ void main() {
     final name = entry.key.name;
     final t = entry.value;
 
+    test('$name: snack bar text and action reach 4.5:1 (D2)', () {
+      final bar = buildTheme(t).snackBarTheme;
+      final bg = bar.backgroundColor!;
+      for (final fg in [bar.contentTextStyle!.color!, bar.actionTextColor!]) {
+        expect(
+          contrastRatio(fg, bg),
+          greaterThanOrEqualTo(minTextContrast),
+          reason: '$name: ${_hex(fg)} on ${_hex(bg)}',
+        );
+      }
+    });
+
     test('$name: text and textMuted reach 4.5:1 on every background', () {
       for (final fg in [t.text, t.textMuted]) {
         for (final bg in t.textBackgrounds) {

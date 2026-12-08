@@ -113,6 +113,10 @@ TextTheme appTextTheme(ThemeTokens t) => TextTheme(
   ),
 );
 
+/// Color of a snack bar action ("Cofnij") on the inverse bar.
+Color snackActionColor(ThemeTokens t) =>
+    contrastRatio(t.accent, t.text) >= 4.5 ? t.accent : t.surface;
+
 ThemeData buildTheme(ThemeTokens t) {
   final scheme = ColorScheme(
     brightness: t.isDark ? Brightness.dark : Brightness.light,
@@ -144,6 +148,18 @@ ThemeData buildTheme(ThemeTokens t) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(foregroundColor: enabledStrong),
+    ),
+    // Inverse bar (text color behind surface-colored text). Material's
+    // default action color was dark on the dark bar (D2); the accent is
+    // used where it reaches 4.5:1, otherwise the content color.
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: t.text,
+      contentTextStyle: TextStyle(
+        color: t.surface,
+        fontFamily: appFontFamily,
+        fontSize: 15,
+      ),
+      actionTextColor: snackActionColor(t),
     ),
     radioTheme: RadioThemeData(
       fillColor: WidgetStateProperty.resolveWith(
