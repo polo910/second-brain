@@ -174,6 +174,48 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('W trybie demo wpisy się nie zapisują'), findsOneWidget);
   });
+
+  testWidgets('server fallback (inbox): "posortuję później", undo works', (
+    tester,
+  ) async {
+    final db = memoryDb();
+    // The server saved the text unchanged as an inbox item (fallback).
+    const inbox = QuickResult(
+      saved: [QuickSaved(table: 'items', id: 'x1', title: 'coś tam')],
+      undoIds: ['x1'],
+      fallback: true,
+    );
+    await db
+        .into(db.items)
+        .insert(
+          ItemsCompanion.insert(
+            id: 'x1',
+            userId: 'u1',
+            kind: 'inbox',
+            title: 'coś tam',
+          ),
+        );
+    await pumpThemed(
+      tester,
+      const Scaffold(body: QuickAddField()),
+      overrides: [...signedIn(db, FakeQuickAddApi(inbox))],
+    );
+    await tester.enterText(find.byType(TextField), 'coś tam');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Zapisano — posortuję później'), findsOneWidget);
+    expect(find.textContaining('Dodano do'), findsNothing);
+
+    await tester.tap(find.text('Cofnij'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final item = await db.select(db.items).getSingle();
+    expect(item.deletedAt, isNotNull);
+    final queued = await db.pendingOutbox();
+    expect([queued.single.target, queued.single.rowId], ['items', 'x1']);
+    expect(jsonDecode(queued.single.payload), contains('deleted_at'));
+  });
 }
 
 /// QuickAdd that returns a fixed outcome (no database, no network).
