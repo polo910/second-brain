@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: brak — etapy 0–9 zamknięte (0–8 zmergowane do `main`, 9 na `night`).
+Bieżący etap: **10 — Ulepszenia (Blokery)** (etapy 0–9 zamknięte; 0–8 zmergowane do `main`, 9 na `night`).
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -162,6 +162,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 9.8 (D7) Usunąć z Dziennika powtórzone linie „Koniec sesji: brak zadań” z 2026-12-07.
 - [x] 9.9 (D8) Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
 
+## Etap 10 — Ulepszenia (Blokery)
+
+Źródło: Blokery. W samym kodzie (bez Supabase, Firebase i telefonu) da się ruszyć tylko bloker „ścianki lekko migoczą”; reszta wymaga konsoli, telefonu albo zmiany kontraktu (decyzja w `docs/decisions.md`).
+
+- [ ] 10.1 Ten sam sposób rysowania w spoczynku i w symulacji: w spoczynku zamiast `addRRect` (który silnik zamienia na `drawRRect` z innym, analitycznym rozmyciem cienia) ta sama ścieżka splajnu z punktów spoczynkowych (z pamięci podręcznej). Test: obrys w spoczynku = obrys ciała w spoczynku, przełączenie nie zmienia ścieżki.
+- [ ] 10.2 Kafelek „urgent”: dotknięcie albo uspokojenie ciała nie przeskakuje między falą oddechu a obrysem symulacji (fala dodawana do przesunięć ciała). Test: różnica obrysu w klatce przełączenia ≤ 1 px.
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -181,6 +188,8 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - 2026-11-24 · Uwaga do specyfikacji (8.6 / 9.2): `routine_logs` nie ma `updated_at` ani `deleted_at`, a 8.6 mówi, że usuwanie jest zawsze miękkie. Odznaczenie rutyny (usunięcie logu) nie da się więc zsynchronizować zwykłym upsertem; pobieranie logów idzie po `done_at`. Do decyzji: dodać `deleted_at`/`updated_at` do `routine_logs` albo synchronizować odznaczenie osobnym wywołaniem.
 
 ## Dziennik
+
+Przejrzane źródła: Blokery (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
