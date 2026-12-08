@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: brak — etapy 0–10 zamknięte (0–8 zmergowane do `main`, 9–10 na `night`). Następne źródło ulepszeń: audyt specyfikacji.
+Bieżący etap: **11 — Ulepszenia (audyt specyfikacji 5.2–5.3)** (etapy 0–10 zamknięte; 0–8 zmergowane do `main`, 9–10 na `night`).
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -169,6 +169,17 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 10.1 Ten sam sposób rysowania w spoczynku i w symulacji: w spoczynku zamiast `addRRect` (który silnik zamienia na `drawRRect` z innym, analitycznym rozmyciem cienia) ta sama ścieżka splajnu z punktów spoczynkowych (z pamięci podręcznej). Test: obrys w spoczynku = obrys ciała w spoczynku, przełączenie nie zmienia ścieżki.
 - [x] 10.2 Kafelek „urgent”: dotknięcie albo uspokojenie ciała nie przeskakuje między falą oddechu a obrysem symulacji (fala dodawana do przesunięć ciała). Test: różnica obrysu w klatce przełączenia ≤ 1 px.
 
+## Etap 11 — Ulepszenia (audyt specyfikacji 5.2–5.3)
+
+Źródło: audyt specyfikacji, sekcje 5.2 (pkt 5–6) i 5.3. Już zgodne: wyrastanie z kropli, pulsowanie nudge, oddychanie urgent, ograniczenie ruchu. Brakuje:
+
+- [ ] 11.1 Odhaczenie: checkbox wypełnia się jak kropla (koło rośnie od środka z lekkim przebiciem), przy ograniczeniu ruchu tylko krótkie przejście krycia. Test widgetu: w połowie animacji wypełnienie częściowe, na końcu pełne. Spec 5.3
+- [ ] 11.2 Pasek postępu „nalewa się”: animacja od starej do nowej wartości z falką na czole paska w trakcie; przy ograniczeniu ruchu bez falki. Test: wartość pośrednia w trakcie, końcowa po animacji. Spec 5.3
+- [ ] 11.3 Ukończenie 100%: kafelek robi jeden podskok (skala 1 → 1,04 → 1) i na chwilę kilka bąbelków; tylko przy przejściu < 100% → 100%, bez dźwięku; przy ograniczeniu ruchu nic. Test. Spec 5.3
+- [ ] 11.4 Zniknięcie kafelka: kurczy się i „wsiąka” (skala → 0 i krycie → 0, ~300 ms), zamiast znikać od razu. Test: w trakcie kafelek jest jeszcze narysowany, po animacji go nie ma. Spec 5.2 pkt 5
+- [ ] 11.5 AI włożyło coś do kafelka: po zamknięciu chatu kafelki zmienione w trakcie rozmowy krótko się „napełniają” (lekkie wydęcie obrysu). Test: po powrocie z chatu zmieniony kafelek ma aktywne ciało z wydęciem, inne nie. Spec 5.3
+- [ ] 11.6 Otwarcie chatu: przycisk „Rozmowa” rozlewa się w panel od dołu (przejście trasy z obrysem od prostokąta przycisku do panelu). Test: w połowie przejścia obrys między przyciskiem a pełnym panelem. Spec 5.3
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -189,7 +200,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
