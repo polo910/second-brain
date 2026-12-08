@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// tiles' content (sample user data, not interface).
 const allowed = {
   'lib/features/dashboard/sample_tiles.dart',
-  // Matches the server's confirmation question to pick the button label
-  // (task 28.2 replaces it).
-  'lib/features/chat/chat_screen.dart',
 };
 
 final polishLiteral = RegExp(

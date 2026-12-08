@@ -292,9 +292,11 @@ class _Bubble extends ConsumerWidget {
     final confirm = entry.confirm;
     final acceptLabel = confirm == null
         ? ''
-        : confirm.question.startsWith('Schować')
+        // The server's fixed questions (tools.ts); kept in sync by
+        // supabase/tests/functions/confirm_labels_test.ts.
+        : confirm.question.startsWith(l10n.confirmArchiveQuestionStart)
         ? l10n.confirmArchive
-        : confirm.question.startsWith('Usunąć')
+        : confirm.question.startsWith(l10n.confirmDeleteQuestionStart)
         ? l10n.confirmDelete
         : l10n.confirmYes;
 

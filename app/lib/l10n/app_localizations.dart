@@ -727,6 +727,18 @@ abstract class AppLocalizations {
   /// **'Brak połączenia — wrzuć to przez pulpit, posortuję później'**
   String get chatOffline;
 
+  /// Start of the server's archive_tile confirmation question; the button then says confirmArchive (must match supabase/functions/_shared/tools.ts)
+  ///
+  /// In pl, this message translates to:
+  /// **'Schować'**
+  String get confirmArchiveQuestionStart;
+
+  /// Start of the server's delete_records confirmation question; the button then says confirmDelete (must match tools.ts)
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć'**
+  String get confirmDeleteQuestionStart;
+
   /// Canned chat answer in demo mode (no backend)
   ///
   /// In pl, this message translates to:

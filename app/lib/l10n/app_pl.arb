@@ -262,6 +262,14 @@
   "@chatOffline": {
     "description": "Chat without network (spec 8.6)"
   },
+  "confirmArchiveQuestionStart": "Schować",
+  "@confirmArchiveQuestionStart": {
+    "description": "Start of the server's archive_tile confirmation question; the button then says confirmArchive (must match supabase/functions/_shared/tools.ts)"
+  },
+  "confirmDeleteQuestionStart": "Usunąć",
+  "@confirmDeleteQuestionStart": {
+    "description": "Start of the server's delete_records confirmation question; the button then says confirmDelete (must match tools.ts)"
+  },
   "chatDemoReply": "Tryb demo: tu odpowie asystent AI. Połącz apkę z Supabase, żeby rozmawiać naprawdę.",
   "@chatDemoReply": {
     "description": "Canned chat answer in demo mode (no backend)"
