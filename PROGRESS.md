@@ -282,6 +282,14 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 22.3 „Usuń zdjęcia lodówki” w sekcji Prywatność (zdjęcia „wcześniej na żądanie”): usuwa pliki z własnego folderu `photos/{user_id}/` (polityka delete już jest), z potwierdzeniem i komunikatem; test widgetu z fałszywym API. Spec 12
 - [x] 22.4 Podsumowanie etapu w Dzienniku.
 
+## Etap 23 — Ulepszenia (audyt specyfikacji 3–4)
+
+Źródło: audyt specyfikacji, sekcje 3 (zakres funkcji) i 4 (system kafelków). Już zgodne i pod testami: wszystkie funkcje z tabeli 3 (MVP, etap 4, etap 6), klocki i ograniczenia 4.1, cykl życia 4.4 (kropla, zasypianie, budzenie po `key`), układ 4.5 (siatka, pakowanie, 400 ms, `reorder_tiles`, `suggested_rank`, powitanie, „Wrzuć coś…”, „Rozmowa”), panel kafelka 4.6 (lista, przesunięcie usuwa, menu pozycji, wykres, nagłówek, „Powiedz AI”), „Cofnij” po szybkim wpisie i usunięciu. Brakuje:
+
+- [x] 23.1 Cofnięcie zapisu AI z chatu bez zmiany kontraktu `changes`: dla każdego id z `undo_ids` apka znajduje wiersz w lokalnej bazie i odwraca działanie (nowa pozycja/rutyna/wydarzenie/pomiar → miękkie usunięcie, odhaczona pozycja → `done_at` null, usunięty rekord → przywrócony, log rutyny → usunięty, nowy kafelek → schowany, schowany → przywrócony); test jednostkowy na bazie w pamięci. Spec 4.6
+- [ ] 23.2 Pasek „Zapisano · Cofnij” na 6 s w chacie po odpowiedzi ze zdarzeniem `changes` (niepuste `undo_ids`); test widgetu z fałszywym API chatu. Spec 4.6
+- [ ] 23.3 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -302,7 +310,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -499,3 +507,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 22.2: test Deno `log_privacy_test.ts` — każde `console.*` w `supabase/functions` wypisuje tylko stały tekst, nazwę błędu albo nazwę narzędzia (bez treści, tytułów, faktów); wszystkie wywołania jednolinijkowe, więc sprawdzone. Kod był zgodny. Na telefonie: nic.
 - 2026-12-08 · 22.3: „Usuń zdjęcia lodówki” w sekcji Prywatność — usuwa pliki z `photos/{user_id}/` przez Storage (polityka delete własnego folderu), komunikat „Zdjęcia usunięte” albo zwykły komunikat błędu; bez okna potwierdzenia jak „Usuń historię chatu”; test widgetu. Na telefonie (z kontem): wysłać zdjęcie lodówki, potem Ustawienia → „Usuń zdjęcia lodówki” → w panelu Supabase Storage folder użytkownika pusty; spiżarnia bez zmian.
 - 2026-12-08 · 22.4: etap 22 (audyt 12) zamknięty — testy limitów dobowych i prywatności logów, usuwanie zdjęć na żądanie. Na telefonie: wpis 22.3. Poza kodem (przed premierą, bez zmian): region UE projektu, DPA dostawcy AI, polityka prywatności z podprocesorami, DPIA.
+- 2026-12-08 · 23.1: `features/chat/chat_undo.dart` — `undoChatChanges(db, undoIds)` odwraca zapis AI po tym, co widać w lokalnym wierszu (nowe → miękkie usunięcie, odhaczone → `done_at` null, usunięte → przywrócone, log rutyny → usunięty, nowy kafelek → schowany, schowany → przywrócony), zmiany idą przez outbox; id spoza lokalnej bazy (fakty) pomijane. Jeszcze niepodpięte do UI (23.2). Na telefonie: nic do obejrzenia.
