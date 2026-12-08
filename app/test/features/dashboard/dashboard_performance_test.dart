@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/grid_layout.dart';
+import 'package:second_brain/features/dashboard/sample_tiles.dart';
+import 'package:second_brain/data/tile.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
 
 import '../../helpers/app_fonts.dart';
@@ -190,4 +193,77 @@ void main() {
     await tester.pump();
     expect(state.layoutCount, layouts + 2);
   });
+
+  testWidgets('after a drag and a new tile the physics stops and no frames '
+      'are scheduled', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // Calm tiles: nudge and urgent animate on purpose (5.2 pkt 6).
+    await pumpThemed(
+      tester,
+      const DashboardScreen(),
+      overrides: [
+        clockProvider.overrideWithValue(() => DateTime(2026, 11, 24, 9)),
+        dashboardTilesProvider.overrideWith(
+          () => _Tiles([
+            for (final t in sampleTiles)
+              if (t.id != 'sample-energy')
+                t.copyWith(attention: TileAttention.calm),
+          ]),
+        ),
+      ],
+    );
+    await tester.pump(const Duration(seconds: 3));
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    expect(tester.binding.hasScheduledFrame, isFalse, reason: 'calm start');
+
+    // Drag "Siłownia" down past a tile and drop it.
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Siłownia')),
+    );
+    await tester.pump(dragDelay + const Duration(milliseconds: 50));
+    expect(state.draggingId, 'sample-gym');
+    for (var i = 0; i < 30; i++) {
+      await gesture.moveBy(const Offset(0, 12));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    for (var i = 0; i < 300; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(state.simulator.isTicking, isFalse, reason: 'drop settled');
+    expect(state.simulator.activeIds, isEmpty);
+    expect(tester.binding.hasScheduledFrame, isFalse, reason: 'after drop');
+
+    // A tile comes back (grows from a drop) and settles too.
+    final notifier = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardScreen)),
+    ).read(dashboardTilesProvider.notifier) as _Tiles;
+    notifier.put([
+      ...notifier.current,
+      sampleTiles
+          .firstWhere((t) => t.id == 'sample-energy')
+          .copyWith(attention: TileAttention.calm),
+    ]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(state.simulator.isTicking, isTrue, reason: 'new tile wobbles');
+    for (var i = 0; i < 300; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(state.simulator.isTicking, isFalse, reason: 'new tile settled');
+    expect(tester.binding.hasScheduledFrame, isFalse, reason: 'after appear');
+  });
+}
+
+/// Demo tiles with a way to add one (a tile the AI just created).
+class _Tiles extends DashboardTiles {
+  _Tiles(super.initial);
+
+  List<Tile> get current => state;
+
+  void put(List<Tile> tiles) => state = tiles;
 }
