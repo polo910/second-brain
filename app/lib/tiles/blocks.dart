@@ -266,6 +266,9 @@ class NextUpBlock extends StatelessWidget {
   }
 }
 
+/// How long the progress bar takes to pour to a new value (spec 5.3).
+const pourDuration = Duration(milliseconds: 700);
+
 class ProgressBlock extends StatelessWidget {
   const ProgressBlock({
     super.key,
@@ -296,17 +299,32 @@ class ProgressBlock extends StatelessWidget {
       ],
     );
 
+    // Pours in from the old value to the new one (5.3); the first build
+    // shows the value at once. Reduced motion: no animation.
+    Widget pour(Widget Function(double fraction, double ripple) paint) =>
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: data.fraction),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : pourDuration,
+          curve: Curves.easeOutCubic,
+          builder: (context, f, _) =>
+              paint(f, ((data.fraction - f).abs() * 6).clamp(0.0, 1.0)),
+        );
+
     if (drop) {
       return Row(
         children: [
           SizedBox(
             width: 28,
             height: 36,
-            child: CustomPaint(
-              painter: ProgressDropPainter(
-                fraction: data.fraction,
-                shades: palette.shades,
-                fill: tokens.positive,
+            child: pour(
+              (f, _) => CustomPaint(
+                painter: ProgressDropPainter(
+                  fraction: f,
+                  shades: palette.shades,
+                  fill: tokens.positive,
+                ),
               ),
             ),
           ),
@@ -320,11 +338,14 @@ class ProgressBlock extends StatelessWidget {
         Expanded(
           child: SizedBox(
             height: 14,
-            child: CustomPaint(
-              painter: ProgressBarPainter(
-                fraction: data.fraction,
-                track: palette.shades[0],
-                fill: tokens.positive,
+            child: pour(
+              (f, ripple) => CustomPaint(
+                painter: ProgressBarPainter(
+                  fraction: f,
+                  ripple: ripple,
+                  track: palette.shades[0],
+                  fill: tokens.positive,
+                ),
               ),
             ),
           ),

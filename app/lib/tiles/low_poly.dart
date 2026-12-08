@@ -25,9 +25,13 @@ class ProgressBarPainter extends CustomPainter {
     required this.fraction,
     required this.track,
     required this.fill,
+    this.ripple = 0,
   });
 
   final double fraction;
+
+  /// 0..1: extra wave on the leading edge while the bar pours in (5.3).
+  final double ripple;
   final Color track;
   final Color fill;
 
@@ -44,7 +48,7 @@ class ProgressBarPainter extends CustomPainter {
     canvas.clipRRect(capsule);
     final x = size.width * fraction;
     const segments = 6;
-    const amplitude = 3.0;
+    final amplitude = 3.0 * (1 + ripple);
     final path = Path()
       ..moveTo(0, 0)
       ..lineTo(x, 0);
@@ -70,7 +74,10 @@ class ProgressBarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(ProgressBarPainter old) =>
-      old.fraction != fraction || old.track != track || old.fill != fill;
+      old.fraction != fraction ||
+      old.ripple != ripple ||
+      old.track != track ||
+      old.fill != fill;
 }
 
 /// Faceted water drop filled up to [fraction] (spec 7, `progress` drop).

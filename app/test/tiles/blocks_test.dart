@@ -137,6 +137,52 @@ void main() {
       expect((paint.painter! as ProgressBarPainter).fraction, 0.6);
     });
 
+    ProgressBarPainter barPainter(WidgetTester tester) =>
+        tester
+                .widget<CustomPaint>(
+                  find.byWidgetPredicate(
+                    (w) => w is CustomPaint && w.painter is ProgressBarPainter,
+                  ),
+                )
+                .painter!
+            as ProgressBarPainter;
+
+    Future<void> pumpBar(WidgetTester tester, int done, {bool still = false}) =>
+        pumpBlock(
+          tester,
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: still),
+            child: block(
+              BlockType.progress,
+              variant: 'bar',
+              data: ProgressData(done: done, total: 5),
+            )!,
+          ),
+        );
+
+    testWidgets('bar pours to the new value with a ripple (11.2)', (
+      tester,
+    ) async {
+      await pumpBar(tester, 3);
+      expect(barPainter(tester).ripple, 0);
+      await pumpBar(tester, 4);
+      await tester.pump(pourDuration * 0.25);
+      final mid = barPainter(tester);
+      expect(mid.fraction, inExclusiveRange(0.6, 0.8));
+      expect(mid.ripple, greaterThan(0));
+      await tester.pump(pourDuration);
+      expect(barPainter(tester).fraction, closeTo(0.8, 1e-9));
+      expect(barPainter(tester).ripple, 0);
+    });
+
+    testWidgets('reduced motion: bar jumps to the value', (tester) async {
+      await pumpBar(tester, 3, still: true);
+      await pumpBar(tester, 4, still: true);
+      await tester.pump();
+      expect(barPainter(tester).fraction, closeTo(0.8, 1e-9));
+      expect(barPainter(tester).ripple, 0);
+    });
+
     testWidgets('drop shows a percentage', (tester) async {
       await pumpBlock(
         tester,
