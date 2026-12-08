@@ -192,6 +192,18 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 12.6 Panel kafelka przy tekście 200%: pola dotyku ≥ 48 pt (checkbox, etykieta, suwak) i brak przepełnień. Test z `textScale: 2`. Spec 5.1, 5.4
 - [x] 12.7 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
 
+## Etap 13 — Ulepszenia (audyt specyfikacji 6)
+
+Źródło: audyt specyfikacji, sekcja 6 (motywy i tokeny). Już zgodne: 5 motywów w jednym pliku, test kontrastu text/textMuted × tła, przejście 400 ms, „według systemu” Pudrowy ↔ Ciemny, poświata w Ciemnym, ✓ i liczba przy postępie. Brakuje albo niesprawdzone:
+
+- [x] 13.1 Test: wartości wszystkich tokenów w 5 motywach równe tabeli z 6 (co do koloru); poprawić rozbieżności. Spec 6
+- [ ] 13.2 Backend: nowy kafelek (create_tile i kafelek z szablonu) z tym samym odcieniem co ostatni kafelek na pulpicie dostaje najrzadziej używany odcień. Test Deno. Spec 6
+- [ ] 13.3 Wybrany motyw zapamiętany po ponownym uruchomieniu (SharedPreferences, jak 12.3). Test. Spec 6
+- [ ] 13.4 Brak czerwieni w UI: kolory błędów w motywie (ColorScheme.error i pochodne, obramowanie pola z błędem) to `gentle`/`accentStrong`, nie czerwień Materiala. Test na wszystkich kolorach schematu w 5 motywach. Spec 6
+- [ ] 13.5 Na wypełnieniu `accent` tekst i ikony w `onAccent` (przyciski wypełnione, „Rozmowa”, przełączniki), akcent jako tekst/obrys = `accentStrong`. Test kolorów w wyrenderowanych widgetach. Spec 6
+- [ ] 13.6 Obrys fokusu (klawiatura, sterowanie przełącznikami) w `accentStrong` z kontrastem ≥ 3:1 do tła w 5 motywach. Test. Spec 6
+- [ ] 13.7 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -212,7 +224,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -363,3 +375,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 12.5 gotowe: test kropki attention — kontrast `accentStrong` do tła kafelka ≥ 3:1 (WCAG 1.4.11) dla 6 odcieni × 5 motywów, także dla jaśniejszej góry gradientu i mocniejszego odcienia „urgent”; kropka zostaje przy ograniczeniu ruchu (gdy nie ma pulsowania). Wszystko już było zgodne, bez zmian w kodzie. Testy 480, analyze czysto. Na telefonie: włączyć „Ogranicz ruch” — Lodówka nie pulsuje, ale kropka przy tytule jest dobrze widoczna w każdym motywie.
 - 2026-12-08 · 12.6 gotowe: test panelu przy tekście 200% (Na dziś, Siłownia, Energia, Lodówka): pola dotyku ≥ 48 pt, etykieta na każdym dotykalnym węźle, przewinięcie całego panelu bez przepełnień, suwak Energii 48 pt. Test znalazł błąd: wiersz wpisu w panelu miał dwa węzły dla czytnika — przesunięcie (usuń) i przytrzymanie (menu) na węźle bez etykiety, a etykieta i odhaczenie na drugim. Teraz jeden węzeł (`MergeSemantics`): etykieta, stan, dotknięcie, przytrzymanie i przesunięcie razem. Testy 485, analyze czysto. Na telefonie: TalkBack w panelu „Na dziś” — każdy wpis to jedno miejsce fokusu („Pranie, nie zaznaczone”), dwukrotne dotknięcie odhacza, dwukrotne z przytrzymaniem otwiera menu; zwykłe przesunięcie palcem w lewo dalej usuwa.
 - 2026-12-08 · 12.7 gotowe — podsumowanie etapu 12 (audyt 5.1 i 5.4), do obejrzenia na telefonie: (1) TalkBack/VoiceOver w panelu kafelka: po nagłówku czytany status, liczby i opis wykresu (Siłownia), każdy wpis listy to jedno miejsce fokusu z odhaczeniem, menu (przytrzymanie) i usuwaniem; (2) Ustawienia → „Wibracje” wyłączone: dotyk i przeciąganie bez wibracji; (3) „Ogranicz ruch” i „Wibracje” zostają po pełnym zamknięciu apki; (4) przy „Ogranicz ruch” kropka attention (Lodówka) dobrze widoczna w 5 motywach; (5) panel przy czcionce systemowej 200% — wszystko da się przewinąć i dotknąć. Miary 5.1 zgodne (test). Testy 485, analyze czysto. Etap 12 zamknięty.
+- 2026-12-08 · Etap 13 rozpisany (audyt sekcji 6). 13.1 gotowe: test porównuje wszystkie 15 tokenów w 5 motywach z tabelą ze specyfikacji (co do koloru) — wszystkie zgodne, bez zmian w kodzie. Testy 501, analyze czysto. Na telefonie: nic nowego.
