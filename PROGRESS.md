@@ -243,6 +243,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 17.3 Test: lokalna baza Drift ma każdą kolumnę z 9.2 dla każdej synchronizowanej tabeli (inaczej `applyRemoteRows` po cichu gubi kolumnę).
 - [x] 17.4 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
 
+## Etap 18 — Ulepszenia (audyt specyfikacji 10.1–10.2)
+
+Źródło: audyt specyfikacji, sekcje 10.1 (interfejs dostawcy, poziomy modeli) i 10.2 (kontrakt narzędzi). Już zgodne i pod testami Deno: wszystkie 18 narzędzi, tryb ścisły i podzbiór schematów, `input_schema`/`parameters`, `tierFor` wg tabeli, potwierdzenie `archive_tile` i `delete_records` > 5, budzenie kafelka przy `create_tile`, `tile_hint`, wyszukiwanie do 10 trafień. Brakuje:
+
+- [x] 18.1 Test kontraktu (Deno): tabela narzędzi z 10.2 w `docs/spec.md` = lista `tools` w `tools.ts`, a każdy argument z tabeli jest właściwością schematu narzędzia.
+- [ ] 18.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -263,7 +270,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -444,3 +451,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 17.2 gotowe: `app/test/data/schema_contract_test.dart` czyta listy `check` z 9.2 w `docs/spec.md` i sprawdza enumy kafelka (odcień, rozmiar, `pinned`, `attention`, `state`), motywy oraz wartości zapisywane w `lib/` (`kind`, `status`, `state`, `due_window`, `category`, `schedule_kind`, `platform`). Wszystko zgodne (test łapie złą wartość — sprawdzone). Testy 558, analyze czysto. Na telefonie: nic.
 - 2026-12-08 · 17.3 gotowe: test w `schema_contract_test.dart` — dla każdej tabeli z `syncedTables` każda kolumna z 9.2 istnieje w lokalnej bazie Drift (inaczej pobieranie po cichu gubi kolumnę). Zgodne. Testy 559, analyze czysto. Na telefonie: nic.
 - 2026-12-08 · 17.4 gotowe — podsumowanie etapu 17 (audyt 9.2). Schemat w migracjach i lokalna baza zgodne ze specyfikacją; jedyna zmiana zachowania: id nowej metryki z suwaka z (użytkownik, klucz). Do obejrzenia na telefonie: pierwszy ruch suwaka Energii na świeżym koncie zostaje po synchronizacji; to samo na dwóch urządzeniach — jedna metryka. Testy 559, analyze czysto. Etap 17 zamknięty.
+- 2026-12-08 · Etap 18 rozpisany (audyt 10.1–10.2; prawie wszystko już pod testami, stąd 2 zadania). 18.1 gotowe: `supabase/tests/functions/tools_contract_test.ts` porównuje tabelę 10.2 ze schematami w `tools.ts` (18 narzędzi, wszystkie argumenty obecne; test łapie zmienioną nazwę argumentu — sprawdzone). `supabase/tests/run.sh` zielone (175 testów funkcji), `flutter test` 559, analyze czysto. Na telefonie: nic.
