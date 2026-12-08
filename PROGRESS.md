@@ -248,7 +248,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 Źródło: audyt specyfikacji, sekcje 10.1 (interfejs dostawcy, poziomy modeli) i 10.2 (kontrakt narzędzi). Już zgodne i pod testami Deno: wszystkie 18 narzędzi, tryb ścisły i podzbiór schematów, `input_schema`/`parameters`, `tierFor` wg tabeli, potwierdzenie `archive_tile` i `delete_records` > 5, budzenie kafelka przy `create_tile`, `tile_hint`, wyszukiwanie do 10 trafień. Brakuje:
 
 - [x] 18.1 Test kontraktu (Deno): tabela narzędzi z 10.2 w `docs/spec.md` = lista `tools` w `tools.ts`, a każdy argument z tabeli jest właściwością schematu narzędzia.
-- [ ] 18.2 Podsumowanie etapu w Dzienniku.
+- [x] 18.2 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -452,3 +452,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 17.3 gotowe: test w `schema_contract_test.dart` — dla każdej tabeli z `syncedTables` każda kolumna z 9.2 istnieje w lokalnej bazie Drift (inaczej pobieranie po cichu gubi kolumnę). Zgodne. Testy 559, analyze czysto. Na telefonie: nic.
 - 2026-12-08 · 17.4 gotowe — podsumowanie etapu 17 (audyt 9.2). Schemat w migracjach i lokalna baza zgodne ze specyfikacją; jedyna zmiana zachowania: id nowej metryki z suwaka z (użytkownik, klucz). Do obejrzenia na telefonie: pierwszy ruch suwaka Energii na świeżym koncie zostaje po synchronizacji; to samo na dwóch urządzeniach — jedna metryka. Testy 559, analyze czysto. Etap 17 zamknięty.
 - 2026-12-08 · Etap 18 rozpisany (audyt 10.1–10.2; prawie wszystko już pod testami, stąd 2 zadania). 18.1 gotowe: `supabase/tests/functions/tools_contract_test.ts` porównuje tabelę 10.2 ze schematami w `tools.ts` (18 narzędzi, wszystkie argumenty obecne; test łapie zmienioną nazwę argumentu — sprawdzone). `supabase/tests/run.sh` zielone (175 testów funkcji), `flutter test` 559, analyze czysto. Na telefonie: nic.
+- 2026-12-08 · 18.2 gotowe — podsumowanie etapu 18 (audyt 10.1–10.2): bez zmian zachowania, dopisany test kontraktu narzędzi. Na telefonie: nic. Etap 18 zamknięty.
