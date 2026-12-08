@@ -271,7 +271,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 21.1 `send_reminders`: kilka przypomnień o wydarzeniach jednego użytkownika w jednym przebiegu = jeden zbiorczy push (budżet: „jedno zbiorcze o wydarzeniach”); test Deno.
 - [x] 21.2 Ton powiadomień: test, że teksty powiadomień w `app_pl.arb` i stałe teksty podsumowania/przypomnień w backendzie nie mają „!” ani „zapomnia”; zadanie bez godziny i okna → rano (`day_start` + 30 min) pod testem planera.
 - [x] 21.3 Dokładne alarmy (Android): przełącznik w ustawieniach (domyślnie wyłączony); gdy włączony, tylko powiadomienia z godziną podaną wprost idą jako dokładne (po prośbie o `SCHEDULE_EXACT_ALARM`), reszta niedokładna; test z fałszywym planerem.
-- [ ] 21.4 Podsumowanie etapu w Dzienniku.
+- [x] 21.4 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -485,3 +485,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 21.1: `send_reminders` grupuje przypomnienia o wydarzeniach jednego użytkownika z jednego przebiegu w jeden push („Urodziny mamy za 7 dni · Jutro: wizyta”), ponowienie i porzucanie dalej per rekord; test Deno. Na telefonie (po skonfigurowaniu Firebase): dwa wydarzenia z przypomnieniem tego samego dnia → jedno powiadomienie.
 - 2026-12-08 · 21.2: testy tonu — teksty `notif*` w `app_pl.arb` oraz stałe teksty serwera (podsumowanie, `reminderBody`) bez „!” i „zapomnia”; planer: zadanie bez godziny i okna → `day_start` + 30 min („Dziś rano: rachunki”, zgodnie z decyzją 2026-11-30). Kod bez zmian. Na telefonie: nic nowego.
 - 2026-12-08 · 21.3: przełącznik „Dokładne godziny przypomnień” w Ustawieniach (tylko Android, domyślnie wyłączony); włączenie prosi system o dokładne alarmy (odmowa → zostaje wyłączony); `Planned.exact` tylko dla godziny podanej wprost, planer systemowy czyta ustawienie sam (działa też w tle); w manifeście `SCHEDULE_EXACT_ALARM`; goldeny ustawień odświeżone. Na telefonie (Android 14): włączyć przełącznik → otwiera się ekran systemowy „Alarmy i przypomnienia”; po zgodzie przypomnienie „o 23:00” przychodzi co do minuty, a „wieczorem” dalej z opóźnieniem; po odmowie przełącznik wraca na wyłączony.
+- 2026-12-08 · 21.4: etap 21 (audyt 11) zamknięty — zbiorczy push o wydarzeniach, testy tonu i domyślnej pory zadań, opcjonalne dokładne alarmy. Na telefonie: wpis 21.3 (przełącznik i ekran systemowy na Androidzie 14, dokładność „o 23:00”) oraz 21.1 po skonfigurowaniu Firebase. Zadanie odnawiania w tle (WorkManager) dalej odłożone wg decyzji 2026-11-30.
