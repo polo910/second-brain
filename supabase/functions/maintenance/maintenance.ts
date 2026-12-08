@@ -6,7 +6,7 @@
 import { userToday } from "../_shared/context.ts";
 import type { Db, Row } from "../_shared/db.ts";
 import { exportBucket, type Files, photoBucket } from "../_shared/storage.ts";
-import { eventReminders, nextEventDate } from "../_shared/tools.ts";
+import { eventReminders, nextEventDate, reminderBody } from "../_shared/tools.ts";
 
 export interface MaintenanceDeps {
   admin: Db;
@@ -25,12 +25,6 @@ export async function removeOld(files: Files, bucket: string, days: number, now:
   const old = (await files.list(bucket)).filter((f) => f.createdAt.getTime() < cutoff).map((f) => f.path);
   if (old.length) await files.remove(bucket, old);
   return old.length;
-}
-
-function reminderBody(title: string, days: number): string {
-  if (days === 0) return `Dziś: ${title}`;
-  if (days === 1) return `Jutro: ${title}`;
-  return `${title} za ${days} dni`;
 }
 
 export async function runMaintenance(deps: MaintenanceDeps): Promise<Row> {

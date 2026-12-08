@@ -1066,7 +1066,8 @@ export function eventReminders(
     .map((r) => ({ fire_at: r.fire_at.toISOString(), days: r.days }));
 }
 
-function reminderBody(title: string, days: number): string {
+/** Event reminder text (spec 11): "Dziś: …", "Jutro: …", "… za 7 dni". */
+export function reminderBody(title: string, days: number): string {
   if (days === 0) return `Dziś: ${title}`;
   if (days === 1) return `Jutro: ${title}`;
   return `${title} za ${days} dni`;

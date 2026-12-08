@@ -290,7 +290,17 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 23.2 Pasek „Zapisano · Cofnij” na 6 s w chacie po odpowiedzi ze zdarzeniem `changes` (niepuste `undo_ids`); test widgetu z fałszywym API chatu. Spec 4.6
 - [x] 23.3 Podsumowanie etapu w Dzienniku.
 
+## Etap 24 — Ulepszenia (audyt specyfikacji 8.1–8.3)
+
+Źródło: audyt specyfikacji, sekcje 8.1 (stack), 8.2 (komponenty) i 8.3 (przepływ). Już zgodne i pod testami: Flutter + Riverpod + Drift z outboxem, klucz publikowalny + JWT, Realtime z filtrem `user_id`, FCM HTTP v1 + lokalne powiadomienia, `LlmProvider`, funkcje `chat`/`quick_add`/`refresh_tiles`/`daily_digest`/`send_reminders`/`maintenance`/`account`, `verify_jwt = false` tylko dla harmonogramu, partie po 20 użytkowników, terminy w UTC, prywatny bucket, przepływ 8.3 (rutyna bez `reminders`, `changes` → dociągnięcie). Brakuje:
+
+- [x] 24.1 `maintenance` używa tego samego tekstu przypomnienia co `create_event` (`reminderBody` z `tools.ts` zamiast kopii); test, że roczne wydarzenie dostaje te same teksty. Spec 8.2 pkt 7
+- [ ] 24.2 `maintenance`: ponowna klasyfikacja wpisów `inbox` (8.2 pkt 7) — dla użytkowników ze zgodą na AI, najwyżej kilka wpisów na przebieg, tani model z promptem `quick_add`; udane → wpis `inbox` miękko usunięty, nieudane → zostaje; bez zgody nic nie wychodzi do modelu; test Deno ze skryptowanym dostawcą.
+- [ ] 24.3 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
+
+- 2026-12-08 · Do zrobienia ręcznie (8.1, nie blokuje): narzędzie do błędów (Sentry lub podobne) w apce i funkcjach — wymaga konta i DSN (sekret) oraz nowej zależności; zasada „bez treści w logach” jest już pod testem (`log_privacy_test.ts`), więc przy podpinaniu wysyłać tylko nazwy błędów i id.
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
 
@@ -310,7 +320,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -510,3 +520,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 23.1: `features/chat/chat_undo.dart` — `undoChatChanges(db, undoIds)` odwraca zapis AI po tym, co widać w lokalnym wierszu (nowe → miękkie usunięcie, odhaczone → `done_at` null, usunięte → przywrócone, log rutyny → usunięty, nowy kafelek → schowany, schowany → przywrócony), zmiany idą przez outbox; id spoza lokalnej bazy (fakty) pomijane. Jeszcze niepodpięte do UI (23.2). Na telefonie: nic do obejrzenia.
 - 2026-12-08 · 23.2: chat pokazuje pasek „Zapisano · Cofnij” na 6 s po odpowiedzi ze zdarzeniem `changes` z niepustymi `undo_ids` (`chatUndoOfferProvider`); „Cofnij” najpierw synchronizuje, potem woła `undoChatChanges` i wysyła zmiany; ekran chatu ma własny `ScaffoldMessenger`, więc pasek nie przechodzi na pulpit; test widgetu (pasek, cofnięcie pozycji w bazie, brak paska bez `undo_ids`). Na telefonie (z kontem): napisać „kup mleko” → pasek „Zapisano · Cofnij” → Cofnij → mleko znika z kafelka Zakupy; „odhacz pranie” → Cofnij → pranie znów nieodhaczone; po wyjściu z chatu paska nie ma na pulpicie; kontrast „Cofnij” w 5 motywach.
 - 2026-12-08 · 23.3: etap 23 (audyt 3–4) zamknięty — zakres funkcji i system kafelków zgodne; dodane „Cofnij” po zapisie AI w chacie. Na telefonie: wpis 23.2.
+- 2026-12-08 · 24.1: `reminderBody` eksportowany z `tools.ts`, `maintenance` używa go zamiast własnej kopii; test tonu sprawdza teksty („Dziś: …”, „Jutro: …”, „… za 7 dni”) i brak kopii, a `maintenance_test` — teksty rocznych przypomnień. Dopisany bloker: narzędzie do błędów (Sentry) wymaga konta i DSN. Na telefonie: nic.
