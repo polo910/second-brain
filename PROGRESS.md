@@ -231,7 +231,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 - [x] 16.1 Rutyna `quota` na liście pokazuje postęp „2 z 3 w tym tygodniu” (tekst przez l10n, liczba mnoga; pole szczegółu wpisu, wyciszony styl). Test źródeł i widgetu. Spec 9.1
 - [x] 16.2 Log rutyny ma id wyznaczony z (rutyna, doba) (UUID v5, jak wpisy metryk), więc odhaczenie tej samej rutyny tego samego dnia na dwóch urządzeniach offline daje jeden log, a nie odrzucony wpis w outbox. Decyzja, test. Spec 9 / 9.2 (`unique (routine_id, done_on)`)
-- [ ] 16.3 Podwójne dotknięcie rutyny (dwa odhaczenia, zanim lista się odświeży) nie rzuca wyjątku i nie tworzy dwóch logów. Test. Spec 9.2
+- [x] 16.3 Podwójne dotknięcie rutyny (dwa odhaczenia, zanim lista się odświeży) nie rzuca wyjątku i nie tworzy dwóch logów. Test. Spec 9.2
 - [ ] 16.4 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
 
 ## Blokery
@@ -428,3 +428,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · Etap 16 rozpisany (audyt 9–9.1; większość już zgodna i pod testami, stąd 4 zadania): postęp rutyny `quota`, id logu rutyny z (rutyna, doba), podwójne dotknięcie.
 - 2026-12-08 · 16.1 gotowe: rutyna `quota` na liście kafelka i w panelu pokazuje po prawej wyciszony postęp „2 z 3 w tym tygodniu” (`ListEntry.weekCount/weekGoal` liczone w `BlockSources`, tekst `quotaProgress` w l10n); czytnik ekranu czyta „Trening, 2 z 3 w tym tygodniu”. Inne rutyny bez zmian. Testy 552, analyze czysto. Na telefonie (zalogowany, nie demo — demo nie ma rutyny quota): rutyna „trening 3 razy w tygodniu” na „Na dziś” — tekst postępu mieści się obok nazwy, przy długiej nazwie oba się skracają z wielokropkiem, kolor czytelny w obu motywach.
 - 2026-12-08 · 16.2 gotowe: log rutyny dostaje id `routineLogId(rutyna, doba)` (UUID v5), więc odhaczenie tej samej rutyny tego samego dnia na dwóch urządzeniach offline daje na serwerze jeden log. Decyzja w `docs/decisions.md`. Test: dwa urządzenia (dwie bazy) → te same id, po wysłaniu jeden wiersz; inna doba → inne id. Testy 553, analyze czysto. Na telefonie: odhaczyć i odznaczyć rutynę kilka razy — bez błędów, stan zgodny po synchronizacji.
+- 2026-12-08 · 16.3 gotowe: test podwójnego dotknięcia rutyny (dwa odhaczenia naraz, zanim lista się odświeży) — jeden log lokalnie i na serwerze. Przyczyna wcześniej: losowe id → drugi zapis łamał `unique (routine_id, done_on)` i rzucał `SqliteException` (sprawdzone na starym kodzie); naprawione przez id z 16.2. Testy 554, analyze czysto. Na telefonie: szybkie podwójne stuknięcie w rutynę na „Na dziś” — bez błędu, rutyna odhaczona.

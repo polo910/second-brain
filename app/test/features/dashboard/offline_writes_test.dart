@@ -245,4 +245,17 @@ void main() {
     expect(await SyncService(db2, remote).push(), 1);
     expect(remote.tables['routine_logs'], hasLength(1));
   });
+
+  test('double tap on a routine before the list refreshes: one log', () async {
+    final actions = c.read(entryActionsProvider);
+    const r = ListEntry(id: 'r1', label: 'Zęby', source: EntrySource.routine);
+    // Both taps carry the same (unchecked) entry and run at once.
+    await Future.wait([actions.toggle('t', 0, r), actions.toggle('t', 0, r)]);
+    await Future<void>.delayed(Duration.zero);
+    expect(await db.select(db.routineLogs).get(), hasLength(1));
+
+    remote.online = true;
+    await sync.push();
+    expect(remote.tables['routine_logs'], hasLength(1));
+  });
 }
