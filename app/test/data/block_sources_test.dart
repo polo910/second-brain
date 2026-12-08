@@ -379,6 +379,69 @@ void main() {
     });
   });
 
+  group('dates across year end and 29 February (30.6)', () {
+    final events = [
+      event('jan', 'Nowy rok u Ani', '1990-01-02', yearly: true),
+      event('leap', 'Bartek', '2000-02-29', yearly: true),
+      event('today', 'Dziś', '1985-12-30', yearly: true),
+      event('once', 'Sylwester', '2026-12-31'),
+    ];
+    final snap = SourceSnapshot(events: events);
+
+    test('a January birthday seen in late December is next year', () {
+      final s = BlockSources(snap, DateTime(2026, 12, 30, 12));
+      expect(s.nextOccurrence(events[0]), DateTime(2027, 1, 2));
+      expect(
+        CountdownData(
+          title: '',
+          date: DateTime(2027, 1, 2),
+        ).daysFrom(DateTime(2026, 12, 30, 23, 59)),
+        3,
+      );
+      // On the day itself: today, 0 days.
+      expect(s.nextOccurrence(events[2]), DateTime(2026, 12, 30));
+      expect(
+        CountdownData(
+          title: '',
+          date: DateTime(2026, 12, 30),
+        ).daysFrom(DateTime(2026, 12, 30, 23, 59)),
+        0,
+      );
+      expect(s.nextOccurrence(events[3]), DateTime(2026, 12, 31));
+    });
+
+    test('between midnight and 04:00 on 1 January it is still 31 December', () {
+      final s = BlockSources(snap, DateTime(2027, 1, 1, 2));
+      expect(s.today, DateTime(2026, 12, 31));
+      expect(s.nextOccurrence(events[3]), DateTime(2026, 12, 31));
+    });
+
+    test('29 February: on the 29th in leap years, 28th otherwise', () {
+      expect(
+        BlockSources(snap, DateTime(2028, 2, 1)).nextOccurrence(events[1]),
+        DateTime(2028, 2, 29),
+      );
+      // 2100 is not a leap year (divisible by 100).
+      expect(
+        BlockSources(snap, DateTime(2100, 2, 1)).nextOccurrence(events[1]),
+        DateTime(2100, 2, 28),
+      );
+      // After 28 Feb in a non-leap year: next year's date.
+      expect(
+        BlockSources(snap, DateTime(2027, 3, 1, 12)).nextOccurrence(events[1]),
+        DateTime(2028, 2, 29),
+      );
+      // Days to it span the leap day correctly.
+      expect(
+        CountdownData(
+          title: '',
+          date: DateTime(2028, 3, 1),
+        ).daysFrom(DateTime(2028, 2, 28)),
+        2,
+      );
+    });
+  });
+
   group('signed in: values from the local db and entry actions', () {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
