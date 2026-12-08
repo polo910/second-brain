@@ -164,4 +164,46 @@ void main() {
     expect(i.title, 'Pranie jutro');
     expect(i.doneAt, isNull);
   });
+
+  test('deleting an entry is soft; the row stays for "Cofnij"', () async {
+    final actions = c.read(entryActionsProvider);
+    for (final (id, src) in [
+      ('i1', EntrySource.item),
+      ('r1', EntrySource.routine),
+    ]) {
+      final undo = await actions.delete(
+        't',
+        0,
+        ListEntry(id: id, label: id, source: src),
+      );
+      expect(undo, isNotNull);
+      await undo!();
+    }
+    await Future<void>.delayed(Duration.zero);
+
+    final queued = await db.pendingOutbox();
+    expect(queued.map((o) => o.op).toSet(), {
+      'patch',
+    }, reason: 'no hard delete');
+    expect(queued.map((o) => '${o.target}:${o.rowId}:${o.payload}'), [
+      startsWith('items:i1:{"deleted_at":"20'),
+      'items:i1:{"deleted_at":null}',
+      startsWith('routines:r1:{"deleted_at":"20'),
+      'routines:r1:{"deleted_at":null}',
+    ]);
+    expect(await db.select(db.items).get(), hasLength(1));
+    expect((await db.select(db.items).getSingle()).deletedAt, isNull);
+
+    // Deleted, synced: the server keeps the row with deleted_at set
+    // (a plain UPDATE for the other device), and undo clears it.
+    remote.online = true;
+    await actions.delete(
+      't',
+      0,
+      const ListEntry(id: 'i1', label: 'Pranie', source: EntrySource.item),
+    );
+    await sync.push();
+    expect(remote.tables['items']!['i1']!['deleted_at'], isNotNull);
+    expect((await db.select(db.items).getSingle()).deletedAt, isNotNull);
+  });
 }
