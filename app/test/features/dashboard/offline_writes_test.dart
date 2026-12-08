@@ -122,4 +122,46 @@ void main() {
       expect(remote.tables['items']!['i1']!['done_at'], isNotNull);
     },
   );
+
+  test('conflict on pull: newer updated_at wins, per record', () async {
+    final actions = c.read(entryActionsProvider);
+    const item = ListEntry(id: 'i1', label: 'Pranie', source: EntrySource.item);
+    await actions.toggle('t', 0, item); // offline, local updated_at = now
+    await Future<void>.delayed(Duration.zero);
+
+    // Another device renamed it earlier (older than our check-off).
+    remote.online = true;
+    remote.tables['items']!['i1'] = {
+      'id': 'i1',
+      'user_id': 'u1',
+      'kind': 'task',
+      'priority': 2,
+      'resurface_count': 0,
+      'created_at': '2026-12-01T00:00:00Z',
+      'title': 'Stare pranie',
+      'done_at': null,
+      'updated_at': DateTime.now()
+          .toUtc()
+          .subtract(const Duration(hours: 1))
+          .toIso8601String(),
+    };
+    await sync.pull();
+    var i = await db.select(db.items).getSingle();
+    expect(i.doneAt, isNotNull, reason: 'older server row must not undo it');
+    expect(i.title, 'Pranie');
+
+    // A later change on the server wins.
+    remote.tables['items']!['i1'] = {
+      ...remote.tables['items']!['i1']!,
+      'title': 'Pranie jutro',
+      'updated_at': DateTime.now()
+          .toUtc()
+          .add(const Duration(minutes: 5))
+          .toIso8601String(),
+    };
+    await sync.pull();
+    i = await db.select(db.items).getSingle();
+    expect(i.title, 'Pranie jutro');
+    expect(i.doneAt, isNull);
+  });
 }
