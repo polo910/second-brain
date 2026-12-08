@@ -19,5 +19,9 @@ Deno.test("fixed notification texts: no '!' and no 'zapomnia'", async () => {
   for (const text of [...Object.values(digestTexts), reminder, ...samples]) {
     assert(!text.includes("!"), text);
     assert(!text.toLowerCase().includes("zapomnia"), text);
+    // Spec 1 pkt 4: no backlog, blame or pressure (same list as app/test/l10n/tone_test.dart).
+    for (const w of ["zaległ", "spóźni", "nie zrobił", "musisz", "znowu", "porażk", "po terminie"]) {
+      assert(!text.toLowerCase().includes(w), `${text}: ${w}`);
+    }
   }
 });
