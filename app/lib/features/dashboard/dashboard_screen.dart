@@ -439,116 +439,128 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     // Keeps the system widget's "Na dziś" data up to date.
     ref.watch(todayWidgetSyncProvider);
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          // The last tile scrolls fully above the "Rozmowa" button and the
-          // system navigation bar (edge to edge).
-          padding: EdgeInsets.only(
-            bottom: chatButtonClearance + MediaQuery.paddingOf(context).bottom,
-          ),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(gridMargin, 16, 4, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      greetingFor(now, l10n),
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.settingsTitle,
-                    icon: Icon(
-                      AppIcons.gear,
-                      color: AppColors.of(context).textMuted,
-                    ),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SettingsScreen(),
-                      ),
-                    ),
-                  ),
-                ],
+    // Its own messenger: undo bars belong to the dashboard and do not
+    // follow onto pushed screens (settings, physics tuning; D2).
+    return ScaffoldMessenger(
+      child: Builder(
+        builder: (context) => Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: ListView(
+              // The last tile scrolls fully above the "Rozmowa" button and the
+              // system navigation bar (edge to edge).
+              padding: EdgeInsets.only(
+                bottom:
+                    chatButtonClearance + MediaQuery.paddingOf(context).bottom,
               ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(gridMargin, 0, gridMargin, 20),
-              child: QuickAddField(),
-            ),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final order = dragOrder;
-                final shown = order == null ? tiles : withOrder(tiles, order);
-                final layout = this.layout = layoutGrid(
-                  shown,
-                  constraints.maxWidth,
-                  heightScale: MediaQuery.textScalerOf(context).scale(1),
-                );
-                final firstBuild = _seen == null;
-                // The dragged (or just dropped) tile is painted last, above
-                // the others.
-                bool onTop(TilePlacement p) =>
-                    p.tile.id == draggingId || p.tile.id == settlingId;
-                final placements = [
-                  ...layout.placements.where((p) => !onTop(p)),
-                  ...layout.placements.where(onTop),
-                ];
-                final grid = SizedBox(
-                  height: layout.height,
-                  child: Stack(
-                    clipBehavior: Clip.none,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(gridMargin, 16, 4, 4),
+                  child: Row(
                     children: [
-                      for (final p in placements)
-                        AnimatedPositioned.fromRect(
-                          key: ValueKey(p.tile.id),
-                          duration: p.tile.id == draggingId || reduceMotion
-                              ? Duration.zero
-                              : reorderDuration,
-                          curve: Curves.easeOutBack,
-                          rect: p.tile.id == draggingId
-                              ? _dragTopLeft & p.rect.size
-                              : p.rect,
-                          child: _dragGestures(
-                            p,
-                            // Picked up: slightly bigger while it follows
-                            // the finger, settles back when dropped (7.13).
-                            AnimatedScale(
-                              key: Key('lift-${p.tile.id}'),
-                              scale: p.tile.id == draggingId && !reduceMotion
-                                  ? simulator.params.liftScale
-                                  : 1,
-                              duration: liftDuration,
-                              curve: Curves.easeOutBack,
-                              child: DashboardTile(
-                                placement: p,
-                                now: now,
-                                handle: simulator.handleFor(p.tile.id),
-                                appear: _isNew(p.tile.id),
-                                onPress: (local) => press(p.tile.id, local),
-                                onRelease: () => release(p.tile.id),
-                                onTap: () => openTileDetail(context, p.tile.id),
-                                reduceMotion: reduceMotion,
-                              ),
-                            ),
+                      Expanded(
+                        child: Text(
+                          greetingFor(now, l10n),
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: l10n.settingsTitle,
+                        icon: Icon(
+                          AppIcons.gear,
+                          color: AppColors.of(context).textMuted,
+                        ),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SettingsScreen(),
                           ),
                         ),
+                      ),
                     ],
                   ),
-                );
-                if (firstBuild) _seen = {for (final t in tiles) t.id};
-                return grid;
-              },
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(gridMargin, 0, gridMargin, 20),
+                  child: QuickAddField(),
+                ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final order = dragOrder;
+                    final shown = order == null
+                        ? tiles
+                        : withOrder(tiles, order);
+                    final layout = this.layout = layoutGrid(
+                      shown,
+                      constraints.maxWidth,
+                      heightScale: MediaQuery.textScalerOf(context).scale(1),
+                    );
+                    final firstBuild = _seen == null;
+                    // The dragged (or just dropped) tile is painted last, above
+                    // the others.
+                    bool onTop(TilePlacement p) =>
+                        p.tile.id == draggingId || p.tile.id == settlingId;
+                    final placements = [
+                      ...layout.placements.where((p) => !onTop(p)),
+                      ...layout.placements.where(onTop),
+                    ];
+                    final grid = SizedBox(
+                      height: layout.height,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          for (final p in placements)
+                            AnimatedPositioned.fromRect(
+                              key: ValueKey(p.tile.id),
+                              duration: p.tile.id == draggingId || reduceMotion
+                                  ? Duration.zero
+                                  : reorderDuration,
+                              curve: Curves.easeOutBack,
+                              rect: p.tile.id == draggingId
+                                  ? _dragTopLeft & p.rect.size
+                                  : p.rect,
+                              child: _dragGestures(
+                                p,
+                                // Picked up: slightly bigger while it follows
+                                // the finger, settles back when dropped (7.13).
+                                AnimatedScale(
+                                  key: Key('lift-${p.tile.id}'),
+                                  scale:
+                                      p.tile.id == draggingId && !reduceMotion
+                                      ? simulator.params.liftScale
+                                      : 1,
+                                  duration: liftDuration,
+                                  curve: Curves.easeOutBack,
+                                  child: DashboardTile(
+                                    placement: p,
+                                    now: now,
+                                    handle: simulator.handleFor(p.tile.id),
+                                    appear: _isNew(p.tile.id),
+                                    onPress: (local) => press(p.tile.id, local),
+                                    onRelease: () => release(p.tile.id),
+                                    onTap: () =>
+                                        openTileDetail(context, p.tile.id),
+                                    reduceMotion: reduceMotion,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                    if (firstBuild) _seen = {for (final t in tiles) t.id};
+                    return grid;
+                  },
+                ),
+              ],
             ),
-          ],
+          ),
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerFloat,
+          floatingActionButton: ChatButton(
+            // Consent is asked first (spec 12).
+            onPressed: () => openChat(context, ref),
+          ),
         ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: ChatButton(
-        // Consent is asked first (spec 12).
-        onPressed: () => openChat(context, ref),
       ),
     );
   }

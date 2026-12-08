@@ -8,6 +8,7 @@ import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/reorder.dart';
 import 'package:second_brain/features/dashboard/sample_tiles.dart';
 import 'package:second_brain/features/onboarding/ai_consent.dart';
+import 'package:second_brain/features/settings/settings_screen.dart';
 import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
 import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/blocks.dart';
@@ -255,6 +256,21 @@ void main() {
     await tester.tap(find.text('Cofnij'));
     await settle(tester);
     expect(tileById(c, 'sample-today').state, TileState.active);
+  });
+
+  testWidgets('undo bar does not follow onto another screen (D2)', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    await openToday(tester);
+    await tester.tap(find.text('Schowaj kafelek'));
+    await settle(tester);
+    expect(find.text('Schowano: Na dziś'), findsOneWidget);
+    await tester.tap(find.byTooltip('Ustawienia'));
+    await settle(tester);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text('Schowano: Na dziś'), findsNothing);
+    expect(find.text('Cofnij'), findsNothing);
   });
 
   testWidgets('tint buttons are 48 pt and labelled', (tester) async {
