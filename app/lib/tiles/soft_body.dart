@@ -1,6 +1,12 @@
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Size;
 
+/// Same tile size up to float noise: rects laid out from different
+/// positions differ in the last bits, and an exact comparison dropped a
+/// deformed body mid-drag or drew the plain rect instead of it (D1).
+bool sameTileSize(Size a, Size b) =>
+    (a.width - b.width).abs() < 0.5 && (a.height - b.height).abs() < 0.5;
+
 /// Every tile physics parameter in one place ("water balloon", owner's
 /// decision 2026-12-07, a deliberate change from spec 5.2: looser walls and
 /// a 13% limit instead of 7%). Mass of a point is 1. Tuned on the phone
@@ -346,7 +352,12 @@ class SoftBody {
     final scaled = gain == null
         ? acceleration
         : acceleration * (gain / params.dragGain);
-    inertia = inertia * 0.5 + scaled * 0.5;
+    // The lag never asks for more than the walls can give: a burst of
+    // pointer noise would otherwise slam the outline in one frame (D1).
+    final cap = maxDeform / params.dragGain;
+    final d = scaled.distance;
+    final capped = d > cap ? scaled / d * cap : scaled;
+    inertia = inertia * 0.5 + capped * 0.5;
     if (acceleration == Offset.zero && gain == null) inertia = Offset.zero;
     _wake();
   }

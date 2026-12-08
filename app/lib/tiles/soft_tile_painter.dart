@@ -58,7 +58,7 @@ class SoftTilePainter extends CustomPainter {
 
   Path outline(Size size) {
     final body = handle?.body;
-    if (body != null && body.size == size) {
+    if (body != null && sameTileSize(body.size, size)) {
       return catmullRomPath(body.densePoints());
     }
     final phase = breath?.value;

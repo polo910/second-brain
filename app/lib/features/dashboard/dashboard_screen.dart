@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -209,6 +210,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     _notificationWatch?.cancel();
     _pushTokens?.cancel();
     _lifecycle.dispose();
+    _settle?.cancel();
     simulator.dispose();
     super.dispose();
   }
@@ -235,6 +237,11 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   /// Tile being dragged and the tentative order of draggable tiles.
   String? draggingId;
   List<String>? dragOrder;
+
+  /// Tile just dropped: still painted on top while it slides into its
+  /// slot, so it does not dive under a neighbor mid-way (D1).
+  String? settlingId;
+  Timer? _settle;
   List<String>? _orderAtStart;
   Offset _dragTopLeft = Offset.zero;
   Offset _startTopLeft = Offset.zero;
@@ -242,7 +249,6 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   Offset _lastTopLeft = Offset.zero;
   Offset _lastVelocity = Offset.zero;
   Duration _lastMoveTime = Duration.zero;
-  final _dragClock = Stopwatch();
 
   Widget _dragGestures(TilePlacement p, Widget child) {
     if (!isDraggable(p.tile)) return child;
@@ -275,9 +281,6 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
       _fingerStart = finger;
       _lastVelocity = Offset.zero;
     });
-    _dragClock
-      ..reset()
-      ..start();
     _lastMoveTime = Duration.zero;
   }
 
@@ -292,10 +295,16 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     if (placement == null) return;
     final topLeft = _startTopLeft + (finger - _fingerStart);
 
-    // Outline reacts to acceleration (spec 5.2).
-    final now = _dragClock.elapsed;
+    // Outline reacts to acceleration (spec 5.2). Sampled once per frame
+    // on the frame clock: several pointer events arrive within the same
+    // frame, microseconds apart, and dividing by such a dt twice gave
+    // huge accelerations that slammed the outline (flicker, D1).
+    final now = SchedulerBinding.instance.currentSystemFrameTimeStamp;
     final dt = (now - _lastMoveTime).inMicroseconds / 1e6;
-    if (dt > 0) {
+    if (_lastMoveTime == Duration.zero) {
+      _lastMoveTime = now;
+      _lastTopLeft = topLeft;
+    } else if (dt > 0) {
       final velocity = (topLeft - _lastTopLeft) / dt;
       final accel = (velocity - _lastVelocity) / dt;
       if (!reduceMotion) {
@@ -304,9 +313,9 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
             .drag(accel);
       }
       _lastVelocity = velocity;
+      _lastMoveTime = now;
+      _lastTopLeft = topLeft;
     }
-    _lastMoveTime = now;
-    _lastTopLeft = topLeft;
 
     final size = placement.rect.size;
     final center = topLeft + Offset(size.width / 2, size.height / 2);
@@ -326,15 +335,19 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     if (id == null || order == null) return;
     // Haptics on drop too, like picking up (7.15).
     HapticFeedback.lightImpact();
-    _dragClock.stop();
     simulator.handleFor(id).body?.drag(Offset.zero);
     if (!_sameOrder(order, _orderAtStart)) {
       ref.read(dashboardTilesProvider.notifier).reorder(order, id);
     }
+    _settle?.cancel();
+    _settle = Timer(reorderDuration, () {
+      if (mounted) setState(() => settlingId = null);
+    });
     setState(() {
       draggingId = null;
       dragOrder = null;
       _orderAtStart = null;
+      settlingId = id;
     });
   }
 
@@ -346,7 +359,6 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     if (order == null) return;
     final now = draggableOrder(tiles);
     if (!now.contains(draggingId)) {
-      _dragClock.stop();
       draggingId = null;
       dragOrder = null;
       _orderAtStart = null;
@@ -476,10 +488,13 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                   heightScale: MediaQuery.textScalerOf(context).scale(1),
                 );
                 final firstBuild = _seen == null;
-                // The dragged tile is painted last, above the others.
+                // The dragged (or just dropped) tile is painted last, above
+                // the others.
+                bool onTop(TilePlacement p) =>
+                    p.tile.id == draggingId || p.tile.id == settlingId;
                 final placements = [
-                  ...layout.placements.where((p) => p.tile.id != draggingId),
-                  ...layout.placements.where((p) => p.tile.id == draggingId),
+                  ...layout.placements.where((p) => !onTop(p)),
+                  ...layout.placements.where(onTop),
                 ];
                 final grid = SizedBox(
                   height: layout.height,

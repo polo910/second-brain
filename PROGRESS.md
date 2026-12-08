@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: **7 — Poprawki z telefonu** (etapy 0–6 zamknięte w kodzie).
+Bieżący etap: **9 — Poprawki z telefonu (2)** (etapy 0–8 zamknięte, zmergowane do `main`).
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -150,9 +150,21 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 8.10 (C7) Uproszczenie: martwy kod, duplikaty, nieużywane zależności — bez zmiany zachowania (wszystkie testy przechodzą).
 - [x] 8.11 (C8) `docs/merge_checklist.md`: zmiany od main, ryzyka, lista „obejrzeć na telefonie” zebrana z Dziennika.
 
+## Etap 9 — Poprawki z telefonu (2)
+
+- [x] 9.1 (D1) Migotanie przy przeciąganiu: test klatka po klatce (kafelek narysowany raz, pełne krycie, na wierzchu, pozycja i obrys bez skoków), znaleźć i usunąć przyczynę.
+- [ ] 9.2 (D2) Pasek „Schowano: …” — kontrast akcji „Cofnij” ≥ 4,5:1 we wszystkich 5 motywach. Test kontrastu.
+- [ ] 9.3 (D2) Pasek „Schowano: …” znika przy przejściu na inny ekran (nie widać go np. na strojeniu fizyki). Test widgetu.
+- [ ] 9.4 (D3) „Na dziś”: liczba pozycji z dostępnej wysokości; „+N więcej” tylko, gdy naprawdę się nie mieszczą. Test.
+- [ ] 9.5 (D4) `next_up` wskazujący rzecz już zrobioną: ukryć albo pokazać następną niezrobioną (decyzja w `docs/decisions.md`). Test.
+- [ ] 9.6 (D5) Energia: etykieta suwaka równa tytułowi kafelka niewidoczna (zostaje dla czytnika ekranu). Test.
+- [ ] 9.7 (D6) Średni kafelek z metryką (Siłownia) pokazuje liczbę albo mały wykres; sprawdzić dane demo. Decyzja + test.
+- [ ] 9.8 (D7) Usunąć z Dziennika powtórzone linie „Koniec sesji: brak zadań” z 2026-12-07.
+- [ ] 9.9 (D8) Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
+
 ## Blokery
 
-- 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą. Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
+- 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
 
 - 2026-12-06 · Do decyzji przed pierwszą wysyłką do sklepów (nie da się zmienić później): identyfikatory aplikacji (`com.secondbrain.second_brain` / `com.secondbrain.secondBrain` są robocze) razem z nazwą aplikacji; podpis release Androida (teraz klucz debug); strona WWW do usuwania konta dla Google Play (potrzebny adres kontaktowy). Szczegóły w `docs/release.md`.
 
@@ -303,3 +315,4 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - 2026-12-07 · Koniec sesji: brak zadań
 - 2026-12-07 · Koniec sesji: brak zadań
 - 2026-12-08 · Przegląd na telefonie (Android, release, tryb demo): poprawki z etapów 7 i 8 działają, gałąź `night` zmergowana do `main` (etapy 0–8 zrobione). Do dostrojenia: fizyka kafelków — ścianki lekko migoczą (wpis w Blokerach).
+- 2026-12-08 · 9.1 gotowe (D1, migotanie przy przeciąganiu). Przyczyny: (1) przyspieszenie przeciągania liczone z czasu zegarowego między zdarzeniami wskaźnika — Android podaje kilka zdarzeń w jednej klatce, mikrosekundy od siebie, więc wychodziło ~48 mln px/s² i obrys w jednej klatce skakał do maksymalnego odkształcenia (test: 84 px w klatce); teraz próbka raz na klatkę (zegar klatek) i bezwładność ograniczona tak, by „woda” nie żądała więcej niż maksymalne odkształcenie; (2) porównanie rozmiaru kafelka bez tolerancji — rozmiary różniły się w ostatnich bitach, więc przy zmianie kolejności symulator wymieniał odkształcony kafelek na nowy (skok ~13 px), a malarz mógł rysować zwykły RRect zamiast odkształconego obrysu u animowanych sąsiadów; teraz `sameTileSize` z tolerancją 0,5 px; (3) upuszczony kafelek od razu wracał pod sąsiadów, choć jeszcze do nich dojeżdżał — teraz zostaje na wierzchu przez czas animacji. Test `drag_flicker_test.dart` (3 zdarzenia na klatkę, 62 klatki przez kilka pozycji). Parametry fizyki bez zmian. Testy 433, analyze czysto. Na telefonie: przeciągać Siłownię szybko i szarpanie w górę i w dół przez kilka pozycji (motyw jasny i ciemny) — kafelek nie powinien migotać ani „strzelać” ściankami; przy upuszczeniu kafelek wjeżdża na miejsce nad sąsiadami.

@@ -35,7 +35,9 @@ class SoftBodySimulator {
   SoftBody activate(String tileId, Size size, double radius) {
     final handle = handleFor(tileId);
     var body = handle.body;
-    if (body == null || body.size != size || body.params != params) {
+    if (body == null ||
+        !sameTileSize(body.size, size) ||
+        body.params != params) {
       body = SoftBody(size: size, radius: radius, params: params);
       handle.body = body;
     }
