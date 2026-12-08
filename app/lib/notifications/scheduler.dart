@@ -1,5 +1,6 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../l10n/app_localizations.dart';
@@ -23,7 +24,21 @@ abstract class NotificationScheduler {
 
   /// Asks for permission (Android 13+, iOS). True when allowed.
   Future<bool> requestPermission();
+
+  /// Asks for exact alarms (Android 14+ settings screen). True when allowed.
+  Future<bool> requestExactAlarms();
 }
+
+/// Shared-preferences key of the "Dokładne godziny" switch. Read by the
+/// scheduler itself, so the background action handler follows it too.
+const exactAlarmsPrefKey = 'exact_alarms';
+
+/// Inexact by default (spec 11); exact only for a time the user gave
+/// exactly, and only when they turned exact alarms on.
+AndroidScheduleMode scheduleModeFor(Planned p, {required bool exactOn}) =>
+    p.exact && exactOn
+    ? AndroidScheduleMode.exactAllowWhileIdle
+    : AndroidScheduleMode.inexactAllowWhileIdle;
 
 /// flutter_local_notifications: inexact alarms on Android (spec 11: exact
 /// alarms are off by default from Android 14), payload = ids for actions.
@@ -96,16 +111,31 @@ class LocalNotificationScheduler implements NotificationScheduler {
     _ready = true;
   }
 
-  Future<void> _schedule(Planned p, tz.Location loc, String payload) =>
-      _plugin.zonedSchedule(
-        p.id,
-        p.title,
-        p.body,
-        tz.TZDateTime.from(p.at, loc),
-        _details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        payload: payload,
-      );
+  Future<bool> _exactOn() async {
+    try {
+      return (await SharedPreferences.getInstance()).getBool(
+            exactAlarmsPrefKey,
+          ) ??
+          false;
+    } on Object {
+      return false;
+    }
+  }
+
+  Future<void> _schedule(
+    Planned p,
+    tz.Location loc,
+    String payload, {
+    bool exactOn = false,
+  }) => _plugin.zonedSchedule(
+    p.id,
+    p.title,
+    p.body,
+    tz.TZDateTime.from(p.at, loc),
+    _details,
+    androidScheduleMode: scheduleModeFor(p, exactOn: exactOn),
+    payload: payload,
+  );
 
   @override
   Future<void> replaceAll(List<Planned> planned, String timezone) async {
@@ -116,8 +146,9 @@ class LocalNotificationScheduler implements NotificationScheduler {
       }
     }
     final loc = location(timezone);
+    final exactOn = await _exactOn();
     for (final p in planned) {
-      await _schedule(p, loc, encodePayload(p));
+      await _schedule(p, loc, encodePayload(p), exactOn: exactOn);
     }
   }
 
@@ -146,5 +177,17 @@ class LocalNotificationScheduler implements NotificationScheduler {
           IOSFlutterLocalNotificationsPlugin
         >();
     return await ios?.requestPermissions(alert: true, sound: true) ?? false;
+  }
+
+  @override
+  Future<bool> requestExactAlarms() async {
+    await _init();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android == null) return false;
+    if (await android.canScheduleExactNotifications() ?? false) return true;
+    return await android.requestExactAlarmsPermission() ?? false;
   }
 }

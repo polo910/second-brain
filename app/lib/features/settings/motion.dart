@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/prefs.dart';
+import '../../notifications/scheduler.dart' show exactAlarmsPrefKey;
 
 /// An on/off setting of this phone, remembered in shared preferences
 /// (like the app lock). Read at once when [prefsProvider] has them;
@@ -76,3 +77,20 @@ final hapticsSettingProvider = NotifierProvider<HapticsSetting, bool>(
 bool reduceMotionOf(BuildContext context, WidgetRef ref) =>
     MediaQuery.disableAnimationsOf(context) ||
     ref.watch(reduceMotionSettingProvider);
+
+/// "Dokładne godziny" switch (spec 11, Android): off by default; when on,
+/// reminders at a time the user gave exactly use exact alarms. Turning it
+/// on asks the system first; denied → stays off.
+class ExactAlarmsSetting extends SavedSwitch {
+  static const prefKey = exactAlarmsPrefKey;
+
+  @override
+  String get key => prefKey;
+
+  @override
+  bool get fallback => false;
+}
+
+final exactAlarmsSettingProvider = NotifierProvider<ExactAlarmsSetting, bool>(
+  ExactAlarmsSetting.new,
+);

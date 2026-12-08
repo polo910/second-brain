@@ -60,7 +60,7 @@ class FakeAuth implements AuthService {
 }
 
 Future<(FakeAccountApi, FakeAuth)> pumpSignedIn(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(390, 1400);
+  tester.view.physicalSize = const Size(390, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final api = FakeAccountApi();

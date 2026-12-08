@@ -111,6 +111,8 @@ void main() {
       );
       expect(exact.first.at, DateTime.utc(2026, 11, 30, 22));
       expect(exact.first.title, 'Pranie');
+      expect(exact.first.exact, isTrue, reason: 'may use an exact alarm');
+      expect(moved.first.exact, isFalse);
     },
   );
 

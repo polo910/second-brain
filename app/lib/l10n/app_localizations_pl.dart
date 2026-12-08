@@ -202,6 +202,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get settingsHaptics => 'Wibracje';
 
   @override
+  String get settingsExactAlarms => 'Dokładne godziny przypomnień';
+
+  @override
+  String get settingsExactAlarmsHint =>
+      'Tylko dla przypomnień o godzinie, którą podasz wprost. Zwykle przychodzą z kilkuminutowym opóźnieniem.';
+
+  @override
   String get physicsTuningTitle => 'Strojenie fizyki';
 
   @override

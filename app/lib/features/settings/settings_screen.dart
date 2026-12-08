@@ -9,6 +9,7 @@ import '../../theme/tokens.dart';
 import '../onboarding/ai_consent.dart';
 import 'app_lock.dart';
 import 'calendar_switch.dart';
+import 'exact_alarms_switch.dart';
 import 'motion.dart';
 import 'physics_tuning.dart';
 import 'privacy_section.dart';
@@ -75,6 +76,7 @@ class SettingsScreen extends ConsumerWidget {
             value: ref.watch(hapticsSettingProvider),
             onChanged: ref.read(hapticsSettingProvider.notifier).set,
           ),
+          const ExactAlarmsSwitch(),
           // Hidden physics tuning, demo mode only (7.16).
           if (ref.watch(authServiceProvider) == null)
             ListTile(

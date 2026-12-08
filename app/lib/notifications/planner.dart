@@ -94,6 +94,7 @@ class Planned {
     required this.title,
     required this.body,
     required this.refs,
+    this.exact = false,
   });
 
   /// Stable id from day and time (re-planning replaces, not duplicates).
@@ -104,6 +105,10 @@ class Planned {
 
   /// Routine and item ids behind it (for the action buttons, 3.5).
   final List<String> refs;
+
+  /// Only times the user gave exactly ("o 23:00"): these may use exact
+  /// alarms when the user turns them on (spec 11).
+  final bool exact;
 }
 
 /// A single due thing before joining.
@@ -290,6 +295,7 @@ List<Planned> plan({
             ? null
             : list.map((o) => o.title).join(', '),
         refs: [for (final o in list) o.ref],
+        exact: list.every((o) => o.explicit),
       ),
     );
     if (out.length >= maxPlanned) break;

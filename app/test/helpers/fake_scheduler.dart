@@ -7,6 +7,8 @@ class FakeScheduler implements NotificationScheduler {
   final extra = <Planned>[];
   var permissionAsks = 0;
   var allow = true;
+  var exactAsks = 0;
+  var allowExact = true;
 
   @override
   Future<void> replaceAll(List<Planned> planned, String timezone) async =>
@@ -20,5 +22,11 @@ class FakeScheduler implements NotificationScheduler {
   Future<bool> requestPermission() async {
     permissionAsks++;
     return allow;
+  }
+
+  @override
+  Future<bool> requestExactAlarms() async {
+    exactAsks++;
+    return allowExact;
   }
 }

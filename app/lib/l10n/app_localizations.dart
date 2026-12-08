@@ -409,6 +409,18 @@ abstract class AppLocalizations {
   /// **'Wibracje'**
   String get settingsHaptics;
 
+  /// No description provided for @settingsExactAlarms.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dokładne godziny przypomnień'**
+  String get settingsExactAlarms;
+
+  /// No description provided for @settingsExactAlarmsHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Tylko dla przypomnień o godzinie, którą podasz wprost. Zwykle przychodzą z kilkuminutowym opóźnieniem.'**
+  String get settingsExactAlarmsHint;
+
   /// No description provided for @physicsTuningTitle.
   ///
   /// In pl, this message translates to:
