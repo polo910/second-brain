@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/data/sync.dart';
@@ -340,6 +341,55 @@ void main() {
     await sync.syncNow();
     expect(await db.pendingOutbox(), isEmpty);
     expect(remote.tables['tiles']!.keys, ['n']);
+  });
+
+  test('a hard delete (routine log) is sent as a delete', () async {
+    remote.tables['routine_logs'] = {
+      'l1': {'id': 'l1', 'user_id': 'u1', 'done_at': '2026-11-24T08:00:00Z'},
+    };
+    await db.applyRemoteRows('routine_logs', [
+      {
+        'id': 'l1',
+        'user_id': 'u1',
+        'routine_id': 'r1',
+        'done_on': '2026-11-24',
+        'done_at': '2026-11-24T08:00:00Z',
+      },
+    ]);
+    await db.deleteRow('routine_logs', 'l1');
+    expect(await sync.push(), 1);
+    expect(remote.tables['routine_logs'], isEmpty);
+    expect(await db.pendingOutbox(), isEmpty);
+  });
+
+  test('isRejection: refused by the server vs offline', () {
+    expect(
+      isRejection(const PostgrestException(message: 'x', code: '23505')),
+      isTrue,
+    );
+    expect(
+      isRejection(const PostgrestException(message: 'x', code: '22P02')),
+      isTrue,
+    );
+    expect(
+      isRejection(const PostgrestException(message: 'x', code: '42501')),
+      isTrue,
+    );
+    expect(isRejection(const FormatException('bad')), isTrue);
+    expect(
+      isRejection(const PostgrestException(message: 'x', code: '500')),
+      isFalse,
+    );
+    expect(isRejection(const PostgrestException(message: 'x')), isFalse);
+    expect(isRejection(Exception('offline')), isFalse);
+  });
+
+  test('syncServiceProvider is null in demo mode', () {
+    final c = ProviderContainer(
+      overrides: [localDbProvider.overrideWithValue(db)],
+    );
+    addTearDown(c.dispose);
+    expect(c.read(syncServiceProvider), isNull);
   });
 
   test('a reorder is queued as one reorder_tiles call', () async {

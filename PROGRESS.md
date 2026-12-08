@@ -325,7 +325,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 - [x] 27.1 `data/quick_add_api.dart` (20%): `HttpQuickAddApi` — adres, nagłówki i treść żądania, odczyt odpowiedzi z polskimi znakami, błąd HTTP / zły JSON / przekroczenie czasu → `QuickAddUnavailable`; test z `MockClient`.
 - [x] 27.2 `data/realtime.dart` (49%): rozpoznawanie wiadomości Realtime (poprawne, bez `payload`, obcy typ) i reakcja (synchronizacja raz na serię); test jednostkowy.
-- [ ] 27.3 `data/sync.dart` (70%): `isRejection` (kody 22/23/42 vs sieć), porzucenie zmiany po `maxRejectedAttempts`, stronicowanie `pull` z kursorem stojącym w miejscu; test z fałszywym `RemoteStore`.
+- [x] 27.3 `data/sync.dart` (70%): `isRejection` (kody 22/23/42 vs sieć), porzucenie zmiany po `maxRejectedAttempts`, stronicowanie `pull` z kursorem stojącym w miejscu; test z fałszywym `RemoteStore`.
 - [ ] 27.4 `tiles/block_data.dart` (50%): niepokryte gałęzie wyliczania danych klocków (puste źródła, nieznany rodzaj, filtry); testy jednostkowe.
 - [ ] 27.5 `data/local_db.dart` (52%): niepokryte metody (`clearAll`, `sourceSnapshot`, `applyRemoteRows` przy starszym `updated_at`, `deleteRow`); test na bazie w pamięci.
 - [ ] 27.6 Podsumowanie etapu w Dzienniku (pokrycie przed/po).
@@ -571,3 +571,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 26.5: etap 26 (punkty „Na telefonie”) zamknięty — testy: chat przy 200% (26.1), kontrast „Cofnij” w chacie w 5 motywach (26.2), „Na dziś” przy 100%/200% (26.3); nowe: autoprzewijanie przy przeciąganiu (26.4). Na telefonie: wpis 26.4 (autoprzewijanie w dół i w górę, prędkość).
 - 2026-12-08 · 27.1: `test/data/quick_add_api_test.dart` — `HttpQuickAddApi`: adres, nagłówki (token, klucz publikowalny), treść, odczyt odpowiedzi z polskimi znakami, brakujące pola, brak sesji, 500/429/nie-JSON/zły kształt/brak sieci i brak odpowiedzi w 15 s → `QuickAddUnavailable`; pokrycie pliku 20% → 97%. Na telefonie: nic.
 - 2026-12-08 · 27.2: `realtime_test.dart` — pomijanie wiadomości o niesynchronizowanych tabelach i bez nazwy tabeli, ponowny `start` zastępuje subskrypcję (jedno pobranie), `realtimeSyncProvider`: brak w demo, subskrypcja dla zalogowanego i zatrzymanie przy zamknięciu; pokrycie 49% → 65% (reszta to `SupabaseChangeFeed`, wymaga prawdziwego klienta). Na telefonie: nic.
+- 2026-12-08 · 27.3: `sync_test.dart` — twarde usunięcie (log rutyny) wysyłane jako `delete`, `isRejection` dla kodów 22/23/42 i `FormatException` kontra błędy sieci / 5xx / brak kodu, `syncServiceProvider` pusty w demo; stronicowanie i porzucanie odrzuconych zmian były już pod testem. Niepokryte zostaje tylko `SupabaseRemoteStore` (prawdziwy klient). Na telefonie: nic.
