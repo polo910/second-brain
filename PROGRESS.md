@@ -319,6 +319,17 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 26.4 Autoprzewijanie pulpitu przy przeciąganiu kafelka przy górnej/dolnej krawędzi (wpisy 0.11, 9.x: „brak autoprzewijania — ewentualnie do dodania”); test: przeciągnięcie przy dolnej krawędzi przewija listę, puszczenie zatrzymuje.
 - [x] 26.5 Podsumowanie etapu w Dzienniku.
 
+## Etap 27 — Ulepszenia (pokrycie testami)
+
+Źródło: `flutter test --coverage` (2026-12-08). Najniżej pokryte pliki z istotną logiką (pomijam cienkie nakładki na wtyczki: `scheduler.dart`, `speech.dart`, `memory_api.dart`, `main.dart`):
+
+- [ ] 27.1 `data/quick_add_api.dart` (20%): `HttpQuickAddApi` — adres, nagłówki i treść żądania, odczyt odpowiedzi z polskimi znakami, błąd HTTP / zły JSON / przekroczenie czasu → `QuickAddUnavailable`; test z `MockClient`.
+- [ ] 27.2 `data/realtime.dart` (49%): rozpoznawanie wiadomości Realtime (poprawne, bez `payload`, obcy typ) i reakcja (synchronizacja raz na serię); test jednostkowy.
+- [ ] 27.3 `data/sync.dart` (70%): `isRejection` (kody 22/23/42 vs sieć), porzucenie zmiany po `maxRejectedAttempts`, stronicowanie `pull` z kursorem stojącym w miejscu; test z fałszywym `RemoteStore`.
+- [ ] 27.4 `tiles/block_data.dart` (50%): niepokryte gałęzie wyliczania danych klocków (puste źródła, nieznany rodzaj, filtry); testy jednostkowe.
+- [ ] 27.5 `data/local_db.dart` (52%): niepokryte metody (`clearAll`, `sourceSnapshot`, `applyRemoteRows` przy starszym `updated_at`, `deleteRow`); test na bazie w pamięci.
+- [ ] 27.6 Podsumowanie etapu w Dzienniku (pokrycie przed/po).
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -343,7 +354,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08), 1–2 (2026-12-08); punkty „Na telefonie” z Dziennika (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08), 1–2 (2026-12-08); punkty „Na telefonie” z Dziennika (2026-12-08); pokrycie testami (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
