@@ -2,7 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// Column that shows only the children that fit completely in the
-/// available height. The rest is neither painted, hit-tested nor read by
+/// available height, in order; a child that does not fit is skipped. The rest is neither painted, hit-tested nor read by
 /// screen readers, so a tile never shows half a row (the full list is in
 /// the tile view, 4.6).
 ///
@@ -96,7 +96,6 @@ class RenderFitColumn extends RenderBox
     final maxH = constraints.maxHeight;
     final childConstraints = BoxConstraints(maxWidth: constraints.maxWidth);
     var y = 0.0;
-    var full = false;
     visibleCount = 0;
     var child = firstChild;
     while (child != null) {
@@ -114,14 +113,15 @@ class RenderFitColumn extends RenderBox
         parentUsesSize: true,
       );
       final empty = nested && child.visibleCount == 0;
-      final fits = !full && !empty && top + child.size.height <= maxH + 0.01;
+      final fits = !empty && top + child.size.height <= maxH + 0.01;
       data.visible = fits;
       if (fits) {
         data.offset = Offset(0, top);
         y = top + child.size.height;
         visibleCount++;
       } else {
-        full = true; // Keep order: nothing after a child that did not fit.
+        // Skipped; a later, smaller child may still fit (a medium metric
+        // tile shows its number when the chart does not fit, D6).
         data.offset = Offset.zero;
       }
       child = data.nextSibling;

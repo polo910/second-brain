@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/grid_layout.dart';
+import 'package:second_brain/features/dashboard/sample_tiles.dart';
 import 'package:second_brain/l10n/app_localizations_pl.dart';
 import 'package:second_brain/tiles/soft_tile.dart';
 import 'package:second_brain/tiles/tile_card.dart';
@@ -145,6 +146,30 @@ void main() {
   testWidgets('"Energia" is not shown twice in its tile (D5)', (tester) async {
     await pumpDashboard(tester);
     expect(find.text('Energia', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('medium metric tile shows its number when the chart does not '
+      'fit (D6)', (tester) async {
+    await pumpDashboard(
+      tester,
+      overrides: [
+        dashboardTilesProvider.overrideWith(
+          () => DashboardTiles([
+            for (final t in sampleTiles)
+              t.id == 'sample-gym' ? t.copyWith(size: TileSize.medium) : t,
+          ]),
+        ),
+      ],
+    );
+    final gym = find.byWidgetPredicate(
+      (w) => w is TileCard && w.tile.id == 'sample-gym',
+    );
+    expect(
+      find
+          .descendant(of: gym, matching: find.textContaining('kg'))
+          .hitTestable(),
+      findsWidgets,
+    );
   });
 
   testWidgets('only the touched tile and its neighbors are simulated', (
