@@ -202,3 +202,4 @@
 - 2026-12-08 · Dane kafelków demo (`sample_tiles.dart`) zostają po polsku w kodzie, poza l10n; powód: to przykładowa treść użytkownika (jak dane z serwera), nie teksty interfejsu.
 - 2026-12-08 · Etykieta przycisku potwierdzenia w czacie dalej z początku pytania (bez nowego pola w zdarzeniu `confirm`, bo kontrakt 8.5 jest w spec, której nie zmieniam); początki w l10n i test zgodności z `tools.ts`.
 - 2026-12-08 · Ostrzejsze reguły analizatora (28.4): włączone tylko te, które dały kilkanaście poprawek bez przepisywania modułów; fire-and-forget (synchronizacja, usuwanie z menu) oznaczone `unawaited`, a nie `await`, żeby nie blokować interfejsu.
+- 2026-12-08 · Pulpit ponownie używa tej samej instancji `DashboardTile`, gdy kafelek, jego miejsce, rozmiar, „Ogranicz ruch” i minuta zegara się nie zmieniły (29.4); powód: przy przeciąganiu każdy kafelek był przebudowywany co klatkę. Minuta wystarcza, bo kafelki pokazują czas najwyżej z dokładnością do minuty.

@@ -119,4 +119,50 @@ void main() {
     expect(debugTileBuilds, isEmpty, reason: 'tiles repaint, not rebuild');
     expect(state.simulator.isTicking, isFalse, reason: 'back at rest');
   });
+
+  testWidgets('dragging rebuilds the dashboard once per frame, not every '
+      'tile', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpThemed(
+      tester,
+      const DashboardScreen(),
+      overrides: [
+        clockProvider.overrideWithValue(() => DateTime(2026, 11, 24, 9)),
+      ],
+    );
+    await tester.pump(const Duration(seconds: 1));
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    const id = 'sample-gym';
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Siłownia')),
+    );
+    await tester.pump(dragDelay + const Duration(milliseconds: 50));
+    expect(state.draggingId, id);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    final builds = state.buildCount;
+    debugTileBuilds.clear();
+    const frames = 40;
+    for (var i = 0; i < frames; i++) {
+      // Several move events per frame, as on Android.
+      for (var k = 0; k < 3; k++) {
+        await gesture.moveBy(const Offset(0, 8));
+      }
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(state.buildCount - builds, lessThanOrEqualTo(frames));
+    // Tiles are rebuilt only when their place changes (a few reorders on
+    // the way), not on every frame of the drag.
+    for (final e in debugTileBuilds.entries) {
+      expect(e.value, lessThan(frames ~/ 4), reason: e.key);
+    }
+    await gesture.up();
+    await tester.pump(const Duration(seconds: 2));
+  });
 }

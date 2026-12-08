@@ -557,6 +557,81 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     bodies[b]?.bump(contact - rb.topLeft);
   }
 
+  /// Tiles in the drag order, kept while neither changes: the same Tile
+  /// objects let unchanged tiles skip rebuilding on drag frames (29.4).
+  ({List<Tile> tiles, List<String> order, List<Tile> shown})? _ordered;
+
+  List<Tile> _shownInOrder(List<Tile> tiles, List<String> order) {
+    final last = _ordered;
+    if (last != null &&
+        identical(last.tiles, tiles) &&
+        listEquals(last.order, order)) {
+      return last.shown;
+    }
+    final shown = withOrder(tiles, order);
+    _ordered = (tiles: tiles, order: order, shown: shown);
+    return shown;
+  }
+
+  /// Scaffold under the dashboard's own messenger; the tile panel opens
+  /// from its context so undo bars stay on the dashboard (D2).
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Last tile widget per id. Handed back unchanged while nothing it shows
+  /// changed, so a drag frame rebuilds the dashboard but not every tile
+  /// (29.4). The clock counts by the minute, like the tiles show it.
+  final _tileCache =
+      <
+        String,
+        ({
+          TilePlacement placement,
+          DateTime now,
+          bool appear,
+          bool reduceMotion,
+          DashboardTile widget,
+        })
+      >{};
+
+  DashboardTile _tileFor(
+    TilePlacement p,
+    DateTime now, {
+    required bool appear,
+  }) {
+    final id = p.tile.id;
+    final cached = _tileCache[id];
+    if (cached != null &&
+        identical(cached.placement.tile, p.tile) &&
+        cached.placement.rect == p.rect &&
+        cached.placement.size == p.size &&
+        cached.placement.stretched == p.stretched &&
+        sameMinute(cached.now, now) &&
+        cached.appear == appear &&
+        cached.reduceMotion == reduceMotion) {
+      return cached.widget;
+    }
+    final widget = DashboardTile(
+      placement: p,
+      now: now,
+      handle: simulator.handleFor(id),
+      appear: appear,
+      onPress: (local) => press(id, local),
+      onRelease: () => release(id),
+      onTap: () {
+        final context = _scaffoldKey.currentContext;
+        if (context != null) unawaited(openTileDetail(context, id));
+      },
+      reduceMotion: reduceMotion,
+    );
+    _tileCache[id] = (
+      placement: p,
+      now: now,
+      appear: appear,
+      reduceMotion: reduceMotion,
+      widget: widget,
+    );
+    return widget;
+  }
+
   /// Builds of the whole dashboard (performance test, 8.8).
   @visibleForTesting
   int buildCount = 0;
@@ -580,6 +655,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     return ScaffoldMessenger(
       child: Builder(
         builder: (context) => Scaffold(
+          key: _scaffoldKey,
           body: SafeArea(
             bottom: false,
             child: ListView(
@@ -626,7 +702,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                     final order = dragOrder;
                     final shown = order == null
                         ? tiles
-                        : withOrder(tiles, order);
+                        : _shownInOrder(tiles, order);
                     final previous = this.layout;
                     final layout = this.layout = layoutGrid(
                       shown,
@@ -689,16 +765,10 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                                       : 1,
                                   duration: liftDuration,
                                   curve: Curves.easeOutBack,
-                                  child: DashboardTile(
-                                    placement: p,
-                                    now: now,
-                                    handle: simulator.handleFor(p.tile.id),
+                                  child: _tileFor(
+                                    p,
+                                    now,
                                     appear: _isNew(p.tile.id),
-                                    onPress: (local) => press(p.tile.id, local),
-                                    onRelease: () => release(p.tile.id),
-                                    onTap: () =>
-                                        openTileDetail(context, p.tile.id),
-                                    reduceMotion: reduceMotion,
                                   ),
                                 ),
                               ),
@@ -707,6 +777,9 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
                     );
                     if (firstBuild) _seen = {for (final t in tiles) t.id};
+                    _tileCache.removeWhere(
+                      (id, _) => !layout.placements.any((p) => p.tile.id == id),
+                    );
                     return grid;
                   },
                 ),
@@ -765,6 +838,14 @@ class _TileValues {
   @override
   int get hashCode => Object.hashAll(values);
 }
+
+/// Same calendar minute (tiles show time to the minute at most).
+bool sameMinute(DateTime a, DateTime b) =>
+    a.year == b.year &&
+    a.month == b.month &&
+    a.day == b.day &&
+    a.hour == b.hour &&
+    a.minute == b.minute;
 
 /// Builds per tile id (performance test, 8.8).
 @visibleForTesting
