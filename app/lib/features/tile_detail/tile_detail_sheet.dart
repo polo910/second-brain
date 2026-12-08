@@ -509,15 +509,20 @@ class _EntryRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Dismissible(
-      key: ValueKey('entry-${entry.id}'),
-      direction: DismissDirection.endToStart,
-      onDismissed: (_) => _delete(context, ref),
-      child: GestureDetector(
-        onLongPress: () => _menu(context, ref),
-        child: ChecklistRow(
-          entry: entry,
-          onTap: () => _actions(ref).toggle(tile.id, blockIndex, entry),
+    // One screen reader node: label, check, tap, long press (menu) and
+    // swipe (delete) together; otherwise the swipe and long press sit on
+    // an unlabeled node of their own (5.4).
+    return MergeSemantics(
+      child: Dismissible(
+        key: ValueKey('entry-${entry.id}'),
+        direction: DismissDirection.endToStart,
+        onDismissed: (_) => _delete(context, ref),
+        child: GestureDetector(
+          onLongPress: () => _menu(context, ref),
+          child: ChecklistRow(
+            entry: entry,
+            onTap: () => _actions(ref).toggle(tile.id, blockIndex, entry),
+          ),
         ),
       ),
     );
