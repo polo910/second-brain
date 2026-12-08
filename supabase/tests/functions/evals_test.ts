@@ -66,3 +66,19 @@ Deno.test("matcher: contains, any, list subsets, nested objects", () => {
   assertEquals(grade(none, []), []);
   assertEquals(grade(none, [{ name: "search", args: {} }]).length, 1);
 });
+
+Deno.test("spec 2 scenarios A and G have cases", () => {
+  const a = list.find((c) => c.id === "onboarding-scenario-a");
+  assert(a, "scenario A");
+  assertEquals(a.mode, "onboarding");
+  // Three routine types (9.1) and one yearly event, each from one sentence.
+  const kinds = a.expect.filter((e) => e.tool === "create_routine").map((e) => e.args.schedule_kind);
+  assertEquals(new Set(kinds), new Set(["fixed", "interval", "quota"]));
+  assert(a.expect.some((e) => e.tool === "create_event" && e.args.yearly === true));
+
+  const g = list.find((c) => c.id === "move-to-other-tile");
+  assert(g, "scenario G");
+  const call = { name: "update_item", args: resolve(g.expect[0].args) };
+  assertEquals(grade(g, [call]), []);
+  assert(grade(g, [{ name: "add_items", args: {} }]).length > 0, "adding a copy is not a move");
+});

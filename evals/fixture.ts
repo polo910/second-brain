@@ -15,6 +15,7 @@ export const ids = {
   itemLaundry: "00000000-0000-4000-8000-000000000011",
   itemBills: "00000000-0000-4000-8000-000000000012",
   itemMilk: "00000000-0000-4000-8000-000000000013",
+  itemBatteries: "00000000-0000-4000-8000-000000000014",
   routineTeeth: "00000000-0000-4000-8000-000000000021",
   routineHair: "00000000-0000-4000-8000-000000000022",
   routineGym: "00000000-0000-4000-8000-000000000023",
@@ -62,4 +63,7 @@ brak
 - 112 — w zagrożeniu życia
 
 ## Pozycje w kafelku Zakupy
-- ${ids.itemMilk} „mleko” (shopping)`;
+- ${ids.itemMilk} „mleko” (shopping)
+
+## Pozycje w kafelku Pomysły
+- ${ids.itemBatteries} „Kupić baterie” (idea)`;

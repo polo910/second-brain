@@ -46,6 +46,8 @@
     { "id": "pantry-bought", "text": "kupiłam mleko i dwa bochenki chleba, są już w lodówce", "expect": [{ "tool": "update_pantry", "args": { "added": [{ "name": "~mlek", "category": "dairy" }, { "name": "~chleb", "category": "bread" }] } }] },
     { "id": "pantry-gone", "text": "skończyły się jajka", "expect": [{ "tool": "update_pantry", "args": { "removed": [{ "name": "~jaj" }] } }] },
     { "id": "plan-day", "text": "zaplanuj mi dzisiejszy dzień", "expect": [{ "tool": "get_day_overview", "args": { "date": "2026-11-30" } }], "forbid": ["add_items", "update_item"] },
-    { "id": "plan-week", "text": "jak wygląda mój tydzień?", "expect": [{ "tool": "get_day_overview", "args": { "date": "*" } }], "forbid": ["add_items"] }
+    { "id": "plan-week", "text": "jak wygląda mój tydzień?", "expect": [{ "tool": "get_day_overview", "args": { "date": "*" } }], "forbid": ["add_items"] },
+    { "id": "onboarding-scenario-a", "mode": "onboarding", "text": "obcinanie paznokci co sobotę, mycie włosów co 2 dni, urodziny mamy 12 marca, trening 3 razy w tygodniu", "expect": [{ "tool": "create_routine", "args": { "schedule_kind": "fixed", "rrule": "~BYDAY=SA", "title": "~paznok" } }, { "tool": "create_routine", "args": { "schedule_kind": "interval", "interval_days": 2, "title": "~włos" } }, { "tool": "create_routine", "args": { "schedule_kind": "quota", "quota_count": 3 } }, { "tool": "create_event", "args": { "yearly": true, "date": "~-03-12", "title": "~mam" } }] },
+    { "id": "move-to-other-tile", "text": "baterie to miało być do zakupów", "expect": [{ "tool": "update_item", "args": { "item_id": "$itemBatteries", "changes": { "tile_id": "$tileShopping" } } }] }
   ]
 }
