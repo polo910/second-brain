@@ -330,6 +330,16 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 27.5 `data/local_db.dart` (52%): niepokryte metody (`clearAll`, `sourceSnapshot`, `applyRemoteRows` przy starszym `updated_at`, `deleteRow`); test na bazie w pamięci.
 - [x] 27.6 Podsumowanie etapu w Dzienniku (pokrycie przed/po).
 
+## Etap 28 — Ulepszenia (spójność)
+
+Źródło: spójność (teksty przez l10n, tokeny odstępów i promieni, ostrzejsze reguły analizatora). Znalezione 2026-12-08:
+
+- [ ] 28.1 Odpowiedź czatu w trybie demo (`DemoChatApi`, `chat_api.dart`) przez l10n zamiast polskiego tekstu w kodzie; test, że w `lib/` (poza `l10n/` i danymi demo w `sample_tiles.dart`) nie ma literałów z polskimi znakami.
+- [ ] 28.2 Etykieta przycisku potwierdzenia w czacie („Schowaj” / „Usuń” / „Tak”) nie zgaduje po początku polskiego pytania (`startsWith('Schować')`); wybór na podstawie danych zdarzenia `confirm` albo — jeśli kontrakt 8.5 ich nie ma — decyzja w `docs/decisions.md` i test.
+- [ ] 28.3 Promienie zaokrągleń z tokenów: 11 miejsc z `BorderRadius.circular(<liczba>)` zamienić na stałe z `theme/` (te same wartości, bez zmian wyglądu); test skanujący `lib/`.
+- [ ] 28.4 Ostrzejsze reguły analizatora (np. `prefer_const_constructors`, `unawaited_futures`, `prefer_final_locals`) — włączyć te, które nie wymagają przepisywania modułów, poprawić ostrzeżenia; `flutter analyze` czyste.
+- [ ] 28.5 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -354,7 +364,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08), 1–2 (2026-12-08); punkty „Na telefonie” z Dziennika (2026-12-08); pokrycie testami (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08), 1–2 (2026-12-08); punkty „Na telefonie” z Dziennika (2026-12-08); pokrycie testami (2026-12-08); spójność (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
