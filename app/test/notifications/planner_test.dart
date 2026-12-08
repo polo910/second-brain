@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:second_brain/l10n/app_localizations.dart';
@@ -305,5 +308,30 @@ void main() {
       ],
     );
     expect(p.every((x) => x.refs.single == 'r1'), isTrue);
+  });
+
+  test('a task without time or window comes in the morning (spec 11)', () {
+    final p = run(
+      tasks: const [
+        PlanTask(id: 'i1', title: 'Rachunki', dueDate: '2026-12-01'),
+      ],
+    );
+    expect(p.single.refs, ['i1']);
+    expect(p.single.title, 'Dziś rano: rachunki'); // decisions 2026-11-30
+    // day_start 08:00 + 30 min, Warsaw (UTC+1).
+    expect(p.single.at, DateTime.utc(2026, 12, 1, 7, 30));
+  });
+
+  test('notification texts: no exclamation marks, no "zapomniałeś" (11)', () {
+    final arb = jsonDecode(
+      File('lib/l10n/app_pl.arb').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final texts = arb.entries.where((e) => e.key.startsWith('notif'));
+    expect(texts, isNotEmpty);
+    for (final e in texts) {
+      final text = (e.value as String).toLowerCase();
+      expect(text.contains('!'), isFalse, reason: e.key);
+      expect(text.contains('zapomnia'), isFalse, reason: e.key);
+    }
   });
 }
