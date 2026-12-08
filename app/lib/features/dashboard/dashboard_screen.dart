@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/auth_service.dart';
+import '../../data/device_timezone.dart';
 import '../../data/last_seen.dart';
 import '../../data/local_db.dart';
 import '../../data/realtime.dart';
@@ -177,6 +178,14 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     if (db != null && userId != null) {
       // Active again: the backend refreshes tiles and plans digests (11).
       unawaited(markSeen(db, userId, ref.read(clockProvider)()));
+      // Travel or a new zone: update the profile and re-plan (8.6).
+      unawaited(
+        syncTimezone(db, userId, ref.read(deviceTimezoneProvider)).then((
+          changed,
+        ) {
+          if (changed && mounted) unawaited(_notifications?.refresh());
+        }),
+      );
     }
     ref.read(syncServiceProvider)?.syncNow();
     unawaited(_notifications?.refresh());
