@@ -262,7 +262,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 Źródło: audyt specyfikacji, sekcje 10.5 (funkcje specjalne) i 10.6 (onboarding). Już zgodne i pod testami: zdjęcie lodówki (1568 px, bez EXIF, 30 dni w Storage, „tylko dodaje” wymuszone kodem, prompt „nie zgaduj ukrytych”, lista z produktów stałych), tabela trwałości i mediana, nudge Lodówki z kodu, prognoza (8 tygodni, min. 5 pomiarów z 14 dni, płaska → brak, domyślnie dla ciężarów), plan dnia z „~”, powracanie pomysłów (+3, +14, po dwóch koniec); onboarding: imię i motyw, zgoda AI, prompt 3–5 pytań i 2–3 propozycje Bare minimum, `onboarded_at` po pierwszej zapisanej rzeczy, prośba o powiadomienia dopiero przy pierwszej rzeczy do przypomnienia, „Pomiń na razie”. Brakuje:
 
 - [x] 20.1 Chip produktu, który pewnie się kończy, mówi to czytnikowi ekranu („mleko, pewnie się kończy”, tekst z l10n); test widgetu + test, że żaden tekst w `app_pl.arb` nie ocenia przydatności do jedzenia. Spec 10.5
-- [ ] 20.2 Podsumowanie etapu w Dzienniku.
+- [x] 20.2 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -472,3 +472,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 19.1: test Deno `context_limits_test.ts` na sztucznej bazie w pamięci — 30 otwartych na dziś z id, 50 najnowszych faktów z id, historia z 20 ostatnich wiadomości, wydarzenia do dnia +13, metryka z key/label/unit; kod był już zgodny, test zabezpiecza limity. Na telefonie: nic (tylko backend).
 - 2026-12-08 · 19.2: etap 19 (audyt 10.3–10.4) zamknięty — prompt, kontekst i `refresh_tiles` zgodne ze specyfikacją, limity kontekstu pod testem. Na telefonie: nic nowego (zmiany tylko w testach backendu).
 - 2026-12-08 · 20.1: chip spiżarni, który pewnie się kończy (`ListEntry.runningOut`), czytnik ekranu czyta jako „mleko, pewnie się kończy” (l10n `pantryRunningOut`); widoczny tekst chipa bez zmian; test strażnik: brak w `app_pl.arb` słów o przydatności do jedzenia. Na telefonie: TalkBack na kafelku Lodówka w demo — „mleko, pewnie się kończy”.
+- 2026-12-08 · 20.2: etap 20 (audyt 10.5–10.6) zamknięty — funkcje specjalne i onboarding zgodne ze specyfikacją; jedyna luka (opis „pewnie się kończy”) naprawiona. Na telefonie: TalkBack na chipach Lodówki (wpis 20.1).
