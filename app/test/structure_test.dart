@@ -1,0 +1,67 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Repository layout from spec 8.4 (tests run from `app/`).
+void main() {
+  test('app directories and key files from spec 8.4 exist', () {
+    const paths = [
+      'lib/theme',
+      'lib/tiles/soft_body.dart',
+      'lib/tiles/icons.dart',
+      'lib/features/dashboard',
+      'lib/features/tile_detail',
+      'lib/features/chat',
+      'lib/features/settings',
+      'lib/features/onboarding',
+      'lib/data/local_db.dart',
+      'lib/data/sync.dart',
+      'lib/notifications/planner.dart',
+      'lib/notifications/actions.dart',
+      'lib/schedule/schedule.dart',
+      'lib/l10n/app_pl.arb',
+      'test/theme/tokens_contrast_test.dart',
+      'test/schedule/schedule_test.dart',
+      'test/notifications/planner_test.dart',
+    ];
+    final missing = [
+      for (final p in paths)
+        if (FileSystemEntity.typeSync(p) == FileSystemEntityType.notFound) p,
+    ];
+    expect(missing, isEmpty);
+  });
+
+  test('supabase functions, shared modules and repo folders from 8.4', () {
+    const functions = [
+      'chat',
+      'quick_add',
+      'refresh_tiles',
+      'daily_digest',
+      'send_reminders',
+      'maintenance',
+      'account',
+    ];
+    const shared = [
+      'llm_provider.ts',
+      'tools.ts',
+      'prompts.ts',
+      'context.ts',
+      'schedule.ts',
+      'auth.ts',
+    ];
+    final paths = [
+      for (final f in functions) '../supabase/functions/$f/index.ts',
+      for (final s in shared) '../supabase/functions/_shared/$s',
+      '../supabase/migrations',
+      '../supabase/tests',
+      '../evals',
+      '../docs/spec.md',
+      '../docs/decisions.md',
+    ];
+    final missing = [
+      for (final p in paths)
+        if (FileSystemEntity.typeSync(p) == FileSystemEntityType.notFound) p,
+    ];
+    expect(missing, isEmpty);
+  });
+}

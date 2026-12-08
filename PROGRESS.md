@@ -222,7 +222,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 15.4 Konflikt przy pobieraniu: wygrywa nowszy `updated_at` (starszy rekord z serwera nie nadpisuje nowszej lokalnej zmiany). Test. Spec 8.6
 - [x] 15.5 Usuwanie w apce zawsze miękkie: usunięcie wpisu ustawia `deleted_at` (lokalnie i w outbox), wiersz zostaje do „Cofnij”. Test. Spec 8.6
 - [x] 15.6 `quick_add` z `fallback: true` (wpis w inbox): komunikat jak w specyfikacji i „Cofnij” dalej działa. Test. Spec 8.5
-- [ ] 15.7 Struktura katalogów zgodna z 8.4 (test listujący wymagane katalogi app i supabase/functions). Spec 8.4
+- [x] 15.7 Struktura katalogów zgodna z 8.4 (test listujący wymagane katalogi app i supabase/functions). Spec 8.4
 - [ ] 15.8 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
 
 ## Blokery
@@ -414,3 +414,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 15.4 gotowe: test konfliktu na zadaniu — odhaczenie offline nie zostaje cofnięte przez starszy wiersz z serwera (inna nazwa, `done_at` puste), a późniejsza zmiana z serwera wygrywa. Zachowanie już było zgodne (`applyRemoteRows`), bez zmian w kodzie. Testy 547, analyze czysto. Na telefonie: nic nowego (ewentualnie: zmiana tej samej rzeczy na dwóch urządzeniach — zostaje późniejsza).
 - 2026-12-08 · 15.5 gotowe: test usuwania wpisów (zadanie, rutyna) przez `EntryActions` — tylko `patch` z `deleted_at` (bez twardego DELETE), wiersz zostaje lokalnie i na serwerze, „Cofnij” czyści `deleted_at`. Przegląd kodu: twarde usuwanie zostaje tylko dla `routine_logs` (znany bloker — brak `deleted_at` w tabeli), faktów pamięci i wiadomości przy usuwaniu danych konta. Bez zmian w kodzie. Testy 548, analyze czysto. Na telefonie: usunąć wpis w panelu kafelka i stuknąć „Cofnij” — wraca na to samo miejsce.
 - 2026-12-08 · 15.6 gotowe: test widgetu — `quick_add` z serwera z `fallback: true` (wpis w inbox) pokazuje „Zapisano — posortuję później” (bez „Dodano do”), a „Cofnij” miękko usuwa wpis i kolejkuje `deleted_at`. Spec 8.5 nie podaje dokładnego tekstu; zostaje istniejący komunikat (zgodny z 8.6 „posortuję później”). Bez zmian w kodzie. Testy 549, analyze czysto. Na telefonie: wpisać coś w „Wrzuć coś…” przy wyłączonym AI/sieci — pasek „Zapisano — posortuję później” i działające „Cofnij”.
+- 2026-12-08 · 15.7 gotowe: `app/test/structure_test.dart` sprawdza katalogi i kluczowe pliki z 8.4 (lib/theme, tiles, features ×5, data, notifications, schedule, testy kontrastu/harmonogramu/planera; 7 funkcji Supabase z `index.ts`, 6 modułów `_shared`, migracje, testy, evals, docs). Struktura już była zgodna (sprawdzone, że test łapie brak katalogu). Testy 551, analyze czysto. Na telefonie: nic.
