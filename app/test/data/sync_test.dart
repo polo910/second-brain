@@ -20,7 +20,17 @@ class FakeRemote implements RemoteStore {
   String _now() =>
       DateTime.utc(2026, 11, 24, 12, 0, _clock++).toIso8601String();
 
+  /// Calls answered before the connection drops (null = never drops).
+  int? dropAfter;
+
+  /// Writes the server received (upsert, patch, delete, rpc).
+  int writes = 0;
+
   void _check() {
+    if (dropAfter != null) {
+      if (dropAfter == 0) online = false;
+      dropAfter = dropAfter! - 1;
+    }
     if (!online) throw Exception('offline');
   }
 
@@ -53,6 +63,7 @@ class FakeRemote implements RemoteStore {
   @override
   Future<void> upsert(String table, Map<String, dynamic> row) async {
     _check();
+    writes++;
     final id = row['id'] as String;
     if (rejected.contains(id)) {
       throw const PostgrestException(message: 'violates', code: '23514');
@@ -65,12 +76,14 @@ class FakeRemote implements RemoteStore {
   @override
   Future<void> delete(String table, String id) async {
     _check();
+    writes++;
     _t(table).remove(id);
   }
 
   @override
   Future<void> rpc(String function, Map<String, dynamic> args) async {
     _check();
+    writes++;
     rpcCalls.add((function, args));
   }
 
@@ -81,6 +94,7 @@ class FakeRemote implements RemoteStore {
     Map<String, dynamic> columns,
   ) async {
     _check();
+    writes++;
     final row = _t(table)[id];
     if (row == null) return; // update of a missing row changes nothing
     _t(table)[id] = {...row, ...columns, 'updated_at': _now()};
@@ -272,6 +286,38 @@ void main() {
     expect(await sync.push(), 1);
     expect(await db.pendingOutbox(), isEmpty);
     expect(remote.tables['tiles']!.keys, ['good']);
+  });
+
+  test('connection lost halfway through the queue: nothing lost or doubled '
+      '(30.7)', () async {
+    final first = [tile('a'), tile('b', position: 1), tile('c', position: 2)];
+    await db.saveTiles(first, previous: {});
+    // Renamed before the first sync: a patch after b's upsert.
+    await db.saveTiles(
+      [tile('b', position: 1, title: 'Nowa nazwa')],
+      previous: {for (final t in first) t.id: t},
+    );
+    expect(await db.pendingOutbox(), hasLength(4));
+
+    remote.dropAfter = 2;
+    expect(await sync.push(), 2, reason: 'two went through, then offline');
+    expect(await db.pendingOutbox(), hasLength(2));
+
+    remote
+      ..dropAfter = null
+      ..online = true;
+    expect(await sync.push(), 2);
+    expect(await db.pendingOutbox(), isEmpty);
+    expect(remote.tables['tiles']!.keys, unorderedEquals(['a', 'b', 'c']));
+    expect(remote.tables['tiles']!['b']!['title'], 'Nowa nazwa');
+    expect(remote.writes, 4, reason: 'each change sent once');
+  });
+
+  test('two syncs at once send the queue once', () async {
+    await db.saveTiles([tile('a'), tile('b', position: 1)], previous: {});
+    await Future.wait([sync.syncNow(), sync.syncNow()]);
+    expect(remote.writes, 2);
+    expect(await db.pendingOutbox(), isEmpty);
   });
 
   test('offline errors never drop queued changes', () async {
