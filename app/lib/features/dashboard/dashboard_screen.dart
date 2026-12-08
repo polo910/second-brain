@@ -381,6 +381,23 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     return true;
   }
 
+  /// Tiles gone from the grid that are still soaking away (5.2 pkt 5).
+  final _leaving = <String, TilePlacement>{};
+
+  void _trackLeaving(GridLayout? previous, GridLayout now) {
+    final ids = {for (final p in now.placements) p.tile.id};
+    _leaving.removeWhere((id, _) => ids.contains(id)); // back (undo)
+    if (previous == null) return;
+    for (final p in previous.placements) {
+      final id = p.tile.id;
+      if (ids.contains(id) || _leaving.containsKey(id)) continue;
+      _leaving[id] = p;
+      Timer(soakDuration, () {
+        if (mounted && _leaving[id] == p) setState(() => _leaving.remove(id));
+      });
+    }
+  }
+
   /// Tile ids already shown; tiles not in it appear with the drop animation.
   Set<String>? _seen;
 
@@ -489,11 +506,13 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                     final shown = order == null
                         ? tiles
                         : withOrder(tiles, order);
+                    final previous = this.layout;
                     final layout = this.layout = layoutGrid(
                       shown,
                       constraints.maxWidth,
                       heightScale: MediaQuery.textScalerOf(context).scale(1),
                     );
+                    _trackLeaving(previous, layout);
                     final firstBuild = _seen == null;
                     // The dragged (or just dropped) tile is painted last, above
                     // the others.
@@ -508,6 +527,25 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
+                          // Removed tiles shrink and soak in, under the rest.
+                          for (final p in _leaving.values)
+                            Positioned.fromRect(
+                              key: ValueKey('leaving-${p.tile.id}'),
+                              rect: p.rect,
+                              child: SoakAway(
+                                reduceMotion: reduceMotion,
+                                child: DashboardTile(
+                                  placement: p,
+                                  now: now,
+                                  handle: simulator.handleFor(p.tile.id),
+                                  appear: false,
+                                  onPress: (_) {},
+                                  onRelease: () {},
+                                  onTap: () {},
+                                  reduceMotion: reduceMotion,
+                                ),
+                              ),
+                            ),
                           for (final p in placements)
                             AnimatedPositioned.fromRect(
                               key: ValueKey(p.tile.id),
@@ -564,6 +602,35 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
       ),
     );
   }
+}
+
+/// How long a removed tile takes to shrink and soak in (spec 5.2 pkt 5).
+const soakDuration = Duration(milliseconds: 320);
+
+/// A removed tile shrinking and fading, like water soaking in; with
+/// reduced motion only the fade (spec 5.3). Not touchable.
+class SoakAway extends StatelessWidget {
+  const SoakAway({super.key, required this.reduceMotion, required this.child});
+  final bool reduceMotion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 1, end: 0),
+        duration: soakDuration,
+        curve: Curves.easeIn,
+        builder: (context, v, child) => Opacity(
+          opacity: v,
+          child: reduceMotion
+              ? child
+              : Transform.scale(scale: v, child: child),
+        ),
+        child: child,
+      ),
+    ),
+  );
 }
 
 /// Block values of one tile, compared by value: a change in another tile

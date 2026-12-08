@@ -172,6 +172,47 @@ void main() {
     );
   });
 
+  testWidgets('a removed tile shrinks and soaks away (11.4)', (tester) async {
+    await pumpDashboard(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardScreen)),
+    );
+    container
+        .read(dashboardTilesProvider.notifier)
+        .setTileState('sample-gym', TileState.archived);
+    await tester.pump();
+    final leaving = find.byKey(const ValueKey('leaving-sample-gym'));
+    expect(leaving, findsOneWidget);
+    await tester.pump(soakDuration * 0.5);
+    final fade = tester.widget<Opacity>(
+      find.descendant(of: leaving, matching: find.byType(Opacity)).first,
+    );
+    expect(fade.opacity, inExclusiveRange(0, 1));
+    await tester.pump(soakDuration);
+    expect(leaving, findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is TileCard && w.tile.id == 'sample-gym'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('undo while soaking brings the tile straight back', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    final notifier = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardScreen)),
+    ).read(dashboardTilesProvider.notifier);
+    notifier.setTileState('sample-gym', TileState.archived);
+    await tester.pump(soakDuration * 0.3);
+    notifier.setTileState('sample-gym', TileState.active);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('leaving-sample-gym')), findsNothing);
+    expect(find.byKey(const ValueKey('sample-gym')), findsOneWidget);
+    await tester.pump(soakDuration);
+    expect(find.byKey(const ValueKey('sample-gym')), findsOneWidget);
+  });
+
   testWidgets('only the touched tile and its neighbors are simulated', (
     tester,
   ) async {
