@@ -250,6 +250,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 18.1 Test kontraktu (Deno): tabela narzędzi z 10.2 w `docs/spec.md` = lista `tools` w `tools.ts`, a każdy argument z tabeli jest właściwością schematu narzędzia.
 - [x] 18.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 19 — Ulepszenia (audyt specyfikacji 10.3–10.4)
+
+Źródło: audyt specyfikacji, sekcje 10.3 (prompt i kontekst chatu) i 10.4 (`refresh_tiles`). Już zgodne i pod testami: stały prompt jako prefiks cache, kalendarz i doba użytkownika, numery wsparcia, brak etykiety ADHD, historia od wiadomości użytkownika, ślady narzędzi w historii, walidacja odpowiedzi `refresh_tiles` (id z żądania, 120 znaków, liczby z danych), `status_valid_until`, pomijanie nieaktywnych 7 dni, `refresh_after` 30 s / 10 min; w apce: ukrywanie wygasłego statusu i `next_up` odhaczonej rzeczy. Brakuje:
+
+- [ ] 19.1 Test limitów kontekstu `buildContext` (Deno, sztuczna `Db`): otwarte pozycje na dziś do 30 i z id, fakty do 50 (najnowsze, z id), historia do 20 ostatnich wiadomości, wydarzenia tylko na 14 dni, lista metryk z key/label/unit. Spec 10.3
+- [ ] 19.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -270,7 +277,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -453,3 +460,5 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 17.4 gotowe — podsumowanie etapu 17 (audyt 9.2). Schemat w migracjach i lokalna baza zgodne ze specyfikacją; jedyna zmiana zachowania: id nowej metryki z suwaka z (użytkownik, klucz). Do obejrzenia na telefonie: pierwszy ruch suwaka Energii na świeżym koncie zostaje po synchronizacji; to samo na dwóch urządzeniach — jedna metryka. Testy 559, analyze czysto. Etap 17 zamknięty.
 - 2026-12-08 · Etap 18 rozpisany (audyt 10.1–10.2; prawie wszystko już pod testami, stąd 2 zadania). 18.1 gotowe: `supabase/tests/functions/tools_contract_test.ts` porównuje tabelę 10.2 ze schematami w `tools.ts` (18 narzędzi, wszystkie argumenty obecne; test łapie zmienioną nazwę argumentu — sprawdzone). `supabase/tests/run.sh` zielone (175 testów funkcji), `flutter test` 559, analyze czysto. Na telefonie: nic.
 - 2026-12-08 · 18.2 gotowe — podsumowanie etapu 18 (audyt 10.1–10.2): bez zmian zachowania, dopisany test kontraktu narzędzi. Na telefonie: nic. Etap 18 zamknięty.
+- 2026-12-08 · Etap 19 rozpisany (audyt 10.3–10.4; prawie wszystko pod testami — brakuje testu limitów kontekstu chatu).
+- 2026-12-08 · Koniec sesji: zrobione etapy 15 (audyt 8.4–8.6: strefa czasowa przy starcie z kanałem natywnym Kotlin/Swift + testy idempotencji chatu, outbox offline, konfliktów, miękkiego usuwania, fallbacku `quick_add`, struktury), 16 (audyt 9–9.1: postęp „2 z 3 w tym tygodniu” dla rutyn quota, id logu rutyny z (rutyna, doba) — naprawia wyjątek bazy przy podwójnym dotknięciu), 17 (audyt 9.2: id nowej metryki z (użytkownik, klucz), testy kontraktu wartości i kolumn) i 18 (audyt 10.1–10.2: test kontraktu narzędzi). Rozpisany etap 19, nic z niego nie zaczęte. Zablokowane: nic nowego. Na telefonie: listy z wpisów 15.8, 16.4 i 17.4 — najważniejsze: start apki na Androidzie i iOS po zmianie kodu natywnego, zmiana strefy czasowej, tekst postępu rutyny quota, szybkie podwójne stuknięcie w rutynę. Testy `flutter test` 559, analyze czysto, `supabase/tests/run.sh` zielone (175 testów funkcji).
