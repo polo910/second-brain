@@ -12,6 +12,7 @@ import '../../tiles/icons.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../dashboard/reorder.dart';
 import '../dashboard/block_values.dart';
+import '../../theme/radii.dart';
 
 /// How long the undo bar stays (spec 4.6).
 const undoDuration = Duration(seconds: 6);
@@ -26,7 +27,7 @@ Future<void> openTileDetail(BuildContext context, String tileId) {
     useSafeArea: true,
     backgroundColor: tokens.surface,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.sheet)),
     ),
     builder: (_) => FractionallySizedBox(
       heightFactor: 0.88,
@@ -227,7 +228,7 @@ class _Grabber extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: AppColors.of(context).textMuted.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(AppRadii.handle),
       ),
     ),
   );

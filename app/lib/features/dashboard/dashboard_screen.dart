@@ -41,6 +41,7 @@ import 'grid_layout.dart';
 import 'quick_add.dart';
 import 'reorder.dart';
 import 'sample_tiles.dart';
+import '../../theme/radii.dart';
 
 /// Tiles shown on the dashboard. Signed in: read from and written to the
 /// local database (spec 8.6). Demo mode: sample tiles in memory.
@@ -925,7 +926,7 @@ class _QuickAddFieldState extends ConsumerState<QuickAddField> {
         fillColor: tokens.surface,
         contentPadding: const EdgeInsets.symmetric(vertical: 16),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppRadii.field),
           borderSide: BorderSide.none,
         ),
       ),

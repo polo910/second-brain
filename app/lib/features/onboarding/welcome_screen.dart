@@ -10,6 +10,7 @@ import '../../theme/tokens.dart';
 import '../chat/chat_screen.dart';
 import '../settings/settings_screen.dart' show themeName;
 import 'ai_consent.dart';
+import '../../theme/radii.dart';
 
 /// The signed-in user's profile row (null until the first sync).
 final profileProvider = StreamProvider<Profile?>((ref) {
@@ -105,7 +106,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 filled: true,
                 fillColor: tokens.surface,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AppRadii.field),
                   borderSide: BorderSide.none,
                 ),
               ),

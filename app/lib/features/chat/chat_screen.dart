@@ -14,6 +14,7 @@ import '../tile_detail/tile_detail_sheet.dart' show undoDuration;
 import 'chat_controller.dart';
 import 'chat_undo.dart';
 import 'mic_button.dart';
+import '../../theme/radii.dart';
 
 /// Chat with the assistant (spec 5.3, 8.5, 12). The title says it is an AI.
 class ChatScreen extends ConsumerStatefulWidget {
@@ -218,7 +219,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           filled: true,
                           fillColor: tokens.surface,
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(22),
+                            borderRadius: BorderRadius.circular(AppRadii.field),
                             borderSide: BorderSide.none,
                           ),
                         ),
@@ -320,7 +321,7 @@ class _Bubble extends ConsumerWidget {
                     label: l10n.chatPhotoLabel,
                     image: true,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppRadii.photo),
                       child: Image.memory(
                         entry.photo!,
                         width: 180,
@@ -340,7 +341,7 @@ class _Bubble extends ConsumerWidget {
                     ),
                     decoration: BoxDecoration(
                       color: mine ? tokens.accent : tokens.surface,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadii.bubble),
                     ),
                     child: Text(
                       entry.text.isEmpty ? '…' : entry.text,

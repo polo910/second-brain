@@ -9,6 +9,7 @@ import 'block_data.dart';
 import 'fit_column.dart';
 import 'icons.dart';
 import 'low_poly.dart';
+import '../theme/radii.dart';
 
 /// Default `max_visible` per tile size (spec 4.1).
 int defaultMaxVisible(TileSize size) => switch (size) {
@@ -250,7 +251,7 @@ class NextUpBlock extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: tokens.surface.withValues(alpha: tokens.isDark ? 0.12 : 0.55),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadii.inset),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -429,7 +430,7 @@ class ChecklistRow extends StatelessWidget {
       onTap: onTap,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadii.row),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Row(
@@ -529,7 +530,7 @@ class TileChip extends StatelessWidget {
                 color: tokens.surface.withValues(
                   alpha: tokens.isDark ? 0.12 : 0.6,
                 ),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadii.inset),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -917,14 +918,14 @@ class DropCheckbox extends StatelessWidget {
           width: 22,
           height: 22,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(7),
+            borderRadius: BorderRadius.circular(AppRadii.checkbox),
             child: Stack(
               alignment: Alignment.center,
               children: [
                 // Outline fades out as the drop fills the box.
                 Container(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(7),
+                    borderRadius: BorderRadius.circular(AppRadii.checkbox),
                     border: Border.all(
                       color: tokens.textMuted.withValues(
                         alpha: (1 - f).clamp(0.0, 1.0),
