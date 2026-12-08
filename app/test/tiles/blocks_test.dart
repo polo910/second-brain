@@ -632,6 +632,44 @@ void main() {
       );
     });
 
+    test('painter: one measurement is a single hexagon, no line or area', () {
+      final painter = ChartLinePainter(
+        values: const [80],
+        shades: const [Color(0xFF111111), Color(0xFF222222), Color(0xFF333333)],
+        line: const Color(0xFF000000),
+      );
+      expect(
+        (Canvas c) => painter.paint(c, const Size(100, 50)),
+        paintsExactlyCountTimes(#drawPath, 1),
+      );
+      expect(
+        (Canvas c) => painter.paint(c, const Size(100, 50)),
+        paints..path(color: const Color(0xFF000000)),
+      );
+    });
+
+    testWidgets('one measurement: the number next to the hexagon', (
+      tester,
+    ) async {
+      await pumpBlock(
+        tester,
+        block(
+          BlockType.chart,
+          data: MetricSeriesData(
+            label: 'Przysiad',
+            unit: 'kg',
+            points: [SeriesPoint(DateTime(2026, 11, 24), 80)],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('80 kg'), findsOneWidget);
+      expect(
+        find.text('Pierwszy pomiar pojawi się tu po zapisaniu.'),
+        findsNothing,
+      );
+    });
+
     test('painter: grows from the base, shades follow the slope', () {
       final painter = ChartLinePainter(
         values: const [1, 2, 2, 1],
