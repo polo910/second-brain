@@ -255,7 +255,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 Źródło: audyt specyfikacji, sekcje 10.3 (prompt i kontekst chatu) i 10.4 (`refresh_tiles`). Już zgodne i pod testami: stały prompt jako prefiks cache, kalendarz i doba użytkownika, numery wsparcia, brak etykiety ADHD, historia od wiadomości użytkownika, ślady narzędzi w historii, walidacja odpowiedzi `refresh_tiles` (id z żądania, 120 znaków, liczby z danych), `status_valid_until`, pomijanie nieaktywnych 7 dni, `refresh_after` 30 s / 10 min; w apce: ukrywanie wygasłego statusu i `next_up` odhaczonej rzeczy. Brakuje:
 
 - [x] 19.1 Test limitów kontekstu `buildContext` (Deno, sztuczna `Db`): otwarte pozycje na dziś do 30 i z id, fakty do 50 (najnowsze, z id), historia do 20 ostatnich wiadomości, wydarzenia tylko na 14 dni, lista metryk z key/label/unit. Spec 10.3
-- [ ] 19.2 Podsumowanie etapu w Dzienniku.
+- [x] 19.2 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -463,3 +463,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · Etap 19 rozpisany (audyt 10.3–10.4; prawie wszystko pod testami — brakuje testu limitów kontekstu chatu).
 - 2026-12-08 · Koniec sesji: zrobione etapy 15 (audyt 8.4–8.6: strefa czasowa przy starcie z kanałem natywnym Kotlin/Swift + testy idempotencji chatu, outbox offline, konfliktów, miękkiego usuwania, fallbacku `quick_add`, struktury), 16 (audyt 9–9.1: postęp „2 z 3 w tym tygodniu” dla rutyn quota, id logu rutyny z (rutyna, doba) — naprawia wyjątek bazy przy podwójnym dotknięciu), 17 (audyt 9.2: id nowej metryki z (użytkownik, klucz), testy kontraktu wartości i kolumn) i 18 (audyt 10.1–10.2: test kontraktu narzędzi). Rozpisany etap 19, nic z niego nie zaczęte. Zablokowane: nic nowego. Na telefonie: listy z wpisów 15.8, 16.4 i 17.4 — najważniejsze: start apki na Androidzie i iOS po zmianie kodu natywnego, zmiana strefy czasowej, tekst postępu rutyny quota, szybkie podwójne stuknięcie w rutynę. Testy `flutter test` 559, analyze czysto, `supabase/tests/run.sh` zielone (175 testów funkcji).
 - 2026-12-08 · 19.1: test Deno `context_limits_test.ts` na sztucznej bazie w pamięci — 30 otwartych na dziś z id, 50 najnowszych faktów z id, historia z 20 ostatnich wiadomości, wydarzenia do dnia +13, metryka z key/label/unit; kod był już zgodny, test zabezpiecza limity. Na telefonie: nic (tylko backend).
+- 2026-12-08 · 19.2: etap 19 (audyt 10.3–10.4) zamknięty — prompt, kontekst i `refresh_tiles` zgodne ze specyfikacją, limity kontekstu pod testem. Na telefonie: nic nowego (zmiany tylko w testach backendu).
