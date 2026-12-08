@@ -102,7 +102,9 @@ class EntryActions {
     }
     final routine = snap.routines.firstWhere((r) => r.id == e.id);
     await db.insertRow('routine_logs', {
-      'id': const Uuid().v4(),
+      // One log per routine and user day (unique on the server): the same
+      // id on every device, so two offline check-offs become one upsert.
+      'id': routineLogId(routine.id, day),
       'user_id': routine.userId,
       'routine_id': routine.id,
       'done_on': day,
@@ -233,5 +235,9 @@ class EntryActions {
     _sync();
   }
 }
+
+/// Id of a routine's log for a user day (UUID v5, like metric entries).
+String routineLogId(String routineId, String day) =>
+    const Uuid().v5(Namespace.url.value, 'routine-log:$routineId:$day');
 
 final entryActionsProvider = Provider<EntryActions>(EntryActions.new);

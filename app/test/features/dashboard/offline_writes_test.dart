@@ -206,4 +206,43 @@ void main() {
     expect(remote.tables['items']!['i1']!['deleted_at'], isNotNull);
     expect((await db.select(db.items).getSingle()).deletedAt, isNotNull);
   });
+
+  test('same routine checked on two devices offline: one log', () async {
+    final db2 = LocalDb(NativeDatabase.memory());
+    addTearDown(db2.close);
+    await db2
+        .into(db2.routines)
+        .insert(
+          RoutinesCompanion.insert(
+            id: 'r1',
+            userId: 'u1',
+            title: 'Zęby',
+            scheduleKind: 'fixed',
+            startsOn: '2026-11-01',
+          ),
+        );
+    final c2 = ProviderContainer(
+      overrides: [
+        localDbProvider.overrideWithValue(db2),
+        syncServiceProvider.overrideWithValue(SyncService(db2, remote)),
+        clockProvider.overrideWithValue(() => DateTime(2026, 12, 8, 12)),
+      ],
+    );
+    addTearDown(c2.dispose);
+    const r = ListEntry(id: 'r1', label: 'Zęby', source: EntrySource.routine);
+    await c.read(entryActionsProvider).toggle('t', 0, r);
+    await c2.read(entryActionsProvider).toggle('t', 0, r);
+    await Future<void>.delayed(Duration.zero);
+
+    final a = await db.select(db.routineLogs).getSingle();
+    final b = await db2.select(db2.routineLogs).getSingle();
+    expect(a.id, b.id);
+    expect(a.id, routineLogId('r1', '2026-12-08'));
+    expect(routineLogId('r1', '2026-12-09'), isNot(a.id));
+
+    remote.online = true;
+    expect(await sync.push(), 1);
+    expect(await SyncService(db2, remote).push(), 1);
+    expect(remote.tables['routine_logs'], hasLength(1));
+  });
 }
