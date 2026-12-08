@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/settings/motion.dart';
 import 'package:second_brain/features/settings/settings_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -88,5 +89,50 @@ void main() {
     await tester.tap(find.text('Wibracje'));
     await tester.pump();
     expect(c.read(hapticsSettingProvider), isFalse);
+  });
+
+  group('remembered after restart', () {
+    test('saved values are read back', () async {
+      SharedPreferences.setMockInitialValues({
+        ReduceMotionSetting.prefKey: true,
+        HapticsSetting.prefKey: false,
+      });
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      expect(c.read(reduceMotionSettingProvider), isFalse);
+      expect(c.read(hapticsSettingProvider), isTrue);
+      await pumpEventQueue();
+      expect(c.read(reduceMotionSettingProvider), isTrue);
+      expect(c.read(hapticsSettingProvider), isFalse);
+    });
+
+    test('a change is saved and survives a new container', () async {
+      SharedPreferences.setMockInitialValues({});
+      final first = ProviderContainer();
+      first.read(hapticsSettingProvider);
+      first.read(reduceMotionSettingProvider);
+      await pumpEventQueue();
+      first.read(hapticsSettingProvider.notifier).set(false);
+      first.read(reduceMotionSettingProvider.notifier).set(true);
+      await pumpEventQueue();
+      first.dispose();
+
+      final second = ProviderContainer();
+      addTearDown(second.dispose);
+      second.read(hapticsSettingProvider);
+      second.read(reduceMotionSettingProvider);
+      await pumpEventQueue();
+      expect(second.read(hapticsSettingProvider), isFalse);
+      expect(second.read(reduceMotionSettingProvider), isTrue);
+    });
+
+    test('a change made while loading is not overwritten', () async {
+      SharedPreferences.setMockInitialValues({HapticsSetting.prefKey: true});
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(hapticsSettingProvider.notifier).set(false);
+      await pumpEventQueue();
+      expect(c.read(hapticsSettingProvider), isFalse);
+    });
   });
 }

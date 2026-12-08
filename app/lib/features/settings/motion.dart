@@ -1,12 +1,48 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// "Ogranicz ruch" switch in the app settings (kept in memory for now).
-class ReduceMotionSetting extends Notifier<bool> {
+/// An on/off setting of this phone, remembered in shared preferences
+/// (like the app lock). Starts with [fallback] and switches to the saved
+/// value as soon as it is read.
+abstract class SavedSwitch extends Notifier<bool> {
+  String get key;
+  bool get fallback;
+
+  bool _changed = false;
+
   @override
-  bool build() => false;
+  bool build() {
+    _load();
+    return fallback;
+  }
 
-  void set(bool value) => state = value;
+  Future<void> _load() async {
+    try {
+      final saved = (await SharedPreferences.getInstance()).getBool(key);
+      // A change made while loading wins over the old saved value.
+      if (saved != null && !_changed && ref.mounted) state = saved;
+    } on Object {
+      // No storage (e.g. in tests): keep the default.
+    }
+  }
+
+  void set(bool value) {
+    _changed = true;
+    state = value;
+    SharedPreferences.getInstance().then((p) => p.setBool(key, value)).ignore();
+  }
+}
+
+/// "Ogranicz ruch" switch in the app settings.
+class ReduceMotionSetting extends SavedSwitch {
+  static const prefKey = 'reduce_motion';
+
+  @override
+  String get key => prefKey;
+
+  @override
+  bool get fallback => false;
 }
 
 final reduceMotionSettingProvider = NotifierProvider<ReduceMotionSetting, bool>(
@@ -15,11 +51,14 @@ final reduceMotionSettingProvider = NotifierProvider<ReduceMotionSetting, bool>(
 
 /// "Wibracje" switch in the app settings (spec 5.4): haptics can be
 /// turned off. There are no sounds in the app.
-class HapticsSetting extends Notifier<bool> {
-  @override
-  bool build() => true;
+class HapticsSetting extends SavedSwitch {
+  static const prefKey = 'haptics';
 
-  void set(bool value) => state = value;
+  @override
+  String get key => prefKey;
+
+  @override
+  bool get fallback => true;
 }
 
 final hapticsSettingProvider = NotifierProvider<HapticsSetting, bool>(
