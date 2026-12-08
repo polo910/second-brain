@@ -8,13 +8,20 @@ import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/sample_tiles.dart';
 import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
+import 'package:second_brain/features/dashboard/block_values.dart';
+import 'package:second_brain/tiles/block_data.dart';
+import 'package:second_brain/tiles/blocks.dart';
 
 import '../../helpers/app_fonts.dart';
 import '../../helpers/pump_app.dart';
 
 final longTitle = '${'Bardzodługitytułbezspacji' * 7}🏋️‍♀️👨‍👩‍👧🇵🇱';
 
-Future<void> pumpTiles(WidgetTester tester, List<Tile> tiles) async {
+Future<void> pumpTiles(
+  WidgetTester tester,
+  List<Tile> tiles, {
+  List overrides = const [],
+}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -24,6 +31,7 @@ Future<void> pumpTiles(WidgetTester tester, List<Tile> tiles) async {
     overrides: [
       clockProvider.overrideWithValue(() => DateTime(2026, 11, 24, 9)),
       dashboardTilesProvider.overrideWith(() => DashboardTiles(tiles)),
+      ...overrides,
     ],
   );
   await settle(tester, frames: 40);
@@ -72,5 +80,56 @@ void main() {
     );
     expect(header.maxLines, isNotNull, reason: 'panel title is cut');
     expect(header.overflow, TextOverflow.ellipsis);
+  });
+
+  testWidgets('100 entries: the tile shows what fits and "+N więcej", the '
+      'panel all of them', (tester) async {
+    final entries = [
+      for (var i = 0; i < 100; i++)
+        ListEntry(id: 'e$i', label: 'Zadanie $i 🧺', done: i.isEven),
+    ];
+    await pumpTiles(
+      tester,
+      [sampleTiles.first],
+      overrides: [
+        blockDataProvider.overrideWithValue({
+          'sample-today': [
+            const ProgressData(done: 50, total: 100),
+            null,
+            EntriesData(entries),
+          ],
+        }),
+      ],
+    );
+    expect(tester.takeException(), isNull);
+    final tile = find.byKey(const ValueKey('sample-today'));
+    final rows = find
+        .descendant(of: tile, matching: find.byType(ChecklistRow))
+        .hitTestable()
+        .evaluate()
+        .length;
+    expect(rows, inInclusiveRange(1, 99));
+    expect(
+      find.descendant(of: tile, matching: find.text('+${100 - rows} więcej')),
+      findsOneWidget,
+    );
+
+    unawaited(
+      openTileDetail(
+        tester.element(find.byType(DashboardScreen)),
+        'sample-today',
+      ),
+    );
+    await settle(tester, frames: 40);
+    expect(tester.takeException(), isNull);
+    final sheet = find.byType(TileDetailSheet);
+    await tester.scrollUntilVisible(
+      find.descendant(of: sheet, matching: find.text('Zadanie 99 🧺')),
+      300,
+      scrollable: find
+          .descendant(of: sheet, matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(tester.takeException(), isNull);
   });
 }
