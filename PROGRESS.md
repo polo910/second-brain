@@ -365,6 +365,17 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 30.7 Przerwana synchronizacja: błąd w połowie wysyłania kolejki (część zmian przyjęta) — po ponowieniu nic nie ginie i nic się nie dubluje; test na fałszywym serwerze.
 - [x] 30.8 Podsumowanie etapu w Dzienniku.
 
+## Etap 31 — Ulepszenia (audyt specyfikacji 4.5–4.6, drugi przegląd)
+
+Źródło: lista źródeł od początku (2026-12-08). Blokery — nic do zrobienia w samym kodzie (konta, telefon albo zmiana kontraktu). Audyt: 5.2 jest szczegółowo pod testami; 4.5 zgodne; w 4.6 brakuje:
+
+- [ ] 31.1 Menu pozycji w panelu: „Zmień termin” dla pozycji z `items` — wybór dnia (i „Bez terminu”), zapis `due_date` w lokalnej bazie i w kolejce synchronizacji; w trybie demo bez zmian w danych przykładowych albo ukryte. Pozycje rutyn, wydarzeń i lodówki nie mają tej opcji. Test widgetu i bazy. Spec 4.6, 9.2
+- [ ] 31.2 Wykres w panelu: dotknięcie punktu pokazuje wartość z jednostką i datę (podpis pod wykresem, dostępny dla czytnika ekranu). Test widgetu. Spec 4.6
+- [ ] 31.3 Usunięcie pojedynczego pomiaru: przy pokazanym punkcie „Usuń pomiar” ustawia `deleted_at` w `metric_entries` (lokalnie + kolejka), wykres przelicza się bez niego. Test bazy i widgetu. Spec 4.6
+- [ ] 31.4 „Cofnij” po usunięciu pomiaru: pasek na 6 s, cofnięcie czyści `deleted_at` i punkt wraca. Test. Spec 4.6
+- [ ] 31.5 Zmiana terminu i usunięcie pomiaru na dużym tekście (200%): dialog i podpis bez przepełnienia, pola dotyku 48 pt. Test. Spec 5.4
+- [ ] 31.6 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -389,7 +400,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08), 9.2 (2026-12-08), 10.1–10.2 (2026-12-08), 10.3–10.4 (2026-12-08), 10.5–10.6 (2026-12-08), 11 (2026-12-08), 12 (2026-12-08), 3–4 (2026-12-08), 8.1–8.3 (2026-12-08), 1–2 (2026-12-08); punkty „Na telefonie” z Dziennika (2026-12-08); pokrycie testami (2026-12-08); spójność (2026-12-08); wydajność (2026-12-08); odporność (2026-12-08).
+Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
