@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: **9 — Poprawki z telefonu (2)** (etapy 0–8 zamknięte, zmergowane do `main`).
+Bieżący etap: brak — etapy 0–9 zamknięte (0–8 zmergowane do `main`, 9 na `night`).
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -160,7 +160,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 9.6 (D5) Energia: etykieta suwaka równa tytułowi kafelka niewidoczna (zostaje dla czytnika ekranu). Test.
 - [x] 9.7 (D6) Średni kafelek z metryką (Siłownia) pokazuje liczbę albo mały wykres; sprawdzić dane demo. Decyzja + test.
 - [x] 9.8 (D7) Usunąć z Dziennika powtórzone linie „Koniec sesji: brak zadań” z 2026-12-07.
-- [ ] 9.9 (D8) Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
+- [x] 9.9 (D8) Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
 
 ## Blokery
 
@@ -314,3 +314,4 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - 2026-12-08 · 9.6 gotowe (D5): etykieta suwaka równa tytułowi kafelka (bez wielkości liter i spacji) nie jest pokazywana; zostaje dla czytnika ekranu (węzeł semantyki + wartość suwaka „Energia: 4”). Gdy ocena jest zrobiona, w wierszu nad suwakiem zostaje sama wartość po prawej. Testy: na pulpicie „Energia” raz; w klocku etykieta niewidoczna, ale czytana. Testy 447, analyze czysto. Na telefonie: kafelek Energia — sam tytuł, pod nim suwak (po ocenie liczba po prawej nad suwakiem); TalkBack czyta „Energia”.
 - 2026-12-08 · 9.7 gotowe (D6): klocki metryki są w danych demo (wykres, liczba, seria). Przyczyna: w średnim kafelku wykres (73 px) się nie mieści, a `FitColumn` zatrzymywał się na pierwszym niemieszczącym się klocku, więc liczba (35 px) i seria też znikały. Teraz klocek, który się nie mieści, jest pomijany, a kolejne mniejsze dalej się pokazują: średnia Siłownia = status + „Przysiad 80 kg” (przy szerokości ≥ ~400 także seria). Decyzja w `docs/decisions.md`. Test: średnia Siłownia pokazuje liczbę w kg. Testy 448, analyze czysto. Na telefonie: zmienić Siłownię na średnią (panel → Rozmiar) — pod statusem liczba; sprawdzić też, czy inne kafelki nie pokazują teraz dziwnych „dziur” w kolejności.
 - 2026-12-08 · 9.8 gotowe (D7): usunięte z Dziennika powtórzone linie „Koniec sesji: brak zadań” z 2026-12-07 (bez zmian w kodzie). Na telefonie: nic.
+- 2026-12-08 · 9.9 gotowe — podsumowanie etapu 9 (Poprawki z telefonu 2), do obejrzenia na telefonie (Android, tryb demo, motyw jasny i ciemny): (1) przeciąganie Siłowni szybko i szarpanie przez kilka pozycji — bez migotania i „strzelania” ściankami, upuszczony kafelek wjeżdża na miejsce nad sąsiadami; ogólne migotanie ścianek w spoczynku/przy dotyku osobno w Blokerach (strojenie); (2) „Schowaj kafelek” → pasek „Schowano: …” — „Cofnij” czytelne w 5 motywach; po wejściu w Ustawienia/Strojenie fizyki paska nie ma; (3) „Na dziś” — więcej pozycji, „+N więcej” tuż nad dolną krawędzią, nie ucięte; (4) odhaczenie „Pranie” chowa „Następne: pranie”, odznaczenie przywraca; (5) Energia — tytuł raz, TalkBack czyta etykietę suwaka; (6) Siłownia jako średni kafelek — status + liczba „80 kg”; czy w innych kafelkach pomijanie niemieszczących się klocków nie daje dziwnej kolejności. Testy 448, analyze czysto.
