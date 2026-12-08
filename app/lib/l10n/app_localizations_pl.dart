@@ -84,6 +84,11 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String pantryRunningOut(String name) {
+    return '$name, pewnie się kończy';
+  }
+
+  @override
   String get tileEmpty => 'Na razie nic tu nie ma.';
 
   @override

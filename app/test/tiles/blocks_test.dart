@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -466,6 +467,38 @@ void main() {
         greaterThanOrEqualTo(48),
       );
     });
+  });
+
+  testWidgets('a running-out product says so to the screen reader (10.5)', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpBlock(
+      tester,
+      block(
+        BlockType.chips,
+        data: const EntriesData([
+          ListEntry(
+            id: 'm',
+            label: 'mleko',
+            source: EntrySource.pantry,
+            runningOut: true,
+          ),
+          ListEntry(id: 's', label: 'sól', source: EntrySource.pantry),
+        ]),
+      ),
+    );
+    expect(find.bySemanticsLabel('mleko, pewnie się kończy'), findsOneWidget);
+    expect(find.bySemanticsLabel('sól'), findsOneWidget);
+    expect(find.text('mleko'), findsOneWidget, reason: 'chip text unchanged');
+    handle.dispose();
+  });
+
+  test('no UI text judges whether food is still good to eat (10.5)', () {
+    final arb = File('lib/l10n/app_pl.arb').readAsStringSync().toLowerCase();
+    for (final phrase in ['nadaje się', 'do jedzenia', 'zepsu', 'przetermin']) {
+      expect(arb.contains(phrase), isFalse, reason: phrase);
+    }
   });
 
   group('countdown', () {

@@ -171,7 +171,12 @@ class BlockSources {
         });
     return [
       for (final p in list)
-        ListEntry(id: p.id, label: p.name, source: EntrySource.pantry),
+        ListEntry(
+          id: p.id,
+          label: p.name,
+          source: EntrySource.pantry,
+          runningOut: runningOut(p),
+        ),
     ];
   }
 

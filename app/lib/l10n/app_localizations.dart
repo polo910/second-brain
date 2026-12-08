@@ -187,6 +187,12 @@ abstract class AppLocalizations {
   /// **'Ukończone ({count})'**
   String tileDone(int count);
 
+  /// Screen-reader label of a pantry chip that is probably running out (spec 10.5). Never judge food safety.
+  ///
+  /// In pl, this message translates to:
+  /// **'{name}, pewnie się kończy'**
+  String pantryRunningOut(String name);
+
   /// No description provided for @tileEmpty.
   ///
   /// In pl, this message translates to:

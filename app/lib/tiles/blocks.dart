@@ -508,10 +508,13 @@ class TileChip extends StatelessWidget {
       color: entry.done ? tokens.textMuted : tokens.text,
       fontWeight: FontWeight.w600,
     );
+    final label = entry.runningOut
+        ? AppLocalizations.of(context).pantryRunningOut(entry.label)
+        : entry.label;
     return Semantics(
       container: true,
       checked: entry.done,
-      label: entry.label,
+      label: label,
       excludeSemantics: true,
       onTap: onTap,
       child: GestureDetector(

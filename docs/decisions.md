@@ -189,3 +189,5 @@
 - 2026-12-08 · Strefa urządzenia z własnego kanału metod (kilka linii Kotlin/Swift) zamiast wtyczki `flutter_timezone` · bez nowej zależności; brak kanału (testy) = brak zmiany.
 - 2026-12-08 · Id logu rutyny w apce = UUID v5 z `routine-log:<routine_id>:<done_on>` zamiast losowego · ta sama rutyna odhaczona tego samego dnia na dwóch urządzeniach daje jeden upsert zamiast odrzuconego wpisu (`unique (routine_id, done_on)`); backend (narzędzia AI) dalej nadaje losowe id — wtedy działa dotychczasowe odrzucenie po kilku próbach.
 - 2026-12-08 · Id metryki tworzonej w apce (suwak) = UUID v5 z `metric:<user_id>:<key>` zamiast losowego · `metrics` ma `unique (user_id, key)`; ta sama nowa metryka z dwóch urządzeń offline daje jeden upsert, a wpis dnia z drugiego urządzenia nie wskazuje odrzuconej metryki.
+- 2026-12-08 · „Pewnie się kończy” (10.5) przy chipie spiżarni tylko w opisie dla czytnika ekranu, widoczny tekst chipa bez zmian · chip ma być krótki, a kafelek Lodówka z filtrem `running_out` i jego status już mówią to wzrokowo.
+- 2026-12-08 · Etap 20 (audyt 10.5–10.6) ma 2 zadania · reszta obu sekcji jest już zgodna i pod testami; nie dopisuję zadań bez luki.

@@ -35,6 +35,7 @@ class ListEntry {
     this.source = EntrySource.sample,
     this.weekCount,
     this.weekGoal,
+    this.runningOut = false,
   });
   final String id;
   final String label;
@@ -45,6 +46,10 @@ class ListEntry {
   final int? weekCount;
   final int? weekGoal;
 
+  /// A pantry product probably running out (spec 10.5): "pewnie się
+  /// kończy" for the screen reader. A stock estimate, never food safety.
+  final bool runningOut;
+
   ListEntry copyWith({bool? done}) => ListEntry(
     id: id,
     label: label,
@@ -52,6 +57,7 @@ class ListEntry {
     source: source,
     weekCount: weekCount,
     weekGoal: weekGoal,
+    runningOut: runningOut,
   );
 
   @override
@@ -62,10 +68,12 @@ class ListEntry {
       other.done == done &&
       other.source == source &&
       other.weekCount == weekCount &&
-      other.weekGoal == weekGoal;
+      other.weekGoal == weekGoal &&
+      other.runningOut == runningOut;
 
   @override
-  int get hashCode => Object.hash(id, label, done, source, weekCount, weekGoal);
+  int get hashCode =>
+      Object.hash(id, label, done, source, weekCount, weekGoal, runningOut);
 }
 
 /// Data for `checklist` and `chips`.

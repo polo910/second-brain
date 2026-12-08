@@ -112,6 +112,11 @@
     }
   },
   "tileDone": "Ukończone ({count})",
+  "pantryRunningOut": "{name}, pewnie się kończy",
+  "@pantryRunningOut": {
+    "description": "Screen-reader label of a pantry chip that is probably running out (spec 10.5). Never judge food safety.",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "@tileDone": {
     "placeholders": {
       "count": {

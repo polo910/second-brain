@@ -738,6 +738,10 @@ void main() {
       ]);
       final e = (s.forBlock(tile('pantry', [b]), b)! as EntriesData).entries;
       expect(e.first.source, EntrySource.pantry);
+      final flags = (s.forBlock(tile('pantry', [all]), all)! as EntriesData)
+          .entries
+          .map((e) => e.runningOut);
+      expect(flags, [true, true, false, false], reason: 'spec 10.5');
     });
 
     test('tapping a product marks it gone; delete is undoable', () async {
