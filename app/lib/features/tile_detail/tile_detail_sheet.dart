@@ -102,6 +102,29 @@ class _NameDialogState extends State<_NameDialog> {
   }
 }
 
+/// Deletes the measurements behind a chart point, with a 6 s undo (4.6).
+Future<void> _deletePoint(
+  BuildContext context,
+  WidgetRef ref,
+  SeriesPoint point,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final undo = await ref
+      .read(entryActionsProvider)
+      .deleteMeasurements(point.entryIds);
+  if (undo == null) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        duration: undoDuration,
+        content: Text(l10n.chartPointDeleted),
+        action: SnackBarAction(label: l10n.undo, onPressed: undo),
+      ),
+    );
+}
+
 class TileDetailSheet extends ConsumerWidget {
   const TileDetailSheet({
     super.key,
@@ -132,6 +155,8 @@ class TileDetailSheet extends ConsumerWidget {
             block: block,
             size: TileSize.large,
             pickPoints: true,
+            onDeletePoint: (context, point) =>
+                _deletePoint(context, ref, point),
             now: now,
             data: i < values.length ? values[i] : null,
             tileData: values,

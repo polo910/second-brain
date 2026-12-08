@@ -551,6 +551,8 @@
   },
   "chartEmpty": "Pierwszy pomiar pojawi się tu po zapisaniu.",
   "chartPoint": "{value} · {date}",
+  "chartDeletePoint": "Usuń pomiar",
+  "chartPointDeleted": "Usunięto pomiar",
   "@chartPoint": {
     "placeholders": {
       "value": {"type": "String"},

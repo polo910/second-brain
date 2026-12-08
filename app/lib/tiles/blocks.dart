@@ -128,6 +128,7 @@ Widget? buildBlock({
   void Function(ListEntry entry)? onToggle,
   void Function(double value)? onSlide,
   bool pickPoints = false,
+  void Function(BuildContext context, SeriesPoint point)? onDeletePoint,
 }) {
   final widget = _buildBlock(
     tile: tile,
@@ -139,6 +140,7 @@ Widget? buildBlock({
     onToggle: onToggle,
     onSlide: onSlide,
     pickPoints: pickPoints,
+    onDeletePoint: onDeletePoint,
   );
   if (widget == null) return null;
   // Text-only blocks are read as part of the tile label (tileSemanticLabel);
@@ -161,6 +163,7 @@ Widget? _buildBlock({
   void Function(ListEntry entry)? onToggle,
   void Function(double value)? onSlide,
   bool pickPoints = false,
+  void Function(BuildContext context, SeriesPoint point)? onDeletePoint,
 }) {
   final maxVisible = block.maxVisible ?? defaultMaxVisible(size);
   switch (block.type) {
@@ -204,7 +207,12 @@ Widget? _buildBlock({
       if (data is! MetricSeriesData) return null;
       return block.variant == 'week_bars'
           ? WeekBarsBlock(data: data, tint: tile.tint)
-          : ChartLineBlock(data: data, tint: tile.tint, pickPoints: pickPoints);
+          : ChartLineBlock(
+              data: data,
+              tint: tile.tint,
+              pickPoints: pickPoints,
+              onDeletePoint: onDeletePoint,
+            );
     case BlockType.stat:
       if (data is! StatData) return null;
       if (block.variant != 'streak' && data.value == null) return null;
@@ -585,10 +593,14 @@ class ChartLineBlock extends StatefulWidget {
     required this.data,
     required this.tint,
     this.pickPoints = false,
+    this.onDeletePoint,
   });
 
   final MetricSeriesData data;
   final TileTint tint;
+
+  /// Deletes the measurements behind the picked point (panel, signed in).
+  final void Function(BuildContext context, SeriesPoint point)? onDeletePoint;
 
   /// In the tile panel: tapping the chart shows the nearest point's value
   /// and date under it (4.6).
@@ -704,19 +716,35 @@ class _ChartLineBlockState extends State<ChartLineBlock> {
                   ],
                 ),
               if (picked case final i? when i < data.points.length)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    l10n.chartPoint(
-                      formatValue(data.points[i].value, data.unit),
-                      DateFormat(
-                        'd MMM',
-                        l10n.localeName,
-                      ).format(data.points[i].day),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          l10n.chartPoint(
+                            formatValue(data.points[i].value, data.unit),
+                            DateFormat(
+                              'd MMM',
+                              l10n.localeName,
+                            ).format(data.points[i].day),
+                          ),
+                          key: const Key('chart-point'),
+                          style: textTheme.bodyMedium,
+                        ),
+                      ),
                     ),
-                    key: const Key('chart-point'),
-                    style: textTheme.bodyMedium,
-                  ),
+                    if (widget.onDeletePoint != null &&
+                        data.points[i].entryIds.isNotEmpty)
+                      TextButton(
+                        onPressed: () {
+                          final point = data.points[i];
+                          setState(() => picked = null);
+                          widget.onDeletePoint!(context, point);
+                        },
+                        child: Text(l10n.chartDeletePoint),
+                      ),
+                  ],
                 ),
             ],
           ),

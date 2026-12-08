@@ -602,6 +602,12 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get chartDeletePoint => 'Usuń pomiar';
+
+  @override
+  String get chartPointDeleted => 'Usunięto pomiar';
+
+  @override
   String chartValue(String label, String value) {
     return '$label: $value';
   }

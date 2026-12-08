@@ -220,6 +220,23 @@ class EntryActions {
     _sync();
   }
 
+  /// Soft-deletes the measurements behind a chart point (4.6); returns
+  /// the undo, or null when there is nothing to delete (demo data).
+  Future<Future<void> Function()?> deleteMeasurements(List<String> ids) async {
+    final db = _db;
+    if (db == null || ids.isEmpty) return null;
+    for (final id in ids) {
+      await db.softDelete('metric_entries', id);
+    }
+    _sync();
+    return () async {
+      for (final id in ids) {
+        await db.patchRow('metric_entries', id, {'deleted_at': null});
+      }
+      _sync();
+    };
+  }
+
   /// Tiles an entry can be moved to.
   List<Tile> moveTargets(String fromTileId) => [
     for (final t in ref.read(dashboardTilesProvider))

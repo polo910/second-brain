@@ -1123,6 +1123,18 @@ abstract class AppLocalizations {
   /// **'{value} · {date}'**
   String chartPoint(String value, String date);
 
+  /// No description provided for @chartDeletePoint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń pomiar'**
+  String get chartDeletePoint;
+
+  /// No description provided for @chartPointDeleted.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunięto pomiar'**
+  String get chartPointDeleted;
+
   /// No description provided for @chartValue.
   ///
   /// In pl, this message translates to:

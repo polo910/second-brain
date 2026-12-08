@@ -111,10 +111,15 @@ class CountdownData extends BlockData {
 
 /// One point of a metric series: the start of its bucket and the value.
 class SeriesPoint {
-  const SeriesPoint(this.day, this.value);
+  const SeriesPoint(this.day, this.value, {this.entryIds = const []});
   final DateTime day;
   final double value;
 
+  /// `metric_entries` behind this point (usually one); empty in demo data.
+  /// Deleting the point deletes these measurements (4.6).
+  final List<String> entryIds;
+
+  /// Equal by what the chart shows; the ids only say what to delete.
   @override
   bool operator ==(Object other) =>
       other is SeriesPoint && other.day == day && other.value == value;

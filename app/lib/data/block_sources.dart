@@ -343,13 +343,13 @@ class BlockSources {
   MetricSeriesData? metricSeries(model.Source source) {
     final m = _metric(source.key);
     if (m == null) return null;
-    final buckets = <DateTime, List<double>>{};
+    final buckets = <DateTime, List<MetricEntry>>{};
     final entries = _entriesIn(m, source.rangeDays ?? 56);
     for (final (day, e) in entries) {
       final start = source.bucket == 'week'
           ? day.subtract(Duration(days: day.weekday - 1))
           : day;
-      (buckets[start] ??= []).add(e.value);
+      (buckets[start] ??= []).add(e);
     }
     final agg = source.agg ?? 'last';
     final sorted = buckets.entries.toList()
@@ -362,7 +362,14 @@ class BlockSources {
         0,
         SeriesPoint(
           part.last.key,
-          aggregate([for (final b in part) ...b.value], agg),
+          aggregate([
+            for (final b in part)
+              for (final e in b.value) e.value,
+          ], agg),
+          entryIds: [
+            for (final b in part)
+              for (final e in b.value) e.id,
+          ],
         ),
       );
     }

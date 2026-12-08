@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -296,6 +296,106 @@ void main() {
       find.bySemanticsLabel(RegExp(RegExp.escape(first.data!))),
       findsOneWidget,
     );
+  });
+
+  testWidgets('signed in: "Usuń pomiar" deletes the point, "Cofnij" brings '
+      'it back (31.3, 31.4)', (tester) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = LocalDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db
+        .into(db.metrics)
+        .insert(
+          MetricsCompanion.insert(
+            id: 'm1',
+            userId: 'u1',
+            key: 'squat',
+            label: 'Przysiad',
+            unit: const Value('kg'),
+          ),
+        );
+    for (final (i, day) in [20, 22, 23].indexed) {
+      await db
+          .into(db.metricEntries)
+          .insert(
+            MetricEntriesCompanion.insert(
+              id: 'e$i',
+              userId: 'u1',
+              metricId: 'm1',
+              value: 80.0 + i * 5,
+              recordedAt: Value(DateTime(2026, 11, day, 12)),
+            ),
+          );
+    }
+    const gym = Tile(
+      id: 'gym',
+      userId: 'u1',
+      key: 'gym',
+      title: 'Siłownia',
+      icon: 'barbell',
+      tint: TileTint.sky,
+      size: TileSize.medium,
+      position: 0,
+      blocks: [
+        Block(
+          type: BlockType.chart,
+          source: Source(kind: SourceKind.metric, key: 'squat'),
+        ),
+      ],
+    );
+    await pumpDashboard(
+      tester,
+      extra: [
+        localDbProvider.overrideWithValue(db),
+        dashboardTilesProvider.overrideWith(() => DashboardTiles(const [gym])),
+      ],
+    );
+    await settle(tester, frames: 40);
+    await tester.tap(find.text('Siłownia'));
+    await settle(tester, frames: 40);
+    final chart = inSheet(find.byType(ChartLineBlock));
+    expect(tester.widget<ChartLineBlock>(chart).data.points, hasLength(3));
+    final box = tester.getRect(
+      find.descendant(of: chart, matching: find.byType(CustomPaint)).first,
+    );
+
+    await tester.tapAt(Offset(box.right - 2, box.center.dy));
+    await tester.pump();
+    expect(find.text('90 kg · 23 lis'), findsOneWidget);
+    await tester.tap(find.text('Usuń pomiar'));
+    await settle(tester, frames: 40);
+    final deleted = await (db.select(
+      db.metricEntries,
+    )..where((e) => e.id.equals('e2'))).getSingle();
+    expect(deleted.deletedAt, isNotNull);
+    expect(
+      (await db.pendingOutbox()).map((o) => '${o.target}:${o.rowId}'),
+      contains('metric_entries:e2'),
+    );
+    expect(tester.widget<ChartLineBlock>(chart).data.points, hasLength(2));
+    expect(find.text('Usunięto pomiar'), findsOneWidget);
+
+    await tester.tap(find.text('Cofnij'));
+    await settle(tester, frames: 40);
+    final back = await (db.select(
+      db.metricEntries,
+    )..where((e) => e.id.equals('e2'))).getSingle();
+    expect(back.deletedAt, isNull);
+    expect(tester.widget<ChartLineBlock>(chart).data.points, hasLength(3));
+  });
+
+  testWidgets('demo chart points have no "Usuń pomiar"', (tester) async {
+    await pumpDashboard(tester);
+    await tester.tap(find.text('Siłownia'));
+    await settle(tester, frames: 40);
+    final chart = inSheet(find.byType(ChartLineBlock));
+    final box = tester.getRect(
+      find.descendant(of: chart, matching: find.byType(CustomPaint)).first,
+    );
+    await tester.tapAt(Offset(box.right - 2, box.center.dy));
+    await tester.pump();
+    expect(find.byKey(const Key('chart-point')), findsOneWidget);
+    expect(find.text('Usuń pomiar'), findsNothing);
   });
 
   testWidgets('move an entry to another tile', (tester) async {
