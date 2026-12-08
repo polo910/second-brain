@@ -40,7 +40,33 @@ void main() {
     expect(best, lessThan(0.3));
   });
 
-  test('painter uses a plain rounded rect when there is no body', () {
+  test('outline without a body is the resting body outline (10.1)', () {
+    final handle = SoftBodyHandle();
+    final painter = SoftTilePainter(
+      handle: handle,
+      tint: Colors.white,
+      radius: 28,
+      dark: false,
+    );
+    const size = Size(358, 323.4);
+    List<Offset> samples(Path path) {
+      final m = path.computeMetrics().single;
+      return [
+        for (var d = 0.0; d < m.length; d += 2)
+          m.getTangentForOffset(d)!.position,
+      ];
+    }
+
+    final plain = samples(painter.outline(size));
+    handle.body = SoftBody(size: size, radius: 28);
+    final resting = samples(painter.outline(size));
+    expect(plain.length, resting.length);
+    for (var i = 0; i < plain.length; i++) {
+      expect((plain[i] - resting[i]).distance, lessThan(1e-6));
+    }
+  });
+
+  test('painter draws the tile shape when there is no body', () {
     final handle = SoftBodyHandle();
     final painter = SoftTilePainter(
       handle: handle,
@@ -49,8 +75,11 @@ void main() {
       dark: false,
     );
     const size = Size(178, 160);
-    final rrectBounds = painter.outline(size).getBounds();
-    expect(rrectBounds, Offset.zero & size);
+    final rest = painter.outline(size).getBounds();
+    expect(rest.left, closeTo(0, 0.25));
+    expect(rest.top, closeTo(0, 0.25));
+    expect(rest.right, closeTo(178, 0.25));
+    expect(rest.bottom, closeTo(160, 0.25));
 
     handle.body = SoftBody(size: size, radius: 22)..displaceAll(5);
     expect(painter.outline(size).getBounds().width, closeTo(178 + 10, 0.5));

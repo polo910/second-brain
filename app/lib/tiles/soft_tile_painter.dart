@@ -70,8 +70,21 @@ class SoftTilePainter extends CustomPainter {
         g.densePoints(offsetsOverride: g.waveOffsets(phase * 2 * math.pi)),
       );
     }
-    return Path()..addRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
+    return restPath(size, radius);
+  }
+
+  static final _restPaths = <(Size, double), Path>{};
+
+  /// Outline at rest: the same spline the simulation draws, not `addRRect`.
+  /// The engine turns a rounded-rect path into `drawRRect`, whose blurred
+  /// shadow is rendered differently from a path's, so the shadow changed
+  /// every time a tile started or stopped simulating (blocker "walls
+  /// flicker slightly", 10.1). Cached per size.
+  static Path restPath(Size size, double radius) {
+    if (_restPaths.length > 64) _restPaths.clear();
+    return _restPaths.putIfAbsent(
+      (size, radius),
+      () => catmullRomPath(SoftBody(size: size, radius: radius).densePoints()),
     );
   }
 
