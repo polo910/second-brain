@@ -131,7 +131,9 @@ class EntryActions {
       await db.patchRow('metric_entries', today.id, {'value': value});
     } else {
       var metric = snap.metrics.where((m) => m.key == key).firstOrNull;
-      final metricId = metric?.id ?? const Uuid().v4();
+      // A new metric gets the same id on every device: `metrics` is
+      // unique on (user_id, key), so two offline devices make one upsert.
+      final metricId = metric?.id ?? metricIdFor(tile.userId, key);
       if (metric == null) {
         await db.insertRow('metrics', {
           'id': metricId,
@@ -235,6 +237,10 @@ class EntryActions {
     _sync();
   }
 }
+
+/// Id of a metric created in the app (UUID v5 of user and key).
+String metricIdFor(String userId, String key) =>
+    const Uuid().v5(Namespace.url.value, 'metric:$userId:$key');
 
 /// Id of a routine's log for a user day (UUID v5, like metric entries).
 String routineLogId(String routineId, String day) =>

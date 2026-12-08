@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/data/sync.dart';
+import 'package:second_brain/data/tile.dart';
+import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/features/dashboard/block_values.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/tiles/block_data.dart';
@@ -258,4 +260,57 @@ void main() {
     await sync.push();
     expect(remote.tables['routine_logs'], hasLength(1));
   });
+
+  test(
+    'new metric from the slider on two devices offline: one metric',
+    () async {
+      const slider = Block(
+        type: BlockType.slider,
+        metricKey: 'energy',
+        min: 1,
+        max: 5,
+        step: 1,
+        label: 'Energia',
+      );
+      const tile = Tile(
+        id: 't',
+        userId: 'u1',
+        key: 'mood',
+        title: 'Energia',
+        icon: 'sparkle',
+        tint: TileTint.sky,
+        size: TileSize.medium,
+        position: 0,
+        blocks: [slider],
+      );
+      final db2 = LocalDb(NativeDatabase.memory());
+      addTearDown(db2.close);
+      final c2 = ProviderContainer(
+        overrides: [
+          localDbProvider.overrideWithValue(db2),
+          syncServiceProvider.overrideWithValue(SyncService(db2, remote)),
+          clockProvider.overrideWithValue(() => DateTime(2026, 12, 8, 12)),
+        ],
+      );
+      addTearDown(c2.dispose);
+      await c.read(entryActionsProvider).setSlider(tile, slider, 3);
+      await c2.read(entryActionsProvider).setSlider(tile, slider, 4);
+      await Future<void>.delayed(Duration.zero);
+
+      final m1 = await db.select(db.metrics).getSingle();
+      final m2 = await db2.select(db2.metrics).getSingle();
+      expect(m1.id, m2.id);
+      expect(m1.id, metricIdFor('u1', 'energy'));
+      expect(metricIdFor('u1', 'sleep'), isNot(m1.id));
+      final e2 = await db2.select(db2.metricEntries).getSingle();
+      expect(e2.metricId, m1.id, reason: 'the entry points at the shared one');
+
+      remote.online = true;
+      await sync.push();
+      await SyncService(db2, remote).push();
+      expect(remote.tables['metrics'], hasLength(1));
+      expect(remote.tables['metric_entries'], hasLength(1));
+      expect(remote.tables['metric_entries']!.values.single['value'], 4);
+    },
+  );
 }
