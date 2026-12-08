@@ -952,6 +952,22 @@ class _SliderBlockState extends State<SliderBlock> {
     final textTheme = Theme.of(context).textTheme;
     final rated = _dragging != null || widget.value != null;
     final valueText = formatValue(_shown, null);
+    // Its own node, so on the dashboard it is not merged into the tile's
+    // button and keeps its increase/decrease actions (spec 5.4).
+    return Semantics(
+      container: true,
+      child: _content(context, tokens, palette, textTheme, rated, valueText),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    ThemeTokens tokens,
+    LowPolyPalette palette,
+    TextTheme textTheme,
+    bool rated,
+    String valueText,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,

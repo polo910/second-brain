@@ -376,6 +376,16 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 31.5 Zmiana terminu i usunięcie pomiaru na dużym tekście (200%): dialog i podpis bez przepełnienia, pola dotyku 48 pt. Test. Spec 5.4
 - [x] 31.6 Podsumowanie etapu w Dzienniku.
 
+## Etap 32 — Ulepszenia (audyt specyfikacji 5.3–5.4, drugi przegląd)
+
+Źródło: audyt 5.3–5.4 (drugi przegląd). Mikrointerakcje z 5.3, ✓ ukończenia, kropka attention, „Wibracje” i przyciski zamiast przeciągania są już pod testami. Braki:
+
+- [x] 32.1 Etykieta kafelka dla czytnika ekranu zawiera wartość suwaka („Energia: 6 z 10”); na pulpicie suwak jest wyłączony z drzewa semantyki, więc liczba nie była czytana wcale. Test. Spec 5.4
+- [ ] 32.2 Suwak i checkboxy w panelu jako zwykłe kontrolki dla TalkBack/VoiceOver: akcje zwiększ/zmniejsz zmieniają wartość o krok i zapisują ją, checkbox ma stan zaznaczenia i akcję dotknięcia. Test semantyki. Spec 5.4
+- [ ] 32.3 „Ogranicz ruch” włączone w trakcie animacji (podskok z bąbelkami, napełnienie po chacie): animacja kończy się od razu, bez skoku skali. Test. Spec 5.3
+- [ ] 32.4 „Ogranicz ruch” (ustawienie apki): odhaczenie, 100%, zamknięcie chatu ze zmianą kafelka — żadna transformacja skali ≠ 1, przejścia ≤ 200 ms. Test zbiorczy. Spec 5.3
+- [ ] 32.5 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -400,7 +410,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08).
+Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -648,3 +658,4 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-08 · Koniec sesji: zrobione 28.3–28.5 (promienie `AppRadii`, ostrzejsze reguły analizatora — etap 28 zamknięty), etap 29 (wydajność: przeciąganie nie przebudowuje już każdego kafelka co klatkę; strażnicy przewijania, panelu, naciśnięcia, spoczynku), etap 30 (odporność: emoji nie są rozcinane przy skracaniu, tytuł panelu do 3 linii, „na dziś” w dniu zmiany czasu na letni; testy 100 pozycji, pustych danych, stref, końca roku, przerwanej synchronizacji), 31.1–31.4 (menu pozycji „Zmień termin”/„Bez terminu”, dotknięcie punktu wykresu w panelu, „Usuń pomiar” z „Cofnij”). Następne: 31.5 (dialog terminu i usuwanie pomiaru przy 200%). Zablokowane: bez zmian (Firebase, Sentry, sklepy, zdjęcia do ewaluacji). Na telefonie: przeciąganie kafelka (płynność, czy dotknięcie dalej otwiera panel), długa nazwa kafelka w panelu, „Zmień termin” i „Usuń pomiar” z kontem, „Na dziś” w noc zmiany czasu. `flutter test` 641, analyze czysto (backend nie ruszany).
 - 2026-12-08 · 31.5: przy tekście 200% menu pozycji (przytrzymanie w panelu) wychodziło poza arkusz o 85 px — menu i lista „Przenieś do” przewijają się; w wykresie liniowym duża liczba (np. „1080,5 kg”) ściskała wykres o ~200 px — gdy liczba zajęłaby ponad pół szerokości, staje nad wykresem; „Usuń pomiar” przechodzi pod podpis zamiast go ściskać (Wrap). Kalendarz „Zmień termin” mieści się z przyciskami 48 pt (poprawka niepotrzebna). Testy najpierw nie przechodziły. Na telefonie: tekst systemowy na maks. — przytrzymać zadanie w panelu (menu przewija się), panel Siłowni: liczba nad wykresem, dotknąć punkt → „Usuń pomiar” pod podpisem.
 - 2026-12-08 · 31.6: etap 31 (audyt 4.5–4.6, drugi przegląd) zamknięty — dodane: „Zmień termin”/„Bez terminu” w menu pozycji, podpis punktu wykresu po dotknięciu, „Usuń pomiar” z „Cofnij”, poprawki dla tekstu 200% (menu przewija się, liczba nad wykresem, przycisk pod podpisem). Na telefonie: z kontem przestawić termin zadania i usunąć pomiar (z cofnięciem); przy maksymalnym tekście systemowym panel Siłowni i menu pozycji.
+- 2026-12-08 · 32.1: suwak na pulpicie był wtopiony w przycisk kafelka (węzeł „Energia. … \nEnergia\n6” tylko z akcją dotknięcia) — TalkBack/VoiceOver nie mógł zmienić wartości bez otwierania panelu. Teraz suwak to osobny węzeł (`Semantics(container: true)`) z akcjami zwiększ/zmniejsz, a etykieta kafelka czyta liczbę: „Energia. Energia: 6. Energia: 7 dni w tygodniu” (test najpierw nie przechodził). Na telefonie: TalkBack na pulpicie — przejść do kafelka Energia, potem do suwaka, gest w górę/w dół zmienia ocenę.

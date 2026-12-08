@@ -5,7 +5,8 @@ import 'blocks.dart';
 
 /// Screen reader label of a tile (spec 5.4): title, attention, status and
 /// numbers, e.g. "Siłownia. Dziś odpoczynek. 3 z 5". Lists are not part
-/// of it; their rows are separate checkable controls. The tile panel
+/// of it; their rows are separate checkable controls (the slider is a
+/// separate control too, but its value is read here as well). The tile panel
 /// leaves out the title, which its header already reads.
 String tileSemanticLabel({
   required Tile tile,
@@ -44,6 +45,12 @@ String tileSemanticLabel({
                 ? '${d.label}: ${l10n.weekBarsDays(activeDays(d))}'
                 : chartSemanticText(l10n, d),
           );
+        }
+      case BlockType.slider:
+        // The slider is its own control too; the tile still reads today's
+        // number (spec 5.4).
+        if (d is SliderData && d.value != null) {
+          parts.add('${block.label ?? ''}: ${formatValue(d.value!, null)}');
         }
       case BlockType.stat:
         if (d is StatData) {

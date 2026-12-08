@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/grid_layout.dart';
@@ -118,6 +119,23 @@ void main() {
         hasTapAction: true,
       ),
     );
+    handle.dispose();
+  });
+
+  testWidgets('slider value is in the tile label and the slider stays '
+      'adjustable on the dashboard (32.1)', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpDashboard(tester);
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Energia\. Energia: 6\. Energia: ')),
+      findsOneWidget,
+    );
+    // Its own control, not merged into the tile's button.
+    final slider = find.semantics.byValue('Energia: 6');
+    expect(slider, findsOne);
+    final node = slider.evaluate().single;
+    expect(node.increasedValue, 'Energia: 7');
+    expect(node.getSemanticsData().hasAction(SemanticsAction.increase), isTrue);
     handle.dispose();
   });
 
