@@ -42,3 +42,87 @@ Deno.test("photos older than 30 days and exports older than a day are removed", 
   assertEquals((await files.list("photos")).map((f) => f.path), ["u1/new.jpg"]);
   assertEquals((await files.list("exports")).map((f) => f.path), ["u1/b.json"]);
 });
+
+// --- inbox sorted again (8.2 pkt 7) ---
+
+import { aiConsentVersion } from "../../functions/_shared/consent.ts";
+import { userScopedDb } from "../../functions/_shared/db.ts";
+import { ScriptedProvider } from "../../functions/_shared/llm_provider.ts";
+import { inboxLimits, sortInbox } from "../../functions/maintenance/maintenance.ts";
+import type { Sql } from "./pg_db.ts";
+
+async function inboxItem(sql: Sql, user: string, title: string, hoursAgo: number, details: string | null = null) {
+  const [r] = await sql`insert into items (user_id, kind, title, details, created_at)
+    values (${user}, 'inbox', ${title}, ${details}, now() - ${hoursAgo * 60} * interval '1 minute') returning id`;
+  return r.id as string;
+}
+
+dbTest("inbox: recent entries of consenting users are sorted, failures stay", async (sql) => {
+  const user = await newUser(sql);
+  await sql`update profiles set ai_consent_at = now(), ai_consent_version = ${aiConsentVersion} where id = ${user}`;
+  const other = await newUser(sql); // no consent
+  // The other user's "Zakupy" tile must not be matched for `user`.
+  await sql`insert into tiles (user_id, key, title, icon, tint, size)
+    values (${other}, 'zakupy', 'Zakupy', 'shopping-cart', 'mint', 'medium')`;
+
+  const long = "kup mleko i chleb, " + "a".repeat(90);
+  const sortedId = await inboxItem(sql, user, long.slice(0, 79) + "…", 3, long);
+  const failedId = await inboxItem(sql, user, "xyz", 2);
+  const youngId = await inboxItem(sql, user, "przed chwilą", 0.2);
+  const oldId = await inboxItem(sql, user, "stare", 72);
+  const noConsentId = await inboxItem(sql, other, "bez zgody", 3);
+
+  const item = (title: string) => ({
+    kind: "shopping", title, details: null, due_date: null, due_time: null, due_window: null,
+    estimated_min: null, priority: null,
+  });
+  const provider = new ScriptedProvider([
+    { parts: [{ type: "tool_call", id: "m1", name: "add_items", args: { items: [item("mleko"), item("chleb")], tile_id: null, tile_hint: "Zakupy" } }] },
+    { parts: [{ type: "text", text: "Hm?" }] },
+  ]);
+  const out = await runMaintenance({ admin: pgDb(sql, null), provider, now: () => new Date() });
+  assertEquals(out.inbox_sorted, 1);
+  assertEquals(provider.requests.length, 2, "only the two recent entries of the consenting user");
+  assertEquals((provider.requests[0] as { messages: { parts: { text: string }[] }[] }).messages[0].parts[0].text, long);
+
+  const state = async (id: string) => (await sql`select deleted_at is not null as gone from items where id = ${id}`)[0].gone;
+  assertEquals(await Promise.all([sortedId, failedId, youngId, oldId, noConsentId].map(state)), [true, false, false, false, false]);
+  const added = await sql`select i.title, t.user_id = ${user} as own, t.title as tile from items i join tiles t on t.id = i.tile_id
+    where i.user_id = ${user} and i.kind = 'shopping' order by i.title`;
+  assertEquals(added.map((r) => [r.title, r.own, r.tile]), [["chleb", true, "Zakupy"], ["mleko", true, "Zakupy"]]);
+  assertEquals((await sql`select count(*)::int as n from tiles where user_id = ${other}`)[0].n, 3, "other user untouched");
+  const [u] = await sql`select requests from ai_usage where user_id = ${user} and purpose = 'quick_add'`;
+  assertEquals(u.requests, 2);
+});
+
+dbTest("inbox: at most perRun entries go to the model per run", async (sql) => {
+  const user = await newUser(sql);
+  await sql`update profiles set ai_consent_at = now(), ai_consent_version = ${aiConsentVersion} where id = ${user}`;
+  for (let i = 0; i < inboxLimits.perRun + 3; i++) await inboxItem(sql, user, `wpis ${i}`, 2);
+  const provider = new ScriptedProvider(
+    Array.from({ length: inboxLimits.perRun + 3 }, () => ({ parts: [{ type: "text" as const, text: "?" }] })),
+  );
+  assertEquals(await sortInbox(pgDb(sql, null), provider, new Date()), 0);
+  assertEquals(provider.requests.length, inboxLimits.perRun);
+});
+
+dbTest("userScopedDb sees and writes only the given user's rows", async (sql) => {
+  const a = await newUser(sql);
+  const b = await newUser(sql);
+  const db = userScopedDb(pgDb(sql, null), a);
+  const tiles = await db.select("tiles", {});
+  assertEquals(new Set(tiles.map((t) => t.user_id)), new Set([a]));
+  assertEquals((await db.select("profiles", {})).map((p) => p.id), [a]);
+  const [row] = await db.insert("items", [{ user_id: b, kind: "task", title: "x" }]);
+  assertEquals(row.user_id, a, "insert is stamped with the scoped user");
+  const [bTile] = await sql`select id from tiles where user_id = ${b} limit 1`;
+  assertEquals(await db.update("tiles", { title: "przejęty" }, { eq: { id: bTile.id } }), []);
+  assertEquals(await db.rpc("match_tile", { hint: "na dziś" }), tiles.find((t) => t.key === "today")!.id);
+  let refused = false;
+  try {
+    await db.rpc("search_records", { query: "x", tables: null });
+  } catch {
+    refused = true;
+  }
+  assert(refused, "other RPCs are refused");
+});

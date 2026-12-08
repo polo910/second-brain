@@ -70,3 +70,28 @@ export function supabaseDb(client: SupabaseClient): Db {
     },
   };
 }
+
+/** The secret-key Db narrowed to one user, for scheduled functions that run
+ *  user tools without a JWT (maintenance sorting `inbox`, 8.2 pkt 7): every
+ *  query gets `user_id` (`id` for profiles), inserts are stamped with it, and
+ *  `match_tile` becomes `match_tile_for(p_user, …)`. Other RPCs are refused. */
+export function userScopedDb(admin: Db, userId: string): Db {
+  const scope = (table: string, f: Filter): Filter => ({
+    ...f,
+    eq: { ...f.eq, [table === "profiles" ? "id" : "user_id"]: userId },
+  });
+  return {
+    select: (table, filter, options) => admin.select(table, scope(table, filter), options),
+    insert: (table, rows) => admin.insert(table, rows.map((r) => ({ ...r, user_id: userId }))),
+    update: (table, patch, filter) => {
+      const { user_id: _ignored, ...rest } = patch;
+      return admin.update(table, rest, scope(table, filter));
+    },
+    delete: (table, filter) => admin.delete(table, scope(table, filter)),
+    rpc(fn, args) {
+      if (fn === "match_tile") return admin.rpc("match_tile_for", { p_user: userId, ...args });
+      if (fn === "record_ai_usage") return admin.rpc(fn, { ...args, p_user_id: userId });
+      throw new DbError(`rpc ${fn} not allowed for a user-scoped admin client`);
+    },
+  };
+}

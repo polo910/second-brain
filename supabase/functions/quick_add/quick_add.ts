@@ -104,67 +104,19 @@ export async function runQuickAdd(input: QuickInput, deps: QuickDeps): Promise<Q
     }]);
   }
 
-  const today = userToday(profile, deps.now());
-  const ctx: ToolCtx = { db, admin: deps.admin, userId, today, now: deps.now(), profile };
   const response: QuickResponse = { saved: [], undo_ids: [], fallback: false };
-  let failed = false;
+  let failed = true;
 
   // Without consent or over the hourly limit, no model call: straight to inbox.
   const canAsk = hasAiConsent(profile) && (await underHourlyLimit(db, deps.now()));
   if (canAsk) {
-    try {
-      const tiles = (await db.select("tiles", {}, { order: { column: "position", ascending: true } }))
-        .filter((t) => t.state !== "archived");
-      const context = [
-        `dziś: ${today} · język: ${profile.locale ?? "pl"}`,
-        `kalendarz: ${calendar(today)}`,
-        "kafelki:",
-        ...tiles.map((t) => tileLine(t, deps.now())),
-      ].join("\n");
-      const res = await withTimeout(
-        deps.provider.chatWithTools({
-          tier: tierFor({ fn: "quick_add" }),
-          system: quickAddSystemPrompt,
-          context,
-          messages: [{ role: "user", parts: [{ type: "text", text: input.text }] }],
-          tools: quickTools,
-          maxTokens: 1024,
-        }),
-        deps.timeoutMs ?? quickLimits.timeoutMs,
-      );
-      await recordUsage({
-        rpc: async (fn, args) => {
-          try {
-            await deps.admin.rpc(fn, args);
-            return { error: null };
-          } catch (e) {
-            return { error: e };
-          }
-        },
-      }, userId, "quick_add", res.model, res.usage);
-      const calls = res.message.parts.filter((p) => p.type === "tool_call") as Extract<Part, { type: "tool_call" }>[];
-      if (calls.length > quickLimits.tools) failed = true; // the rest would be lost: keep the text too
-      for (const call of calls.slice(0, quickLimits.tools)) {
-        if (!quickTools.some((t) => t.name === call.name)) {
-          failed = true;
-          continue;
-        }
-        const out = await runTool(call.name, call.args, ctx);
-        if (!out.ok) {
-          failed = true;
-          continue;
-        }
-        response.saved.push(...savedRows(call.name, call.args as Row, out.result));
-        response.undo_ids.push(...out.undoIds);
-      }
-      if (calls.length === 0) failed = true;
-    } catch (e) {
-      if (!(e instanceof TimedOut)) console.error(`quick_add model failed: ${(e as Error)?.name ?? typeof e}`);
-      failed = true;
-    }
+    const sorted = await sortEntry(input.text, { ...deps, profile });
+    response.saved.push(...sorted.saved);
+    response.undo_ids.push(...sorted.undoIds);
+    failed = sorted.failed;
   }
 
-  if (!canAsk || failed) {
+  if (failed) {
     // Text is never lost: the whole entry goes to inbox, sorted later (maintenance).
     const title = input.text.length > 80 ? input.text.slice(0, 79).trimEnd() + "…" : input.text;
     const [item] = await db.insert("items", [{
@@ -194,4 +146,83 @@ async function underHourlyLimit(db: Db, now: Date): Promise<boolean> {
   });
   // The entry just saved counts too.
   return rows.length <= quickLimits.perHour;
+}
+
+export interface SortDeps {
+  db: Db;
+  admin: Db;
+  userId: string;
+  provider: LlmProvider;
+  now: () => Date;
+  profile: Row;
+  timeoutMs?: number;
+}
+
+export interface SortResult {
+  saved: Saved[];
+  undoIds: string[];
+  /** Something was not saved (model error, no or unknown tool, too many
+   *  calls): the caller keeps the text as an `inbox` item. */
+  failed: boolean;
+}
+
+/** One fast-model turn with up to 3 tools; used by quick_add and by
+ *  maintenance to sort `inbox` items again (8.2 pkt 7). Consent is the
+ *  caller's check. */
+export async function sortEntry(text: string, deps: SortDeps): Promise<SortResult> {
+  const { db, userId, profile } = deps;
+  const today = userToday(profile, deps.now());
+  const ctx: ToolCtx = { db, admin: deps.admin, userId, today, now: deps.now(), profile };
+  const out: SortResult = { saved: [], undoIds: [], failed: false };
+  try {
+    const tiles = (await db.select("tiles", {}, { order: { column: "position", ascending: true } }))
+      .filter((t) => t.state !== "archived");
+    const context = [
+      `dziś: ${today} · język: ${profile.locale ?? "pl"}`,
+      `kalendarz: ${calendar(today)}`,
+      "kafelki:",
+      ...tiles.map((t) => tileLine(t, deps.now())),
+    ].join("\n");
+    const res = await withTimeout(
+      deps.provider.chatWithTools({
+        tier: tierFor({ fn: "quick_add" }),
+        system: quickAddSystemPrompt,
+        context,
+        messages: [{ role: "user", parts: [{ type: "text", text }] }],
+        tools: quickTools,
+        maxTokens: 1024,
+      }),
+      deps.timeoutMs ?? quickLimits.timeoutMs,
+    );
+    await recordUsage({
+      rpc: async (fn, args) => {
+        try {
+          await deps.admin.rpc(fn, args);
+          return { error: null };
+        } catch (e) {
+          return { error: e };
+        }
+      },
+    }, userId, "quick_add", res.model, res.usage);
+    const calls = res.message.parts.filter((p) => p.type === "tool_call") as Extract<Part, { type: "tool_call" }>[];
+    if (calls.length > quickLimits.tools) out.failed = true; // the rest would be lost: keep the text too
+    for (const call of calls.slice(0, quickLimits.tools)) {
+      if (!quickTools.some((t) => t.name === call.name)) {
+        out.failed = true;
+        continue;
+      }
+      const result = await runTool(call.name, call.args, ctx);
+      if (!result.ok) {
+        out.failed = true;
+        continue;
+      }
+      out.saved.push(...savedRows(call.name, call.args as Row, result.result));
+      out.undoIds.push(...result.undoIds);
+    }
+    if (calls.length === 0) out.failed = true;
+  } catch (e) {
+    if (!(e instanceof TimedOut)) console.error(`quick_add model failed: ${(e as Error)?.name ?? typeof e}`);
+    out.failed = true;
+  }
+  return out;
 }
