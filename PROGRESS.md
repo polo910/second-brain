@@ -280,7 +280,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 22.1 Testy limitów 150 wiadomości na dobę i 10 zdjęć na dobę → `rate_limited` bez wywołania modelu (Deno). Spec 12
 - [x] 22.2 Test strażnik logów: każde `console.*` w `supabase/functions` loguje tylko stały tekst albo nazwę błędu (bez treści wiadomości i tytułów). Spec 12
 - [x] 22.3 „Usuń zdjęcia lodówki” w sekcji Prywatność (zdjęcia „wcześniej na żądanie”): usuwa pliki z własnego folderu `photos/{user_id}/` (polityka delete już jest), z potwierdzeniem i komunikatem; test widgetu z fałszywym API. Spec 12
-- [ ] 22.4 Podsumowanie etapu w Dzienniku.
+- [x] 22.4 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -498,3 +498,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 22.1: test Deno limitów dobowych — 150 wiadomości z ostatniej doby i 10 zdjęć na dobę → `rate_limited` bez wywołania modelu; starsze niż doba się nie liczą, tekst po limicie zdjęć dalej przechodzi. Kod bez zmian. Na telefonie: nic.
 - 2026-12-08 · 22.2: test Deno `log_privacy_test.ts` — każde `console.*` w `supabase/functions` wypisuje tylko stały tekst, nazwę błędu albo nazwę narzędzia (bez treści, tytułów, faktów); wszystkie wywołania jednolinijkowe, więc sprawdzone. Kod był zgodny. Na telefonie: nic.
 - 2026-12-08 · 22.3: „Usuń zdjęcia lodówki” w sekcji Prywatność — usuwa pliki z `photos/{user_id}/` przez Storage (polityka delete własnego folderu), komunikat „Zdjęcia usunięte” albo zwykły komunikat błędu; bez okna potwierdzenia jak „Usuń historię chatu”; test widgetu. Na telefonie (z kontem): wysłać zdjęcie lodówki, potem Ustawienia → „Usuń zdjęcia lodówki” → w panelu Supabase Storage folder użytkownika pusty; spiżarnia bez zmian.
+- 2026-12-08 · 22.4: etap 22 (audyt 12) zamknięty — testy limitów dobowych i prywatności logów, usuwanie zdjęć na żądanie. Na telefonie: wpis 22.3. Poza kodem (przed premierą, bez zmian): region UE projektu, DPA dostawcy AI, polityka prywatności z podprocesorami, DPIA.
