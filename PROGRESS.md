@@ -225,6 +225,15 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 15.7 Struktura katalogów zgodna z 8.4 (test listujący wymagane katalogi app i supabase/functions). Spec 8.4
 - [x] 15.8 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
 
+## Etap 16 — Ulepszenia (audyt specyfikacji 9–9.1)
+
+Źródło: audyt specyfikacji, sekcje 9 (model danych) i 9.1 (trzy typy rutyn). Już zgodne i pod testami: podzbiór RRULE (app i backend), `fixed` przepada, `interval` czeka na liście i przypomina najwyżej 3 dni, `quota` bez powiadomień, RLS na każdej tabeli, czas letni. Brakuje albo niesprawdzone:
+
+- [ ] 16.1 Rutyna `quota` na liście pokazuje postęp „2 z 3 w tym tygodniu” (tekst przez l10n, liczba mnoga; pole szczegółu wpisu, wyciszony styl). Test źródeł i widgetu. Spec 9.1
+- [ ] 16.2 Log rutyny ma id wyznaczony z (rutyna, doba) (UUID v5, jak wpisy metryk), więc odhaczenie tej samej rutyny tego samego dnia na dwóch urządzeniach offline daje jeden log, a nie odrzucony wpis w outbox. Decyzja, test. Spec 9 / 9.2 (`unique (routine_id, done_on)`)
+- [ ] 16.3 Podwójne dotknięcie rutyny (dwa odhaczenia, zanim lista się odświeży) nie rzuca wyjątku i nie tworzy dwóch logów. Test. Spec 9.2
+- [ ] 16.4 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -245,7 +254,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08), 9–9.1 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -416,3 +425,4 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · 15.6 gotowe: test widgetu — `quick_add` z serwera z `fallback: true` (wpis w inbox) pokazuje „Zapisano — posortuję później” (bez „Dodano do”), a „Cofnij” miękko usuwa wpis i kolejkuje `deleted_at`. Spec 8.5 nie podaje dokładnego tekstu; zostaje istniejący komunikat (zgodny z 8.6 „posortuję później”). Bez zmian w kodzie. Testy 549, analyze czysto. Na telefonie: wpisać coś w „Wrzuć coś…” przy wyłączonym AI/sieci — pasek „Zapisano — posortuję później” i działające „Cofnij”.
 - 2026-12-08 · 15.7 gotowe: `app/test/structure_test.dart` sprawdza katalogi i kluczowe pliki z 8.4 (lib/theme, tiles, features ×5, data, notifications, schedule, testy kontrastu/harmonogramu/planera; 7 funkcji Supabase z `index.ts`, 6 modułów `_shared`, migracje, testy, evals, docs). Struktura już była zgodna (sprawdzone, że test łapie brak katalogu). Testy 551, analyze czysto. Na telefonie: nic.
 - 2026-12-08 · 15.8 gotowe — podsumowanie etapu 15 (audyt 8.4–8.6). Jedyna zmiana zachowania: sprawdzanie strefy czasowej przy starcie (15.1, nowy kod natywny Kotlin/Swift). Reszta (idempotencja chatu, outbox offline, konflikty, miękkie usuwanie, fallback `quick_add`, struktura) była zgodna — dopisane testy. Do obejrzenia na telefonie: (1) apka startuje bez błędu na Androidzie i iOS po zmianie `MainActivity.kt`/`AppDelegate.swift`; (2) zmiana strefy w systemie → po powrocie do apki przypomnienia o lokalnych godzinach nowej strefy; (3) tryb samolotowy: odhaczyć, zmienić nazwę, usunąć i cofnąć wpis → po włączeniu sieci wszystko na serwerze; (4) „Wrzuć coś…” offline — „Zapisano — posortuję później” i „Cofnij”. Testy 551, analyze czysto. Etap 15 zamknięty.
+- 2026-12-08 · Etap 16 rozpisany (audyt 9–9.1; większość już zgodna i pod testami, stąd 4 zadania): postęp rutyny `quota`, id logu rutyny z (rutyna, doba), podwójne dotknięcie.
