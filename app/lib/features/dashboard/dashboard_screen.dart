@@ -1,0 +1,762 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/auth_service.dart';
+import '../../data/last_seen.dart';
+import '../../data/local_db.dart';
+import '../../data/realtime.dart';
+import '../../data/today_widget.dart';
+import '../../data/sync.dart';
+import '../../data/tile.dart';
+import '../../l10n/app_localizations.dart';
+import '../../notifications/notification_service.dart';
+import '../../notifications/push_tokens.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
+import '../../tiles/block_data.dart';
+import '../../tiles/blocks.dart';
+import '../../tiles/icons.dart';
+import '../../tiles/soft_body.dart';
+import '../../tiles/soft_body_simulator.dart';
+import '../../tiles/soft_tile_painter.dart' show SoftBodyHandle;
+import '../../tiles/soft_tile.dart';
+import '../../tiles/tile_card.dart';
+import '../../tiles/tile_semantics.dart';
+import '../chat/chat_screen.dart';
+import '../chat/mic_button.dart';
+import '../onboarding/ai_consent.dart';
+import '../settings/motion.dart';
+import '../settings/physics_tuning.dart';
+import '../settings/settings_screen.dart';
+import '../tile_detail/tile_detail_sheet.dart';
+import 'block_values.dart';
+import 'grid_layout.dart';
+import 'quick_add.dart';
+import 'reorder.dart';
+import 'sample_tiles.dart';
+
+/// Tiles shown on the dashboard. Signed in: read from and written to the
+/// local database (spec 8.6). Demo mode: sample tiles in memory.
+class DashboardTiles extends Notifier<List<Tile>> {
+  DashboardTiles([this.initial]);
+  final List<Tile>? initial;
+  LocalDb? _db;
+
+  @override
+  List<Tile> build() {
+    if (initial != null) return initial!;
+    final db = _db = ref.watch(localDbProvider);
+    if (db == null) return sampleTiles;
+    final sub = db.watchTiles().listen((tiles) => state = tiles);
+    ref.onDispose(sub.cancel);
+    return const [];
+  }
+
+  /// Shows [next] at once and saves the tiles that changed.
+  void _commit(List<Tile> next) {
+    final before = {for (final t in state) t.id: t};
+    state = next;
+    final changed = [
+      for (final t in next)
+        if (!identical(before[t.id], t)) t,
+    ];
+    final db = _db;
+    if (changed.isEmpty || db == null) return;
+    db
+        .saveTiles(changed, previous: before)
+        .then((_) => ref.read(syncServiceProvider)?.syncNow());
+  }
+
+  /// New order of draggable tiles after a drop or "Przesuń wyżej/niżej".
+  /// Saved locally and sent as one `reorder_tiles(ids)` call (spec 4.5).
+  void reorder(List<String> ids, String movedId) {
+    final before = {for (final t in state) t.id: t};
+    state = applyReorder(state, ids, movedId);
+    final db = _db;
+    if (db == null) return;
+    final changed = [
+      for (final t in state)
+        if (!identical(before[t.id], t)) t,
+    ];
+    db
+        .saveReorder(changed, ids)
+        .then((_) => ref.read(syncServiceProvider)?.syncNow());
+  }
+
+  void _update(String id, Tile Function(Tile) f) =>
+      _commit([for (final t in state) t.id == id ? f(t) : t]);
+
+  void rename(String id, String title) =>
+      _update(id, (t) => t.copyWith(title: title));
+
+  void setTint(String id, TileTint tint) =>
+      _update(id, (t) => t.copyWith(tint: tint));
+
+  void setSize(String id, TileSize size) =>
+      _update(id, (t) => t.copyWith(size: size));
+
+  void setTileState(String id, TileState value) =>
+      _update(id, (t) => t.copyWith(state: value));
+
+  /// Moves a draggable tile one place up (-1) or down (+1); the button
+  /// alternative to dragging (spec 4.6, WCAG 2.5.7).
+  void moveBy(String id, int delta) {
+    final order = draggableOrder(state);
+    final i = order.indexOf(id);
+    final j = i + delta;
+    if (i < 0 || j < 0 || j >= order.length) return;
+    reorder(moveTo(order, id, j), id);
+  }
+}
+
+final dashboardTilesProvider = NotifierProvider<DashboardTiles, List<Tile>>(
+  DashboardTiles.new,
+);
+
+/// Long press before a tile can be dragged (spec 4.5).
+const dragDelay = Duration(milliseconds: 400);
+
+/// How fast a long-pressed tile grows when picked up and shrinks on drop.
+const liftDuration = Duration(milliseconds: 180);
+
+/// Spring-like move of tiles to new slots after a reorder or drop.
+const reorderDuration = Duration(milliseconds: 420);
+
+/// Current time; overridden in tests.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Greeting by time of day.
+String greetingFor(DateTime now, AppLocalizations l10n) {
+  final h = now.hour;
+  if (h >= 4 && h < 12) return l10n.greetingMorning;
+  if (h >= 12 && h < 18) return l10n.greetingAfternoon;
+  if (h >= 18 && h < 22) return l10n.greetingEvening;
+  return l10n.greetingNight;
+}
+
+class DashboardScreen extends ConsumerStatefulWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  ConsumerState<DashboardScreen> createState() => DashboardScreenState();
+}
+
+class DashboardScreenState extends ConsumerState<DashboardScreen>
+    with SingleTickerProviderStateMixin {
+  late final simulator = SoftBodySimulator(this);
+
+  /// Last computed layout (for finding neighbors of a touched tile).
+  GridLayout? layout;
+
+  late final AppLifecycleListener _lifecycle;
+  NotificationService? _notifications;
+  StreamSubscription<void>? _notificationWatch;
+  StreamSubscription<String>? _pushTokens;
+
+  @override
+  void initState() {
+    super.initState();
+    // Catch up with the server on start and whenever the app comes back.
+    _lifecycle = AppLifecycleListener(onResume: _sync);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _sync();
+      _startNotifications();
+    });
+  }
+
+  void _sync() {
+    if (!mounted) return;
+    final db = ref.read(localDbProvider);
+    final userId = ref.read(authUserProvider).value?.id;
+    if (db != null && userId != null) {
+      // Active again: the backend refreshes tiles and plans digests (11).
+      unawaited(markSeen(db, userId, ref.read(clockProvider)()));
+    }
+    ref.read(syncServiceProvider)?.syncNow();
+    unawaited(_notifications?.refresh());
+  }
+
+  /// Local reminders (spec 11), only with a local database (not in demo).
+  void _startNotifications() {
+    final db = ref.read(localDbProvider);
+    if (!mounted || db == null) return;
+    final service = NotificationService(
+      db,
+      ref.read(notificationSchedulerProvider),
+      AppLocalizations.of(context),
+      ref.read(clockProvider),
+    );
+    _notifications = service;
+    _notificationWatch = service.watch();
+    unawaited(service.refresh());
+    // Server pushes (events, digest) need the device token (spec 11).
+    ref.read(pushTokenRegistrarProvider)?.start().then((sub) {
+      if (mounted) {
+        _pushTokens = sub;
+      } else {
+        sub.cancel();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _notificationWatch?.cancel();
+    _pushTokens?.cancel();
+    _lifecycle.dispose();
+    simulator.dispose();
+    super.dispose();
+  }
+
+  /// Gives [tileId] and its neighbors soft bodies; returns them by id.
+  /// Set on every build from system + app setting (spec 5.3).
+  bool reduceMotion = false;
+
+  Map<String, SoftBody> activateAround(String tileId) {
+    final current = layout;
+    if (current == null || reduceMotion) return {};
+    final ids = {tileId, ...neighborsOf(current, tileId)};
+    return {
+      for (final p in current.placements)
+        if (ids.contains(p.tile.id))
+          p.tile.id: simulator.activate(
+            p.tile.id,
+            p.rect.size,
+            tileRadius(p.size),
+          ),
+    };
+  }
+
+  /// Tile being dragged and the tentative order of draggable tiles.
+  String? draggingId;
+  List<String>? dragOrder;
+  List<String>? _orderAtStart;
+  Offset _dragTopLeft = Offset.zero;
+  Offset _startTopLeft = Offset.zero;
+  Offset _fingerStart = Offset.zero;
+  Offset _lastTopLeft = Offset.zero;
+  Offset _lastVelocity = Offset.zero;
+  Duration _lastMoveTime = Duration.zero;
+  final _dragClock = Stopwatch();
+
+  Widget _dragGestures(TilePlacement p, Widget child) {
+    if (!isDraggable(p.tile)) return child;
+    return RawGestureDetector(
+      // Screen readers use "Przesuń wyżej / niżej" in the tile view.
+      excludeFromSemantics: true,
+      gestures: {
+        LongPressGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+              () => LongPressGestureRecognizer(duration: dragDelay),
+              (r) => r
+                ..onLongPressStart = ((d) => startDrag(p, d.globalPosition))
+                ..onLongPressMoveUpdate = ((d) => updateDrag(d.globalPosition))
+                ..onLongPressEnd = ((_) => endDrag())
+                ..onLongPressCancel = endDrag,
+            ),
+      },
+      child: child,
+    );
+  }
+
+  void startDrag(TilePlacement p, Offset finger) {
+    HapticFeedback.selectionClick();
+    final order = draggableOrder(ref.read(dashboardTilesProvider));
+    setState(() {
+      draggingId = p.tile.id;
+      dragOrder = order;
+      _orderAtStart = order;
+      _startTopLeft = _dragTopLeft = _lastTopLeft = p.rect.topLeft;
+      _fingerStart = finger;
+      _lastVelocity = Offset.zero;
+    });
+    _dragClock
+      ..reset()
+      ..start();
+    _lastMoveTime = Duration.zero;
+  }
+
+  void updateDrag(Offset finger) {
+    final id = draggingId;
+    final order = dragOrder;
+    final current = layout;
+    if (id == null || order == null || current == null) return;
+    final placement = current.placements
+        .where((p) => p.tile.id == id)
+        .firstOrNull;
+    if (placement == null) return;
+    final topLeft = _startTopLeft + (finger - _fingerStart);
+
+    // Outline reacts to acceleration (spec 5.2).
+    final now = _dragClock.elapsed;
+    final dt = (now - _lastMoveTime).inMicroseconds / 1e6;
+    if (dt > 0) {
+      final velocity = (topLeft - _lastTopLeft) / dt;
+      final accel = (velocity - _lastVelocity) / dt;
+      if (!reduceMotion) {
+        simulator
+            .activate(id, placement.rect.size, tileRadius(placement.size))
+            .drag(accel);
+      }
+      _lastVelocity = velocity;
+    }
+    _lastMoveTime = now;
+    _lastTopLeft = topLeft;
+
+    final size = placement.rect.size;
+    final center = topLeft + Offset(size.width / 2, size.height / 2);
+    final target = dropIndex(current, order, id, center);
+    setState(() {
+      _dragTopLeft = topLeft;
+      if (target != null && order[target] != id) {
+        bumpBetween(id, order[target]);
+        dragOrder = moveTo(order, id, target);
+      }
+    });
+  }
+
+  void endDrag() {
+    final id = draggingId;
+    final order = dragOrder;
+    if (id == null || order == null) return;
+    // Haptics on drop too, like picking up (7.15).
+    HapticFeedback.lightImpact();
+    _dragClock.stop();
+    simulator.handleFor(id).body?.drag(Offset.zero);
+    if (!_sameOrder(order, _orderAtStart)) {
+      ref.read(dashboardTilesProvider.notifier).reorder(order, id);
+    }
+    setState(() {
+      draggingId = null;
+      dragOrder = null;
+      _orderAtStart = null;
+    });
+  }
+
+  /// A sync may archive, pin or remove the dragged tile; its gesture
+  /// handlers are gone with it, so the drag ends here. Tiles added
+  /// meanwhile join the tentative order at the end.
+  void _dropStaleDrag(List<Tile> tiles) {
+    final order = dragOrder;
+    if (order == null) return;
+    final now = draggableOrder(tiles);
+    if (!now.contains(draggingId)) {
+      _dragClock.stop();
+      draggingId = null;
+      dragOrder = null;
+      _orderAtStart = null;
+      return;
+    }
+    if (_sameOrder(now..sort(), [...order]..sort())) return;
+    dragOrder = [
+      for (final id in order)
+        if (now.contains(id)) id,
+      for (final id in now)
+        if (!order.contains(id)) id,
+    ];
+  }
+
+  static bool _sameOrder(List<String> a, List<String>? b) {
+    if (b == null || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// Tile ids already shown; tiles not in it appear with the drop animation.
+  Set<String>? _seen;
+
+  bool _isNew(String id) {
+    final seen = _seen;
+    if (seen == null || seen.contains(id)) return false;
+    seen.add(id);
+    // Outline wobbles while the tile grows.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) activateAround(id)[id]?.displaceAll(3);
+    });
+    return true;
+  }
+
+  void press(String tileId, Offset local) {
+    activateAround(tileId)[tileId]?.press(local);
+  }
+
+  void release(String tileId) {
+    simulator.handleFor(tileId).body?.release();
+  }
+
+  /// Dragged tile [a] touches tile [b]: both dent where they meet.
+  void bumpBetween(String a, String b) {
+    final rects = {
+      for (final p in layout?.placements ?? const <TilePlacement>[])
+        p.tile.id: p.rect,
+    };
+    final ra = rects[a];
+    final rb = rects[b];
+    if (ra == null || rb == null) return;
+    final bodies = activateAround(a)..addAll(activateAround(b));
+    final contact = Offset(
+      (ra.center.dx + rb.center.dx) / 2,
+      (ra.center.dy + rb.center.dy) / 2,
+    );
+    bodies[a]?.bump(contact - ra.topLeft);
+    bodies[b]?.bump(contact - rb.topLeft);
+  }
+
+  /// Builds of the whole dashboard (performance test, 8.8).
+  @visibleForTesting
+  int buildCount = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    buildCount++;
+    final l10n = AppLocalizations.of(context);
+    final tiles = ref.watch(dashboardTilesProvider);
+    _dropStaleDrag(tiles);
+    final now = ref.watch(clockProvider)();
+    reduceMotion = reduceMotionOf(context, ref);
+    simulator.params = ref.watch(softBodyParamsProvider);
+    // Keeps the Realtime subscription alive while the dashboard is shown.
+    ref.watch(realtimeSyncProvider);
+    // Keeps the system widget's "Na dziś" data up to date.
+    ref.watch(todayWidgetSyncProvider);
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          // The last tile scrolls fully above the "Rozmowa" button and the
+          // system navigation bar (edge to edge).
+          padding: EdgeInsets.only(
+            bottom: chatButtonClearance + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(gridMargin, 16, 4, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      greetingFor(now, l10n),
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.settingsTitle,
+                    icon: Icon(
+                      AppIcons.gear,
+                      color: AppColors.of(context).textMuted,
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SettingsScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(gridMargin, 0, gridMargin, 20),
+              child: QuickAddField(),
+            ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final order = dragOrder;
+                final shown = order == null ? tiles : withOrder(tiles, order);
+                final layout = this.layout = layoutGrid(
+                  shown,
+                  constraints.maxWidth,
+                  heightScale: MediaQuery.textScalerOf(context).scale(1),
+                );
+                final firstBuild = _seen == null;
+                // The dragged tile is painted last, above the others.
+                final placements = [
+                  ...layout.placements.where((p) => p.tile.id != draggingId),
+                  ...layout.placements.where((p) => p.tile.id == draggingId),
+                ];
+                final grid = SizedBox(
+                  height: layout.height,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (final p in placements)
+                        AnimatedPositioned.fromRect(
+                          key: ValueKey(p.tile.id),
+                          duration: p.tile.id == draggingId || reduceMotion
+                              ? Duration.zero
+                              : reorderDuration,
+                          curve: Curves.easeOutBack,
+                          rect: p.tile.id == draggingId
+                              ? _dragTopLeft & p.rect.size
+                              : p.rect,
+                          child: _dragGestures(
+                            p,
+                            // Picked up: slightly bigger while it follows
+                            // the finger, settles back when dropped (7.13).
+                            AnimatedScale(
+                              key: Key('lift-${p.tile.id}'),
+                              scale: p.tile.id == draggingId && !reduceMotion
+                                  ? simulator.params.liftScale
+                                  : 1,
+                              duration: liftDuration,
+                              curve: Curves.easeOutBack,
+                              child: DashboardTile(
+                                placement: p,
+                                now: now,
+                                handle: simulator.handleFor(p.tile.id),
+                                appear: _isNew(p.tile.id),
+                                onPress: (local) => press(p.tile.id, local),
+                                onRelease: () => release(p.tile.id),
+                                onTap: () => openTileDetail(context, p.tile.id),
+                                reduceMotion: reduceMotion,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+                if (firstBuild) _seen = {for (final t in tiles) t.id};
+                return grid;
+              },
+            ),
+          ],
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: ChatButton(
+        // Consent is asked first (spec 12).
+        onPressed: () => openChat(context, ref),
+      ),
+    );
+  }
+}
+
+/// Block values of one tile, compared by value: a change in another tile
+/// (or the same values computed again) does not rebuild this one.
+class _TileValues {
+  const _TileValues(this.values);
+  final List<BlockData?> values;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _TileValues && listEquals(other.values, values);
+
+  @override
+  int get hashCode => Object.hashAll(values);
+}
+
+/// Builds per tile id (performance test, 8.8).
+@visibleForTesting
+final debugTileBuilds = <String, int>{};
+
+/// One dashboard tile with its blocks. Watches only its own block values,
+/// so checking an entry rebuilds this tile, not the dashboard (8.8).
+class DashboardTile extends ConsumerWidget {
+  const DashboardTile({
+    super.key,
+    required this.placement,
+    required this.now,
+    required this.handle,
+    required this.appear,
+    required this.onPress,
+    required this.onRelease,
+    required this.onTap,
+    required this.reduceMotion,
+  });
+
+  final TilePlacement placement;
+  final DateTime now;
+  final SoftBodyHandle handle;
+  final bool appear;
+  final void Function(Offset local) onPress;
+  final VoidCallback onRelease;
+  final VoidCallback onTap;
+  final bool reduceMotion;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = placement;
+    assert(() {
+      debugTileBuilds[p.tile.id] = (debugTileBuilds[p.tile.id] ?? 0) + 1;
+      return true;
+    }());
+    final values = ref
+        .watch(
+          blockDataProvider.select(
+            (m) => _TileValues(m[p.tile.id] ?? const []),
+          ),
+        )
+        .values;
+    final data = {p.tile.id: values};
+    return SoftTile(
+      tile: p.tile,
+      size: p.size,
+      handle: handle,
+      appear: appear,
+      onPress: onPress,
+      onRelease: onRelease,
+      onTap: onTap,
+      reduceMotion: reduceMotion,
+      semanticLabel: tileSemanticLabel(
+        tile: p.tile,
+        data: values,
+        now: now,
+        l10n: AppLocalizations.of(context),
+      ),
+      children: _blocks(ref, p, data, now),
+    );
+  }
+}
+
+List<Widget> _blocks(
+  WidgetRef ref,
+  TilePlacement p,
+  Map<String, List<BlockData?>> data,
+  DateTime now,
+) {
+  final values = data[p.tile.id] ?? const [];
+  return [
+    for (var i = 0; i < p.tile.blocks.length; i++)
+      ?buildBlock(
+        tile: p.tile,
+        block: p.tile.blocks[i],
+        size: p.size,
+        now: now,
+        data: i < values.length ? values[i] : null,
+        onToggle: (entry) =>
+            ref.read(entryActionsProvider).toggle(p.tile.id, i, entry),
+        onSlide: (value) => ref
+            .read(entryActionsProvider)
+            .setSlider(p.tile, p.tile.blocks[i], value),
+      ),
+  ];
+}
+
+/// "Wrzuć coś…" field (spec 8.2): the entry goes to quick_add (or the
+/// local inbox offline) and a 6 s bar offers "Cofnij" (4.6).
+class QuickAddField extends ConsumerStatefulWidget {
+  const QuickAddField({super.key});
+
+  @override
+  ConsumerState<QuickAddField> createState() => _QuickAddFieldState();
+}
+
+class _QuickAddFieldState extends ConsumerState<QuickAddField> {
+  final _controller = TextEditingController();
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _sending) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sending = true);
+    _controller.clear();
+    final outcome = await ref.read(quickAddProvider).submit(text);
+    if (mounted) setState(() => _sending = false);
+    messenger.hideCurrentSnackBar();
+    if (outcome == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.quickDemo)));
+      return;
+    }
+    final message = outcome.later
+        ? l10n.quickSavedLater
+        : outcome.tileTitles.isEmpty
+        ? l10n.quickSaved
+        : l10n.quickAddedTo(outcome.tileTitles.join(', '));
+    messenger.showSnackBar(
+      SnackBar(
+        duration: undoDuration,
+        content: Text(message),
+        action: SnackBarAction(label: l10n.undo, onPressed: outcome.undo),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return TextField(
+      controller: _controller,
+      enabled: !_sending,
+      maxLength: 2000,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _submit(),
+      style: textTheme.bodyMedium,
+      decoration: InputDecoration(
+        hintText: AppLocalizations.of(context).quickAddHint,
+        hintStyle: textTheme.bodyMedium!.copyWith(color: tokens.textMuted),
+        prefixIcon: Icon(AppIcons.plus, color: tokens.textMuted),
+        suffixIcon: MicButton(controller: _controller),
+        counterText: '',
+        filled: true,
+        fillColor: tokens.surface,
+        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(22),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the chat after making sure the user agreed to the AI (spec 12).
+Future<void> openChat(
+  BuildContext context,
+  WidgetRef ref, {
+  String? tileId,
+}) async {
+  if (!await ensureAiConsent(context, ref) || !context.mounted) return;
+  await Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => ChatScreen(tileId: tileId)));
+}
+
+/// Height of the floating "Rozmowa" button (Material 3 extended FAB is fixed
+/// at 56 regardless of text size).
+const chatButtonHeight = 56.0;
+
+/// Space the dashboard list keeps free at the bottom, above the system inset:
+/// button + its float margin (16) + a gap above it (16).
+const chatButtonClearance = chatButtonHeight + 16 + 16;
+
+/// Floating "Rozmowa" button.
+class ChatButton extends StatelessWidget {
+  const ChatButton({super.key, this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppColors.of(context);
+    return FloatingActionButton.extended(
+      onPressed: onPressed ?? () {},
+      backgroundColor: tokens.accent,
+      foregroundColor: tokens.onAccent,
+      elevation: 2,
+      shape: const StadiumBorder(),
+      icon: const Icon(AppIcons.chatsCircle),
+      label: Text(
+        AppLocalizations.of(context).chatButton,
+        style: Theme.of(context).textTheme.labelLarge!
+            .copyWith(color: tokens.onAccent),
+      ),
+    );
+  }
+}

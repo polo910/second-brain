@@ -1,0 +1,6 @@
+{
+  "about": "Zdjęcia lodówek do oceny (spec 13, etap 4). Plik zdjęcia leży w evals/fridge/photos/ (poza repozytorium: prywatne zdjęcia). expect = produkty wyraźnie widoczne; optional = częściowo zasłonięte, nie liczą się ani na plus, ani na minus. Kryterium: średnio najwyżej 2 poprawki na zdjęcie na 10 zdjęciach.",
+  "cases": [
+    { "id": "example", "photo": "example.jpg", "expect": ["mleko", "jajka", "masło", "ser żółty", "pomidory", "jogurt"], "optional": ["keczup"] }
+  ]
+}

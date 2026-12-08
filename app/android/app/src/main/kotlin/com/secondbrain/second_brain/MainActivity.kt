@@ -1,5 +1,6 @@
 package com.secondbrain.second_brain
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FragmentActivity: required by local_auth (biometric prompt).
+class MainActivity : FlutterFragmentActivity()

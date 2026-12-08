@@ -1,0 +1,39 @@
+{
+  "about": "Inwentarz danych do formularzy sklepów (spec 12): App Store „App Privacy” i Google Play „Data safety”. Każda tabela z eksportu (account.ts) i każdy przepływ do podprocesora. Odpowiedzi w docs/store_privacy.md. Do sprawdzenia z prawnikiem przed publikacją.",
+  "tables": [
+    { "table": "profiles", "data": "imię (opcjonalne), strefa czasowa, godziny dnia, motyw, ustawienia, data zgody na AI", "app_privacy": "Contact Info › Name; Other Data", "data_safety": "Personal info › Name; App activity › Other actions", "purpose": "App Functionality", "optional": true },
+    { "table": "tiles", "data": "kafelki pulpitu i teksty od AI", "app_privacy": "User Content › Other User Content", "data_safety": "App activity › Other user-generated content", "purpose": "App Functionality", "optional": false },
+    { "table": "items", "data": "zadania, zakupy, pomysły, notatki", "app_privacy": "User Content › Other User Content", "data_safety": "App activity › Other user-generated content", "purpose": "App Functionality", "optional": false },
+    { "table": "routines", "data": "rutyny i ich harmonogram", "app_privacy": "User Content › Other User Content", "data_safety": "App activity › Other user-generated content", "purpose": "App Functionality", "optional": false },
+    { "table": "routine_logs", "data": "kiedy rutyna była zrobiona", "app_privacy": "User Content › Other User Content", "data_safety": "App activity › Other user-generated content", "purpose": "App Functionality", "optional": false },
+    { "table": "events", "data": "wydarzenia i urodziny (także imiona bliskich)", "app_privacy": "User Content › Other User Content", "data_safety": "App activity › Other user-generated content", "purpose": "App Functionality", "optional": false },
+    { "table": "metrics", "data": "nazwy pomiarów (np. przysiad, waga)", "app_privacy": "User Content › Other User Content; Health & Fitness › Fitness", "data_safety": "Health and fitness › Fitness info", "purpose": "App Functionality", "optional": true },
+    { "table": "metric_entries", "data": "wartości pomiarów (ciężary, masa ciała, sen, ocena energii)", "app_privacy": "Health & Fitness › Fitness; Health & Fitness › Health", "data_safety": "Health and fitness › Fitness info; Health and fitness › Health info", "purpose": "App Functionality", "optional": true },
+    { "table": "pantry_items", "data": "produkty w lodówce/spiżarni", "app_privacy": "User Content › Other User Content", "data_safety": "App activity › Other user-generated content", "purpose": "App Functionality", "optional": true },
+    { "table": "messages", "data": "historia rozmowy z asystentem AI", "app_privacy": "User Content › Other User Content", "data_safety": "Messages › Other in-app messages", "purpose": "App Functionality", "optional": false },
+    { "table": "memory_facts", "data": "fakty zapamiętane przez AI (bez danych o zdrowiu — filtr)", "app_privacy": "User Content › Other User Content", "data_safety": "App activity › Other user-generated content", "purpose": "App Functionality", "optional": false },
+    { "table": "reminders", "data": "zaplanowane powiadomienia z serwera", "app_privacy": "User Content › Other User Content", "data_safety": "App activity › Other user-generated content", "purpose": "App Functionality", "optional": false },
+    { "table": "push_tokens", "data": "token urządzenia do powiadomień push", "app_privacy": "Identifiers › Device ID", "data_safety": "Device or other IDs", "purpose": "App Functionality", "optional": true },
+    { "table": "ai_usage", "data": "liczba żądań i tokenów AI na dzień", "app_privacy": "Usage Data › Product Interaction", "data_safety": "App activity › App interactions", "purpose": "App Functionality; Analytics (koszty i limity)", "optional": false }
+  ],
+  "other_data": [
+    { "data": "adres e-mail i identyfikator konta (Supabase Auth, logowanie Google/Apple)", "app_privacy": "Contact Info › Email Address; Identifiers › User ID", "data_safety": "Personal info › Email address; Personal info › User IDs", "purpose": "App Functionality (konto)" },
+    { "data": "zdjęcia lodówki (Storage `photos`, bez EXIF, kasowane po 30 dniach)", "app_privacy": "User Content › Photos or Videos", "data_safety": "Photos and videos › Photos", "purpose": "App Functionality" },
+    { "data": "wydarzenia z kalendarza telefonu (tytuł, data, godziny; tylko po włączeniu w ustawieniach, najbliższe 7 dni, wysyłane z wiadomością do AI, nie zapisywane na serwerze)", "app_privacy": "User Content › Other User Content", "data_safety": "Calendar › Calendar events", "purpose": "App Functionality" }
+  ],
+  "flows": [
+    { "to": "Supabase", "role": "baza danych, pliki, logowanie (region UE)", "data": "wszystkie dane konta" },
+    { "to": "dostawca LLM", "role": "przetwarzanie wiadomości przez AI (po zgodzie, bez trenowania — DPA)", "data": "wiadomości, kontekst kafelków i rzeczy, fakty, zdjęcia lodówki, pomiary, wydarzenia z kalendarza telefonu (jeśli włączone)" },
+    { "to": "Google (FCM)", "role": "dostarczanie powiadomień push", "data": "token urządzenia, tytuł powiadomienia (chyba że „ukryj treść”)" },
+    { "to": "Apple (APNs)", "role": "dostarczanie powiadomień push na iOS (przez FCM)", "data": "token urządzenia, tytuł powiadomienia (chyba że „ukryj treść”)" }
+  ],
+  "answers": {
+    "tracking": false,
+    "third_party_advertising": false,
+    "data_sold": false,
+    "encrypted_in_transit": true,
+    "deletion_in_app": true,
+    "deletion_web_link_required_by_google_play": true,
+    "age_rating": "18+ (oświadczenie przy rejestracji)"
+  }
+}

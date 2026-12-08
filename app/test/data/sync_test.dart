@@ -1,0 +1,368 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:second_brain/data/local_db.dart';
+import 'package:second_brain/data/sync.dart';
+import 'package:second_brain/data/tile.dart';
+import 'package:second_brain/theme/tokens.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+
+/// In-memory "server": table → id → row. Throws while offline.
+class FakeRemote implements RemoteStore {
+  final tables = <String, Map<String, Map<String, dynamic>>>{};
+  bool online = true;
+  final queries = <String>[];
+  int _clock = 0;
+
+  String _now() =>
+      DateTime.utc(2026, 11, 24, 12, 0, _clock++).toIso8601String();
+
+  void _check() {
+    if (!online) throw Exception('offline');
+  }
+
+  Map<String, Map<String, dynamic>> _t(String name) =>
+      tables.putIfAbsent(name, () => {});
+
+  @override
+  Future<List<Map<String, dynamic>>> changedSince(
+    String table,
+    String cursorColumn,
+    String? since, {
+    required int limit,
+  }) async {
+    _check();
+    queries.add('$table>=$since');
+    final rows = _t(table).values.where(
+      (r) => since == null || (r[cursorColumn] as String).compareTo(since) >= 0,
+    );
+    return ([...rows]..sort(
+          (a, b) =>
+              (a[cursorColumn] as String).compareTo(b[cursorColumn] as String),
+        ))
+        .take(limit)
+        .toList();
+  }
+
+  /// Row ids the server refuses (e.g. a constraint or RLS violation).
+  final rejected = <String>{};
+
+  @override
+  Future<void> upsert(String table, Map<String, dynamic> row) async {
+    _check();
+    final id = row['id'] as String;
+    if (rejected.contains(id)) {
+      throw const PostgrestException(message: 'violates', code: '23514');
+    }
+    _t(table)[id] = {...?_t(table)[id], ...row, 'updated_at': _now()};
+  }
+
+  final rpcCalls = <(String, Map<String, dynamic>)>[];
+
+  @override
+  Future<void> delete(String table, String id) async {
+    _check();
+    _t(table).remove(id);
+  }
+
+  @override
+  Future<void> rpc(String function, Map<String, dynamic> args) async {
+    _check();
+    rpcCalls.add((function, args));
+  }
+
+  @override
+  Future<void> patch(
+    String table,
+    String id,
+    Map<String, dynamic> columns,
+  ) async {
+    _check();
+    final row = _t(table)[id];
+    if (row == null) return; // update of a missing row changes nothing
+    _t(table)[id] = {...row, ...columns, 'updated_at': _now()};
+  }
+}
+
+Tile tile(String id, {int position = 0, String title = 'Kafelek'}) => Tile(
+  id: id,
+  userId: 'u1',
+  key: id,
+  title: title,
+  icon: 'sparkle',
+  tint: TileTint.sky,
+  size: TileSize.medium,
+  position: position,
+);
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  late LocalDb db;
+  late FakeRemote remote;
+  late SyncService sync;
+
+  setUp(() {
+    db = LocalDb(NativeDatabase.memory());
+    remote = FakeRemote();
+    sync = SyncService(db, remote);
+  });
+  tearDown(() => db.close());
+
+  test(
+    'offline write is kept in the outbox and sent when back online',
+    () async {
+      final before = tile('a');
+      await remote.upsert('tiles', before.toJson());
+      await db.saveTiles([before]);
+
+      remote.online = false;
+      final after = before.copyWith(position: 4, userPositioned: true);
+      await db.saveTiles([after], previous: {'a': before});
+
+      // Shown locally right away, even offline.
+      expect((await db.allTiles()).single.position, 4);
+      expect(await sync.push(), 0);
+      final pending = await db.pendingOutbox();
+      expect(pending, hasLength(1));
+      expect(pending.single.op, 'patch');
+      expect(pending.single.attempts, 1);
+      expect(jsonDecode(pending.single.payload), {
+        'position': 4,
+        'user_positioned': true,
+      }, reason: 'only the changed columns');
+
+      remote.online = true;
+      expect(await sync.push(), 1);
+      expect(await db.pendingOutbox(), isEmpty);
+      expect(remote.tables['tiles']!['a']!['position'], 4);
+      expect(remote.tables['tiles']!['a']!['title'], 'Kafelek');
+    },
+  );
+
+  test('a patch does not overwrite columns changed on the server', () async {
+    final before = tile('a');
+    await remote.upsert('tiles', before.toJson());
+    await db.saveTiles([before]);
+    // Meanwhile the AI writes a new status on the server.
+    await remote.patch('tiles', 'a', {'status_text': 'Nowy status od AI'});
+
+    await db.saveTiles(
+      [before.copyWith(title: 'Moje')],
+      previous: {'a': before},
+    );
+    await sync.push();
+    final row = remote.tables['tiles']!['a']!;
+    expect(row['title'], 'Moje');
+    expect(row['status_text'], 'Nowy status od AI');
+  });
+
+  test('new tiles are sent whole (upsert)', () async {
+    await db.saveTiles([tile('n', title: 'Nowy')], previous: {});
+    expect((await db.pendingOutbox()).single.op, 'upsert');
+    await sync.push();
+    expect(remote.tables['tiles']!['n']!['title'], 'Nowy');
+    expect(remote.tables['tiles']!['n']!['blocks'], isEmpty);
+  });
+
+  test('retrying a push is safe (idempotent by id)', () async {
+    await db.saveTiles([tile('n')], previous: {});
+    final entry = (await db.pendingOutbox()).single;
+    // The server got it, but the answer was lost: the entry stays queued.
+    await remote.upsert(
+      'tiles',
+      jsonDecode(entry.payload) as Map<String, dynamic>,
+    );
+    await sync.push();
+    expect(remote.tables['tiles']!, hasLength(1));
+  });
+
+  test(
+    'pull applies server rows with type conversion and moves the cursor',
+    () async {
+      remote.tables['items'] = {
+        'i1': {
+          'id': 'i1',
+          'user_id': 'u1',
+          'kind': 'task',
+          'title': 'Pranie',
+          'priority': 2,
+          'resurface_count': 0,
+          'due_date': '2026-11-24',
+          'done_at': null,
+          'created_at': '2026-11-24T08:00:00+00:00',
+          'updated_at': '2026-11-24T08:00:00+00:00',
+          'not_in_local_db': 'ignored',
+        },
+      };
+      remote.tables['tiles'] = {
+        't1': {
+          ...tile('t1').toJson(),
+          'blocks': [
+            {'type': 'status'},
+          ],
+          'user_positioned': true,
+          'last_activity_at': '2026-11-24T08:00:00+00:00',
+          'created_at': '2026-11-24T08:00:00+00:00',
+          'updated_at': '2026-11-24T08:00:00+00:00',
+        },
+      };
+      remote.tables['metric_entries'] = {
+        'm1': {
+          'id': 'm1',
+          'user_id': 'u1',
+          'metric_id': 'x',
+          'value': 80,
+          'meta': {'sets': 5},
+          'recorded_at': '2026-11-24T08:00:00+00:00',
+          'updated_at': '2026-11-24T08:00:00+00:00',
+        },
+      };
+
+      expect(await sync.pull(), 3);
+      final item = await db.select(db.items).getSingle();
+      expect(item.title, 'Pranie');
+      expect(item.dueDate, '2026-11-24');
+      final t = (await db.allTiles()).single;
+      expect(t.userPositioned, isTrue);
+      expect(t.blocks.single.type, BlockType.status);
+      final m = await db.select(db.metricEntries).getSingle();
+      expect(m.value, 80);
+      expect(jsonDecode(m.meta!), {'sets': 5});
+
+      expect(await db.cursor('items'), '2026-11-24T08:00:00+00:00');
+      remote.queries.clear();
+      await sync.pull();
+      expect(remote.queries, contains('items>=2026-11-24T08:00:00+00:00'));
+    },
+  );
+
+  test('pull reads every page, not only the first one', () async {
+    sync = SyncService(db, remote, pageSize: 2);
+    for (final id in ['a', 'b', 'c', 'd', 'e']) {
+      await remote.upsert('tiles', tile(id).toJson());
+    }
+    await sync.pull();
+    expect(await db.allTiles(), hasLength(5));
+  });
+
+  test('pull stops when a page does not move the cursor', () async {
+    sync = SyncService(db, remote, pageSize: 2);
+    // Three rows with the same timestamp: the cursor cannot advance.
+    for (final id in ['a', 'b', 'c']) {
+      remote.tables.putIfAbsent('tiles', () => {})[id] = {
+        ...tile(id).toJson(),
+        'updated_at': '2026-11-24T12:00:00.000Z',
+      };
+    }
+    await sync.pull().timeout(const Duration(seconds: 2));
+    expect(remote.queries.where((q) => q.startsWith('tiles')).length, 2);
+  });
+
+  test('a row the server keeps refusing does not block the outbox', () async {
+    remote.rejected.add('bad');
+    await db.saveTiles([tile('bad'), tile('good', position: 1)], previous: {});
+    for (var i = 0; i < maxRejectedAttempts - 1; i++) {
+      expect(await sync.push(), 0, reason: 'kept while it may be temporary');
+    }
+    expect(await db.pendingOutbox(), hasLength(2));
+    // Refused too many times: dropped, the rest goes through.
+    expect(await sync.push(), 1);
+    expect(await db.pendingOutbox(), isEmpty);
+    expect(remote.tables['tiles']!.keys, ['good']);
+  });
+
+  test('offline errors never drop queued changes', () async {
+    await db.saveTiles([tile('a')], previous: {});
+    remote.online = false;
+    for (var i = 0; i < maxRejectedAttempts + 3; i++) {
+      await sync.push();
+    }
+    expect(await db.pendingOutbox(), hasLength(1));
+  });
+
+  test('newer updated_at wins on pull', () async {
+    final local = tile('a', title: 'Lokalnie nowszy');
+    await db.saveTiles([local]); // updated_at = now
+    remote.tables['tiles'] = {
+      'a': {
+        ...tile('a', title: 'Stary z serwera').toJson(),
+        'updated_at': '2020-01-01T00:00:00+00:00',
+      },
+    };
+    await sync.pull();
+    expect((await db.allTiles()).single.title, 'Lokalnie nowszy');
+
+    remote.tables['tiles']!['a'] = {
+      ...remote.tables['tiles']!['a']!,
+      'title': 'Nowszy z serwera',
+      'updated_at': DateTime.now()
+          .toUtc()
+          .add(const Duration(minutes: 1))
+          .toIso8601String(),
+    };
+    await sync.pull();
+    expect((await db.allTiles()).single.title, 'Nowszy z serwera');
+  });
+
+  test('soft delete sets deleted_at locally and queues it', () async {
+    await db
+        .into(db.items)
+        .insert(
+          ItemsCompanion.insert(
+            id: 'i1',
+            userId: 'u1',
+            kind: 'task',
+            title: 'Pranie',
+          ),
+        );
+    remote.tables['items'] = {
+      'i1': {
+        'id': 'i1',
+        'title': 'Pranie',
+        'updated_at': '2026-11-24T08:00:00+00:00',
+      },
+    };
+    await db.softDelete('items', 'i1');
+    final item = await db.select(db.items).getSingle();
+    expect(item.deletedAt, isNotNull);
+    await sync.push();
+    expect(remote.tables['items']!['i1']!['deleted_at'], isNotNull);
+  });
+
+  test('syncNow pushes then pulls; offline it fails quietly', () async {
+    await db.saveTiles([tile('n')], previous: {});
+    remote.online = false;
+    await sync.syncNow();
+    expect(await db.pendingOutbox(), hasLength(1));
+    remote.online = true;
+    await sync.syncNow();
+    expect(await db.pendingOutbox(), isEmpty);
+    expect(remote.tables['tiles']!.keys, ['n']);
+  });
+
+  test('a reorder is queued as one reorder_tiles call', () async {
+    final tiles = [tile('a'), tile('b', position: 1), tile('c', position: 2)];
+    await db.saveTiles(tiles);
+    final moved = tiles[2].copyWith(position: 0, userPositioned: true);
+    await db.saveReorder(
+      [moved, tiles[0].copyWith(position: 1), tiles[1].copyWith(position: 2)],
+      ['c', 'a', 'b'],
+    );
+
+    final pending = await db.pendingOutbox();
+    expect(pending, hasLength(1), reason: 'no per-tile patches');
+    expect(pending.single.op, 'rpc');
+    expect(pending.single.target, 'reorder_tiles');
+
+    expect(await sync.push(), 1);
+    expect(remote.rpcCalls.single.$1, 'reorder_tiles');
+    expect(remote.rpcCalls.single.$2, {
+      'ids': ['c', 'a', 'b'],
+    });
+    final local = {for (final t in await db.allTiles()) t.id: t};
+    expect(local['c']!.position, 0);
+    expect(local['c']!.userPositioned, isTrue);
+  });
+}

@@ -1,0 +1,6 @@
+# Local configuration and secrets (see .env.example)
+.env
+.env.*
+!.env.example
+evals/fridge/photos/
+app/test/**/failures/

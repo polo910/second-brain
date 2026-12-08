@@ -1,0 +1,625 @@
+{
+  "@@locale": "pl",
+  "greetingMorning": "Dzień dobry",
+  "@greetingMorning": {
+    "description": "Dashboard greeting, 4:00–11:59"
+  },
+  "greetingAfternoon": "Cześć",
+  "@greetingAfternoon": {
+    "description": "Dashboard greeting, 12:00–17:59"
+  },
+  "greetingEvening": "Dobry wieczór",
+  "@greetingEvening": {
+    "description": "Dashboard greeting, 18:00–21:59"
+  },
+  "greetingNight": "Spokojnej nocy",
+  "@greetingNight": {
+    "description": "Dashboard greeting, 22:00–3:59"
+  },
+  "quickAddHint": "Wrzuć coś…",
+  "@quickAddHint": {
+    "description": "Hint of the quick-add field on the dashboard"
+  },
+  "chatButton": "Rozmowa",
+  "@chatButton": {
+    "description": "Floating button that opens the chat"
+  },
+  "progressCount": "{done} z {total}",
+  "@progressCount": {
+    "description": "Progress label, e.g. 3 z 5",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "progressPercent": "{percent}%",
+  "@progressPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "moreEntries": "+{count} więcej",
+  "@moreEntries": {
+    "description": "Hidden entries in a tile",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nextUp": "Następne: {text}",
+  "@nextUp": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "nextUpWithDuration": "Następne: {text}, ~{minutes} min",
+  "@nextUpWithDuration": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownToday": "{title} dziś",
+  "@countdownToday": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "countdownTomorrow": "{title} jutro",
+  "@countdownTomorrow": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "countdownInDays": "{title} za {days, plural, one{1 dzień} other{{days} dni}}",
+  "@countdownInDays": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "tileDone": "Ukończone ({count})",
+  "@tileDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tileEmpty": "Na razie nic tu nie ma.",
+  "tileRename": "Zmień nazwę",
+  "tileTint": "Odcień",
+  "tileSize": "Rozmiar",
+  "tileSizeSmall": "Mały",
+  "tileSizeMedium": "Średni",
+  "tileSizeLarge": "Duży",
+  "tileMoveUp": "Przesuń wyżej",
+  "tileMoveDown": "Przesuń niżej",
+  "tileHide": "Schowaj kafelek",
+  "entryRename": "Zmień nazwę",
+  "entryMove": "Przenieś do innego kafelka",
+  "entryDelete": "Usuń",
+  "entryDeleted": "Usunięto: {label}",
+  "@entryDeleted": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "tileHidden": "Schowano: {title}",
+  "@tileHidden": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "undo": "Cofnij",
+  "save": "Zapisz",
+  "cancel": "Anuluj",
+  "nameLabel": "Nazwa",
+  "tintBlush": "róż",
+  "tintLavender": "lawenda",
+  "tintSky": "błękit",
+  "tintSand": "piasek",
+  "tintMint": "mięta",
+  "tintCloud": "chmurka",
+  "settingsTitle": "Ustawienia",
+  "settingsTheme": "Motyw",
+  "themeSystem": "Według systemu",
+  "themePowder": "Pudrowy",
+  "themeCool": "Chłodny",
+  "themeWarm": "Ciepły",
+  "themeCute": "Cute",
+  "themeDark": "Ciemny",
+  "settingsReduceMotion": "Ogranicz ruch",
+  "settingsReduceMotionHint": "Bez fizyki kafelków, tylko łagodne przejścia",
+  "physicsTuningTitle": "Strojenie fizyki",
+  "physicsTuningHint": "Przytrzymaj i przesuń kafelek, by sprawdzić ustawienia",
+  "physicsPreview": "Podgląd",
+  "physicsStiffness": "Sztywność ścianek",
+  "physicsDamping": "Tłumienie",
+  "physicsNeighbor": "Sztywność sąsiadów",
+  "physicsMaxDeform": "Maksymalna deformacja",
+  "physicsPressReach": "Promień wgniecenia",
+  "physicsPressDepth": "Głębokość wgniecenia",
+  "physicsInertia": "Siła bezwładności",
+  "physicsReset": "Przywróć domyślne",
+  "physicsCopy": "Skopiuj wartości",
+  "physicsCopied": "Skopiowano do schowka",
+  "tileAttention": "Do sprawdzenia",
+  "@tileAttention": {
+    "description": "Screen reader hint when a tile asks for attention"
+  },
+  "loginTitle": "Zaloguj się",
+  "loginSubtitle": "Twój drugi mózg czeka. Wybierz, jak chcesz wejść.",
+  "loginEmailLabel": "E-mail",
+  "loginSendCode": "Wyślij kod",
+  "loginCodeSent": "Wysłaliśmy kod na {email}.",
+  "@loginCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "loginCodeLabel": "Kod z maila",
+  "loginVerify": "Zaloguj",
+  "loginChangeEmail": "Zmień e-mail",
+  "loginGoogle": "Kontynuuj z Google",
+  "loginApple": "Kontynuuj z Apple",
+  "loginOr": "albo",
+  "loginInvalidEmail": "To nie wygląda na adres e-mail.",
+  "loginError": "Nie udało się zalogować. Spróbuj jeszcze raz.",
+  "loginAdultNote": "Aplikacja jest dla osób dorosłych.",
+  "settingsSignOut": "Wyloguj się",
+  "consentTitle": "Zanim porozmawiamy",
+  "consentIntro": "Rozmowę i szybkie wrzucanie obsługuje zewnętrzny model sztucznej inteligencji. Żeby to działało, musimy mu wysyłać część Twoich danych.",
+  "consentWhatTitle": "Co wysyłamy",
+  "consentWhat": "Twoje wiadomości, wpisy z pola „Wrzuć coś…”, zdjęcia, które dodasz, oraz krótki opis Twoich kafelków, rutyn i zapamiętanych faktów.",
+  "consentWhoTitle": "Do kogo",
+  "consentWho": "Do dostawcy modelu: {provider}. Dane nie służą do trenowania modelu.",
+  "@consentWho": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "consentWhyTitle": "Po co",
+  "consentWhy": "Żeby zrozumieć, co mówisz, zapisać to we właściwym miejscu i napisać krótkie teksty na kafelkach.",
+  "consentHealth": "Jeśli sam(a) wpiszesz coś o zdrowiu (np. „weź leki”), to też trafi do modelu. Nie pytamy o diagnozy ani leki.",
+  "consentWithdraw": "Zgodę możesz w każdej chwili wycofać w Ustawieniach. Bez niej rozmowa nie działa, ale pulpit tak.",
+  "consentCheckbox": "Zgadzam się na wysyłanie tych danych, także treści o zdrowiu, jeśli je podam.",
+  "consentAccept": "Dalej",
+  "consentLater": "Nie teraz",
+  "settingsAiConsent": "Zgoda na AI",
+  "settingsAiConsentOn": "Rozmowa z AI jest włączona",
+  "settingsAiConsentOff": "Bez zgody rozmowa z AI nie działa",
+  "chatTitle": "Asystent AI",
+  "@chatTitle": {
+    "description": "Chat screen title; tells the user it is an AI (AI Act art. 50)"
+  },
+  "chatHint": "Napisz, co masz w głowie…",
+  "@chatHint": {
+    "description": "Hint of the chat input"
+  },
+  "chatSend": "Wyślij",
+  "@chatSend": {
+    "description": "Send button in the chat (screen reader label)"
+  },
+  "chatEmpty": "Powiedz, co chcesz zapamiętać, a ja to zapiszę i przypomnę.",
+  "@chatEmpty": {
+    "description": "Shown when the chat is empty"
+  },
+  "chatSaving": "Zapisuję…",
+  "@chatSaving": {
+    "description": "Shown while the assistant runs tools"
+  },
+  "chatOffline": "Brak połączenia — wrzuć to przez pulpit, posortuję później",
+  "@chatOffline": {
+    "description": "Chat without network (spec 8.6)"
+  },
+  "chatRateLimited": "Za dużo wiadomości naraz. Spróbuj za chwilę.",
+  "@chatRateLimited": {
+    "description": "Error rate_limited"
+  },
+  "chatUnavailable": "Asystent jest chwilowo niedostępny.",
+  "@chatUnavailable": {
+    "description": "Error llm_unavailable and unknown errors"
+  },
+  "chatConsentNeeded": "Bez zgody na AI czat nie działa. Możesz ją dać w Ustawieniach.",
+  "@chatConsentNeeded": {
+    "description": "Error consent_required"
+  },
+  "chatSignedOut": "Sesja wygasła. Zaloguj się ponownie.",
+  "@chatSignedOut": {
+    "description": "Error unauthorized"
+  },
+  "chatInvalid": "Tej wiadomości nie udało się wysłać.",
+  "@chatInvalid": {
+    "description": "Error invalid_input"
+  },
+  "chatRetry": "Spróbuj ponownie",
+  "@chatRetry": {
+    "description": "Retry button under a failed answer"
+  },
+  "chatYou": "Ty",
+  "@chatYou": {
+    "description": "Screen reader label of the user's messages"
+  },
+  "confirmArchive": "Schowaj",
+  "@confirmArchive": {
+    "description": "Confirm button for hiding a tile"
+  },
+  "confirmDelete": "Usuń",
+  "@confirmDelete": {
+    "description": "Confirm button for deleting records"
+  },
+  "confirmYes": "Tak",
+  "@confirmYes": {
+    "description": "Generic confirm button"
+  },
+  "confirmKeep": "Zostaw",
+  "@confirmKeep": {
+    "description": "Reject button of a confirmation"
+  },
+  "tileAskAi": "Powiedz AI",
+  "@tileAskAi": {
+    "description": "Tile sheet button that opens the chat about this tile (spec 4.6)"
+  },
+  "quickAddedTo": "Dodano do: {tiles}",
+  "@quickAddedTo": {
+    "description": "Bar after a quick entry, with tile names",
+    "placeholders": {
+      "tiles": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSaved": "Zapisano",
+  "@quickSaved": {
+    "description": "Bar after a quick entry saved without a tile"
+  },
+  "quickSavedLater": "Zapisano — posortuję później",
+  "@quickSavedLater": {
+    "description": "Bar after a quick entry saved unsorted (inbox, also offline)"
+  },
+  "quickDemo": "W trybie demo wpisy się nie zapisują",
+  "@quickDemo": {
+    "description": "Quick entry in demo mode without a backend"
+  },
+  "onboardingGreeting": "Cześć! Zadam kilka krótkich pytań, żeby ułożyć Twój pulpit. O czym najczęściej zapominasz?",
+  "@onboardingGreeting": {
+    "description": "First question of the onboarding talk, shown by the app (spec 10.6)"
+  },
+  "welcomeTitle": "Cześć! Jak masz na imię?",
+  "@welcomeTitle": {
+    "description": "Welcome screen title (spec 10.6, step 1)"
+  },
+  "welcomeBody": "Pomogę Ci pamiętać o rzeczach, żebyś nie musiał(a) trzymać wszystkiego w głowie.",
+  "@welcomeBody": {
+    "description": "Welcome screen text"
+  },
+  "welcomeNameHint": "Imię",
+  "@welcomeNameHint": {
+    "description": "Name field hint"
+  },
+  "welcomeNext": "Dalej",
+  "@welcomeNext": {
+    "description": "Welcome screen continue button"
+  },
+  "welcomeSkip": "Pomiń na razie",
+  "@welcomeSkip": {
+    "description": "Skip the onboarding for now"
+  },
+  "chatReport": "Zgłoś",
+  "@chatReport": {
+    "description": "Report an AI answer (spec 12)"
+  },
+  "chatReportTitle": "Co jest nie tak z odpowiedzią?",
+  "@chatReportTitle": {
+    "description": "Report dialog title"
+  },
+  "chatReportOffTarget": "Nietrafiona",
+  "@chatReportOffTarget": {
+    "description": "Report reason: the answer missed the point"
+  },
+  "chatReportInappropriate": "Niewłaściwa",
+  "@chatReportInappropriate": {
+    "description": "Report reason: inappropriate answer"
+  },
+  "chatReported": "Dziękuję, zgłoszone",
+  "@chatReported": {
+    "description": "Shown after reporting an answer"
+  },
+  "notifMorning": "Dziś rano: {what}",
+  "@notifMorning": {
+    "description": "Local notification for a morning routine or task",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "notifAfternoon": "Dziś po południu: {what}",
+  "@notifAfternoon": {
+    "description": "Local notification for the afternoon",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "notifEvening": "Dziś wieczór: {what}",
+  "@notifEvening": {
+    "description": "Local notification for the evening (spec 11 example)",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "notifGroupMorning": "{count} rzeczy na rano",
+  "@notifGroupMorning": {
+    "description": "Several things joined into one morning notification",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifGroupAfternoon": "{count} rzeczy na popołudnie",
+  "@notifGroupAfternoon": {
+    "description": "Several things joined, afternoon",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifGroupEvening": "{count} rzeczy na wieczór",
+  "@notifGroupEvening": {
+    "description": "Several things joined, evening (spec 11)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifGroupAt": "{count} rzeczy o {time}",
+  "@notifGroupAt": {
+    "description": "Several things at one exact time",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notifHidden": "Masz przypomnienie",
+  "@notifHidden": {
+    "description": "Notification title when content is hidden (spec 11)"
+  },
+  "notifChannel": "Przypomnienia",
+  "@notifChannel": {
+    "description": "Android notification channel name"
+  },
+  "notifActionDone": "Zrobione",
+  "@notifActionDone": {
+    "description": "Notification action (spec 11)"
+  },
+  "notifActionLater": "Za godzinę",
+  "@notifActionLater": {
+    "description": "Notification action (spec 11)"
+  },
+  "notifActionTomorrow": "Jutro",
+  "@notifActionTomorrow": {
+    "description": "Notification action (spec 11)"
+  },
+  "settingsPrivacy": "Prywatność i dane",
+  "@settingsPrivacy": {
+    "description": "Settings section (spec 12)"
+  },
+  "settingsHideContent": "Ukryj treść powiadomień",
+  "@settingsHideContent": {
+    "description": "Settings switch (spec 11)"
+  },
+  "settingsHideContentHint": "Na ekranie blokady tylko „Masz przypomnienie”",
+  "@settingsHideContentHint": {
+    "description": "Hint under the switch"
+  },
+  "settingsExport": "Pobierz moje dane",
+  "@settingsExport": {
+    "description": "Export all data (spec 12)"
+  },
+  "settingsExportReady": "Plik z Twoimi danymi jest gotowy. Link działa 15 minut.",
+  "@settingsExportReady": {
+    "description": "Export dialog text"
+  },
+  "settingsExportOpen": "Otwórz",
+  "@settingsExportOpen": {
+    "description": "Open the export link"
+  },
+  "settingsCopyLink": "Kopiuj link",
+  "@settingsCopyLink": {
+    "description": "Copy the export link"
+  },
+  "settingsClearChat": "Usuń historię chatu",
+  "@settingsClearChat": {
+    "description": "Delete chat history (spec 12)"
+  },
+  "settingsClearChatDone": "Historia chatu usunięta",
+  "@settingsClearChatDone": {
+    "description": "After deleting chat history"
+  },
+  "settingsPrivacyPolicy": "Polityka prywatności",
+  "@settingsPrivacyPolicy": {
+    "description": "Link to the privacy policy"
+  },
+  "settingsDeleteAccount": "Usuń konto",
+  "@settingsDeleteAccount": {
+    "description": "Delete the account (spec 12, store rules)"
+  },
+  "settingsDeleteTitle": "Usunąć konto i wszystkie dane?",
+  "@settingsDeleteTitle": {
+    "description": "Delete confirmation title"
+  },
+  "settingsDeleteBody": "Usuniemy kafelki, rzeczy, rutyny, rozmowy i zapamiętane fakty. Tego nie da się cofnąć.",
+  "@settingsDeleteBody": {
+    "description": "Delete confirmation text"
+  },
+  "settingsDeleteConfirm": "Usuń na zawsze",
+  "@settingsDeleteConfirm": {
+    "description": "Delete confirmation button"
+  },
+  "settingsActionFailed": "Nie udało się. Sprawdź połączenie i spróbuj ponownie.",
+  "@settingsActionFailed": {
+    "description": "Account action failed"
+  },
+  "chartEmpty": "Pierwszy pomiar pojawi się tu po zapisaniu.",
+  "chartValue": "{label}: {value}",
+  "@chartValue": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chartChangeUp": "{label}: {value}, o {diff} więcej niż {weeks, plural, one{tydzień} few{{weeks} tygodnie} other{{weeks} tygodni}} temu",
+  "@chartChangeUp": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "chartChangeDown": "{label}: {value}, o {diff} mniej niż {weeks, plural, one{tydzień} few{{weeks} tygodnie} other{{weeks} tygodni}} temu",
+  "@chartChangeDown": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "chartChangeSame": "{label}: {value}, tyle samo co {weeks, plural, one{tydzień} few{{weeks} tygodnie} other{{weeks} tygodni}} temu",
+  "@chartChangeSame": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "chartForecast": "przy tym tempie {value} za 4 tygodnie",
+  "@chartForecast": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "weekBarsDays": "{count, plural, one{1 dzień} other{{count} dni}} w tygodniu",
+  "@weekBarsDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statStreak": "{count} dni z rzędu",
+  "@statStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statOfLast7": "{count} z ostatnich 7 dni",
+  "@statOfLast7": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPhoto": "Dodaj zdjęcie",
+  "chatPhotoCamera": "Zrób zdjęcie",
+  "chatPhotoGallery": "Wybierz z galerii",
+  "chatPhotoFailed": "Nie udało się wysłać zdjęcia. Spróbuj jeszcze raz.",
+  "chatPhotoSignIn": "Zdjęcia działają po zalogowaniu.",
+  "chatPhotoLabel": "Zdjęcie",
+  "memoryTitle": "Co o mnie pamiętasz",
+  "memoryIntro": "To fakty, które asystent AI zapamiętał z rozmów. Dostaje je przy każdej wiadomości. Usuń te, których nie chcesz.",
+  "memoryEmpty": "Na razie nic tu nie ma.",
+  "memoryLoadFailed": "Nie udało się wczytać. Sprawdź połączenie.",
+  "memoryRetry": "Spróbuj ponownie",
+  "memoryDelete": "Usuń",
+  "memoryDeleteTitle": "Usunąć ten fakt?",
+  "memoryDeleted": "Usunięte",
+  "lockSetting": "Blokada biometrią",
+  "lockSettingHint": "Odcisk palca, twarz albo kod telefonu przy otwieraniu apki",
+  "lockReason": "Odblokuj Second Brain",
+  "lockTitle": "Apka jest zablokowana",
+  "lockUnlock": "Odblokuj",
+  "lockUnavailable": "Ten telefon nie ma ustawionej blokady ekranu ani biometrii.",
+  "micStart": "Mów",
+  "micStop": "Zatrzymaj",
+  "micUnavailable": "Rozpoznawanie mowy nie jest dostępne. Sprawdź zgodę na mikrofon.",
+  "calendarSetting": "Kalendarz telefonu w planie dnia",
+  "calendarSettingHint": "Asystent widzi zajęcia i spotkania z najbliższego tygodnia, gdy z nim piszesz. Tylko odczyt, nic nie zapisujemy.",
+  "calendarDenied": "Brak zgody na kalendarz. Możesz ją dać w ustawieniach telefonu."
+}

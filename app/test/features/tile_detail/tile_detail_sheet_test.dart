@@ -1,0 +1,270 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:second_brain/data/chat_api.dart';
+import 'package:second_brain/data/tile.dart';
+import 'package:second_brain/features/chat/chat_screen.dart';
+import 'package:second_brain/features/dashboard/dashboard_screen.dart';
+import 'package:second_brain/features/dashboard/reorder.dart';
+import 'package:second_brain/features/dashboard/sample_tiles.dart';
+import 'package:second_brain/features/onboarding/ai_consent.dart';
+import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
+import 'package:second_brain/theme/tokens.dart';
+import 'package:second_brain/tiles/blocks.dart';
+
+import '../../helpers/fake_chat_api.dart';
+import '../../helpers/pump_app.dart';
+
+Future<ProviderContainer> pumpDashboard(
+  WidgetTester tester, {
+  List extra = const [],
+}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await pumpThemed(
+    tester,
+    const DashboardScreen(),
+    overrides: [
+      clockProvider.overrideWithValue(() => DateTime(2026, 11, 24, 9)),
+      ...extra,
+    ],
+  );
+  return ProviderScope.containerOf(
+    tester.element(find.byType(DashboardScreen)),
+  );
+}
+
+Future<void> openToday(WidgetTester tester) async {
+  await tester.tap(find.text('Na dziś'));
+  await settle(tester);
+}
+
+Tile tileById(ProviderContainer c, String id) =>
+    c.read(dashboardTilesProvider).firstWhere((t) => t.id == id);
+
+Finder inSheet(Finder f) =>
+    find.descendant(of: find.byType(TileDetailSheet), matching: f);
+
+void main() {
+  testWidgets('sheet shows status, next_up and charts, not "empty"', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    await tester.tap(find.text('Siłownia'));
+    await settle(tester);
+    expect(
+      inSheet(find.text('Dziś odpoczynek. Pamiętaj o kreatynie.')),
+      findsOneWidget,
+    );
+    expect(inSheet(find.byType(ChartLineBlock)), findsOneWidget);
+    expect(inSheet(find.text('Na razie nic tu nie ma.')), findsNothing);
+  });
+
+  testWidgets('next_up shows in the sheet', (tester) async {
+    await pumpDashboard(tester);
+    await openToday(tester);
+    expect(inSheet(find.byType(NextUpBlock)), findsOneWidget);
+  });
+
+  testWidgets('"empty" only when a tile has nothing at all', (tester) async {
+    await pumpDashboard(
+      tester,
+      extra: [
+        dashboardTilesProvider.overrideWith(
+          () => DashboardTiles(const [
+            Tile(
+              id: 'bare',
+              userId: 'local',
+              key: 'bare',
+              title: 'Pusty',
+              icon: 'sparkle',
+              tint: TileTint.sky,
+              size: TileSize.medium,
+              position: 0,
+              blocks: [Block(type: BlockType.status)],
+            ),
+          ]),
+        ),
+      ],
+    );
+    await tester.tap(find.text('Pusty'));
+    await settle(tester);
+    expect(inSheet(find.text('Na razie nic tu nie ma.')), findsOneWidget);
+  });
+
+  testWidgets('sheet content ends above the system navigation bar', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+    await tester.pump();
+    await openToday(tester);
+    final list = tester.widget<ListView>(inSheet(find.byType(ListView)).first);
+    expect(
+      list.padding!.resolve(TextDirection.ltr).bottom,
+      greaterThanOrEqualTo(48 + 32),
+    );
+  });
+
+  testWidgets('tapping a tile opens its view with all entries', (tester) async {
+    await pumpDashboard(tester);
+    await openToday(tester);
+    expect(find.byType(TileDetailSheet), findsOneWidget);
+    // Open entries first; done ones collapsed under "Ukończone (3)".
+    expect(inSheet(find.text('Pranie')), findsOneWidget);
+    expect(inSheet(find.text('Odkurzanie')), findsOneWidget);
+    expect(inSheet(find.text('Ukończone (3)')), findsOneWidget);
+    expect(inSheet(find.text('Mycie zębów')), findsNothing);
+    await tester.tap(inSheet(find.text('Ukończone (3)')));
+    await settle(tester);
+    expect(inSheet(find.text('Mycie zębów')), findsOneWidget);
+  });
+
+  testWidgets('tapping an entry checks it', (tester) async {
+    final c = await pumpDashboard(tester);
+    await openToday(tester);
+    await tester.tap(inSheet(find.text('Pranie')));
+    await settle(tester);
+    expect(inSheet(find.text('Ukończone (4)')), findsOneWidget);
+    final entries = c
+        .read(sampleBlockDataProvider.notifier)
+        .entriesOf('sample-today');
+    expect(entries.firstWhere((e) => e.$2.id == 't3').$2.done, isTrue);
+  });
+
+  testWidgets('swipe left deletes with a 6 s undo bar', (tester) async {
+    final c = await pumpDashboard(tester);
+    await openToday(tester);
+    await tester.drag(inSheet(find.text('Pranie')), const Offset(-500, 0));
+    await settle(tester);
+    expect(inSheet(find.text('Pranie')), findsNothing);
+    expect(find.text('Usunięto: Pranie'), findsOneWidget);
+    await tester.tap(find.text('Cofnij'));
+    await settle(tester);
+    expect(inSheet(find.text('Pranie')), findsOneWidget);
+    final ids = [
+      for (final e
+          in c.read(sampleBlockDataProvider.notifier).entriesOf('sample-today'))
+        e.$2.id,
+    ];
+    expect(ids, ['t1', 't2', 't3', 't4', 't5'], reason: 'restored in place');
+  });
+
+  testWidgets('long press opens the entry menu; rename works', (tester) async {
+    await pumpDashboard(tester);
+    await openToday(tester);
+    await tester.longPress(inSheet(find.text('Pranie')));
+    await settle(tester);
+    expect(find.text('Przenieś do innego kafelka'), findsOneWidget);
+    await tester.tap(find.text('Zmień nazwę'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'Pranie ręczników');
+    await tester.tap(find.text('Zapisz'));
+    await settle(tester);
+    expect(inSheet(find.text('Pranie ręczników')), findsOneWidget);
+  });
+
+  testWidgets('move an entry to another tile', (tester) async {
+    final c = await pumpDashboard(tester);
+    await openToday(tester);
+    await tester.longPress(inSheet(find.text('Odkurzanie')));
+    await settle(tester);
+    await tester.tap(find.text('Przenieś do innego kafelka'));
+    await settle(tester);
+    await tester.tap(find.text('Lodówka').last);
+    await settle(tester);
+    final fridge = c
+        .read(sampleBlockDataProvider.notifier)
+        .entriesOf('sample-fridge');
+    expect(fridge.map((e) => e.$2.label), contains('Odkurzanie'));
+    expect(inSheet(find.text('Odkurzanie')), findsNothing);
+  });
+
+  testWidgets('header: rename, tint and size', (tester) async {
+    final c = await pumpDashboard(tester);
+    await openToday(tester);
+
+    await tester.tap(find.byTooltip('Zmień nazwę'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'Dzisiaj');
+    await tester.tap(find.text('Zapisz'));
+    await settle(tester);
+    expect(tileById(c, 'sample-today').title, 'Dzisiaj');
+
+    await tester.tap(find.byKey(const Key('tint-mint')));
+    await settle(tester);
+    expect(tileById(c, 'sample-today').tint, TileTint.mint);
+
+    await tester.tap(find.text('Średni'));
+    await settle(tester);
+    expect(tileById(c, 'sample-today').size, TileSize.medium);
+  });
+
+  testWidgets('move up / down buttons reorder like dragging', (tester) async {
+    final c = await pumpDashboard(tester);
+    await openToday(tester);
+    final up = find.widgetWithText(OutlinedButton, 'Przesuń wyżej');
+    expect(
+      tester.widget<OutlinedButton>(up).onPressed,
+      isNull,
+      reason: 'already first',
+    );
+    await tester.tap(find.text('Przesuń niżej'));
+    await settle(tester);
+    expect(draggableOrder(c.read(dashboardTilesProvider)).take(2), [
+      'sample-gym',
+      'sample-today',
+    ]);
+    expect(tileById(c, 'sample-today').userPositioned, isTrue);
+    expect(tester.widget<OutlinedButton>(up).onPressed, isNotNull);
+  });
+
+  testWidgets('"Powiedz AI" opens the chat about this tile', (tester) async {
+    final api = FakeChatApi();
+    final c = await pumpDashboard(
+      tester,
+      extra: [chatApiProvider.overrideWithValue(api)],
+    );
+    await c.read(aiConsentProvider.notifier).give();
+    await openToday(tester);
+    await tester.ensureVisible(find.text('Powiedz AI'));
+    await tester.tap(find.text('Powiedz AI'));
+    await settle(tester);
+    expect(find.byType(ChatScreen), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextField).last,
+      'przenieś pranie na jutro',
+    );
+    await tester.tap(find.byTooltip('Wyślij'));
+    await tester.pump();
+    expect(api.requests.single.tileId, 'sample-today');
+  });
+
+  testWidgets('hide tile archives it with undo on the dashboard', (
+    tester,
+  ) async {
+    final c = await pumpDashboard(tester);
+    await openToday(tester);
+    await tester.tap(find.text('Schowaj kafelek'));
+    await settle(tester);
+    expect(find.byType(TileDetailSheet), findsNothing);
+    expect(tileById(c, 'sample-today').state, TileState.archived);
+    expect(find.text('Schowano: Na dziś'), findsOneWidget);
+    await tester.tap(find.text('Cofnij'));
+    await settle(tester);
+    expect(tileById(c, 'sample-today').state, TileState.active);
+  });
+
+  testWidgets('tint buttons are 48 pt and labelled', (tester) async {
+    await pumpDashboard(tester);
+    await openToday(tester);
+    expect(
+      tester.getSize(find.byKey(const Key('tint-sky'))),
+      const Size(48, 48),
+    );
+    expect(find.bySemanticsLabel('błękit'), findsOneWidget);
+    expect(find.byType(ChecklistRow), findsWidgets);
+  });
+}

@@ -1,0 +1,196 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:second_brain/data/auth_service.dart';
+import 'package:second_brain/data/local_db.dart';
+import 'package:second_brain/data/quick_add_api.dart';
+import 'package:second_brain/features/dashboard/dashboard_screen.dart'
+    show QuickAddField;
+import 'package:second_brain/features/dashboard/quick_add.dart';
+
+import '../../helpers/pump_app.dart';
+
+class FakeQuickAddApi implements QuickAddApi {
+  FakeQuickAddApi(this.answer);
+
+  /// Null = the server cannot be used (offline, error).
+  final QuickResult? answer;
+  final texts = <String>[];
+
+  @override
+  Future<QuickResult> add(String clientMsgId, String text) async {
+    texts.add(text);
+    final a = answer;
+    if (a == null) throw const QuickAddUnavailable();
+    return a;
+  }
+}
+
+const sorted = QuickResult(
+  saved: [
+    QuickSaved(
+      table: 'items',
+      id: 'i1',
+      title: 'mleko',
+      tileId: 't1',
+      tileTitle: 'Zakupy',
+    ),
+    QuickSaved(
+      table: 'items',
+      id: 'i2',
+      title: 'chleb',
+      tileId: 't1',
+      tileTitle: 'Zakupy',
+    ),
+    QuickSaved(
+      table: 'routines',
+      id: 'r1',
+      title: 'Włosy',
+      tileId: 't2',
+      tileTitle: 'Rutyny',
+    ),
+  ],
+  undoIds: ['i1', 'i2', 'r1', 't1'],
+  fallback: false,
+);
+
+LocalDb memoryDb() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  final db = LocalDb(NativeDatabase.memory());
+  addTearDown(db.close);
+  return db;
+}
+
+List signedIn(LocalDb db, QuickAddApi api) => [
+  localDbProvider.overrideWithValue(db),
+  authUserProvider.overrideWithValue(const AsyncData(AuthUser(id: 'u1'))),
+  quickAddApiProvider.overrideWithValue(api),
+];
+
+ProviderContainer container(List overrides) {
+  final c = ProviderContainer(overrides: [...overrides]);
+  addTearDown(c.dispose);
+  return c;
+}
+
+void main() {
+  test(
+    'sorted by the server: tile names for the bar, undo deletes it all',
+    () async {
+      final db = memoryDb();
+      final c = container(signedIn(db, FakeQuickAddApi(sorted)));
+      final out = (await c
+          .read(quickAddProvider)
+          .submit('  mleko, chleb, włosy co 2 dni '))!;
+      expect(out.tileTitles, ['Zakupy', 'Rutyny']);
+      expect(out.later, isFalse);
+
+      await out.undo();
+      final queued = [
+        for (final o in await db.pendingOutbox())
+          (o.target, o.rowId, jsonDecode(o.payload) as Map),
+      ];
+      expect(queued.map((q) => (q.$1, q.$2)), [
+        ('items', 'i1'),
+        ('items', 'i2'),
+        ('routines', 'r1'),
+        ('tiles', 't1'),
+      ]);
+      expect(queued[0].$3.keys, ['deleted_at']);
+      expect(queued[3].$3, {'state': 'archived'});
+    },
+  );
+
+  test(
+    'server unusable: saved locally as inbox and queued; undo deletes it',
+    () async {
+      final db = memoryDb();
+      final api = FakeQuickAddApi(null);
+      final c = container(signedIn(db, api));
+      final long = 'pomysł: ${'a' * 100}';
+      final out = (await c.read(quickAddProvider).submit(long))!;
+      expect(api.texts, [long]);
+      expect(out.later, isTrue);
+
+      final item = await db.select(db.items).getSingle();
+      expect([item.kind, item.userId, item.details], ['inbox', 'u1', long]);
+      expect(item.title.length, 80);
+      expect(item.title.endsWith('…'), isTrue);
+      final queued = await db.pendingOutbox();
+      expect([queued.single.target, queued.single.op], ['items', 'upsert']);
+
+      await out.undo();
+      expect((await db.select(db.items).getSingle()).deletedAt, isNotNull);
+    },
+  );
+
+  test('empty entry or demo mode saves nothing', () async {
+    final db = memoryDb();
+    final c = container(signedIn(db, FakeQuickAddApi(sorted)));
+    expect(await c.read(quickAddProvider).submit('   '), isNull);
+    final demo = container([]);
+    expect(await demo.read(quickAddProvider).submit('mleko'), isNull);
+  });
+
+  testWidgets('field sends on submit and shows the 6 s undo bar', (
+    tester,
+  ) async {
+    final quick = FakeQuickAdd(
+      QuickOutcome(
+        tileTitles: const ['Zakupy', 'Rutyny'],
+        later: false,
+        undo: () async {},
+      ),
+    );
+    await pumpThemed(
+      tester,
+      const Scaffold(body: QuickAddField()),
+      overrides: [quickAddProvider.overrideWith((ref) => quick..attach(ref))],
+    );
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'mleko, chleb');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(quick.texts, ['mleko, chleb']);
+    expect(find.text('Dodano do: Zakupy, Rutyny'), findsOneWidget);
+    expect(find.text('Cofnij'), findsOneWidget);
+    expect(
+      tester.widget<SnackBar>(find.byType(SnackBar)).duration,
+      const Duration(seconds: 6),
+    );
+    expect(tester.widget<TextField>(field).controller!.text, '');
+  });
+
+  testWidgets('demo mode says entries are not saved', (tester) async {
+    await pumpThemed(tester, const Scaffold(body: QuickAddField()));
+    await tester.enterText(find.byType(TextField), 'mleko');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('W trybie demo wpisy się nie zapisują'), findsOneWidget);
+  });
+}
+
+/// QuickAdd that returns a fixed outcome (no database, no network).
+class FakeQuickAdd implements QuickAdd {
+  FakeQuickAdd(this.outcome);
+  final QuickOutcome outcome;
+  final texts = <String>[];
+  late Ref _ref;
+
+  void attach(Ref ref) => _ref = ref;
+
+  @override
+  Ref get ref => _ref;
+
+  @override
+  Future<QuickOutcome?> submit(String text) async {
+    texts.add(text);
+    return outcome;
+  }
+}
