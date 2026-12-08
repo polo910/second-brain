@@ -156,6 +156,7 @@
   "themeDark": "Ciemny",
   "settingsReduceMotion": "Ogranicz ruch",
   "settingsReduceMotionHint": "Bez fizyki kafelków, tylko łagodne przejścia",
+  "settingsHaptics": "Wibracje",
   "physicsTuningTitle": "Strojenie fizyki",
   "physicsTuningHint": "Przytrzymaj i przesuń kafelek, by sprawdzić ustawienia",
   "physicsPreview": "Podgląd",

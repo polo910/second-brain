@@ -391,6 +391,12 @@ abstract class AppLocalizations {
   /// **'Bez fizyki kafelków, tylko łagodne przejścia'**
   String get settingsReduceMotionHint;
 
+  /// No description provided for @settingsHaptics.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wibracje'**
+  String get settingsHaptics;
+
   /// No description provided for @physicsTuningTitle.
   ///
   /// In pl, this message translates to:

@@ -62,6 +62,7 @@ class SoftTile extends StatefulWidget {
     this.reduceMotion = false,
     this.complete = false,
     this.semanticLabel,
+    this.haptics = true,
   });
 
   final Tile tile;
@@ -85,6 +86,9 @@ class SoftTile extends StatefulWidget {
 
   /// Screen reader label of the whole tile (spec 5.4).
   final String? semanticLabel;
+
+  /// Light haptic on a real tap; off when the user turned "Wibracje" off.
+  final bool haptics;
 
   /// The tile's progress is at 100%; turning true plays the hop.
   final bool complete;
@@ -243,7 +247,9 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
         onPointerCancel: (_) => _up(),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => HapticFeedback.lightImpact(),
+          onTapDown: (_) {
+            if (widget.haptics) HapticFeedback.lightImpact();
+          },
           onTap: widget.onTap,
           child: AnimatedBuilder(
             animation: Listenable.merge([_appear, ?_attention, celebration]),

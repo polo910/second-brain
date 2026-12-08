@@ -271,7 +271,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   void startDrag(TilePlacement p, Offset finger) {
-    HapticFeedback.selectionClick();
+    if (ref.read(hapticsSettingProvider)) HapticFeedback.selectionClick();
     final order = draggableOrder(ref.read(dashboardTilesProvider));
     setState(() {
       draggingId = p.tile.id;
@@ -334,7 +334,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final order = dragOrder;
     if (id == null || order == null) return;
     // Haptics on drop too, like picking up (7.15).
-    HapticFeedback.lightImpact();
+    if (ref.read(hapticsSettingProvider)) HapticFeedback.lightImpact();
     simulator.handleFor(id).body?.drag(Offset.zero);
     if (!_sameOrder(order, _orderAtStart)) {
       ref.read(dashboardTilesProvider.notifier).reorder(order, id);
@@ -740,6 +740,7 @@ class DashboardTile extends ConsumerWidget {
       onRelease: onRelease,
       onTap: onTap,
       reduceMotion: reduceMotion,
+      haptics: ref.watch(hapticsSettingProvider),
       semanticLabel: tileSemanticLabel(
         tile: p.tile,
         data: values,

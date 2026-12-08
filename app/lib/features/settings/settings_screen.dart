@@ -70,6 +70,11 @@ class SettingsScreen extends ConsumerWidget {
             value: ref.watch(reduceMotionSettingProvider),
             onChanged: ref.read(reduceMotionSettingProvider.notifier).set,
           ),
+          SwitchListTile(
+            title: Text(l10n.settingsHaptics, style: textTheme.bodyMedium),
+            value: ref.watch(hapticsSettingProvider),
+            onChanged: ref.read(hapticsSettingProvider.notifier).set,
+          ),
           // Hidden physics tuning, demo mode only (7.16).
           if (ref.watch(authServiceProvider) == null)
             ListTile(

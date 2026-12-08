@@ -189,6 +189,9 @@ class AppLocalizationsPl extends AppLocalizations {
       'Bez fizyki kafelków, tylko łagodne przejścia';
 
   @override
+  String get settingsHaptics => 'Wibracje';
+
+  @override
   String get physicsTuningTitle => 'Strojenie fizyki';
 
   @override
