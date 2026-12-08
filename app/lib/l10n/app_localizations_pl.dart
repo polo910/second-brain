@@ -535,6 +535,16 @@ class AppLocalizationsPl extends AppLocalizations {
   String get settingsCopyLink => 'Kopiuj link';
 
   @override
+  String get settingsDeletePhotos => 'Usuń zdjęcia lodówki';
+
+  @override
+  String get settingsDeletePhotosHint =>
+      'Same znikają po 30 dniach. Produkty w spiżarni zostają.';
+
+  @override
+  String get settingsDeletePhotosDone => 'Zdjęcia usunięte';
+
+  @override
   String get settingsClearChat => 'Usuń historię chatu';
 
   @override

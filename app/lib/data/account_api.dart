@@ -19,6 +19,10 @@ abstract class AccountApi {
 
   /// Deletes all chat messages of the user.
   Future<void> clearChat();
+
+  /// Deletes the user's fridge photos from Storage now, before the
+  /// automatic 30 days (spec 12).
+  Future<void> deletePhotos();
 }
 
 class AccountFailure implements Exception {
@@ -70,6 +74,21 @@ class HttpAccountApi implements AccountApi {
   Future<void> clearChat() async {
     try {
       await _sb.from('messages').delete().eq('user_id', userId);
+    } on Object {
+      throw const AccountFailure();
+    }
+  }
+
+  @override
+  Future<void> deletePhotos() async {
+    try {
+      final bucket = _sb.storage.from('photos');
+      // Own folder only (Storage policy "photos: delete own folder").
+      while (true) {
+        final files = await bucket.list(path: userId);
+        if (files.isEmpty) return;
+        await bucket.remove([for (final f in files) '$userId/${f.name}']);
+      }
     } on Object {
       throw const AccountFailure();
     }

@@ -489,6 +489,12 @@
   "@settingsCopyLink": {
     "description": "Copy the export link"
   },
+  "settingsDeletePhotos": "Usuń zdjęcia lodówki",
+  "@settingsDeletePhotos": {
+    "description": "Privacy settings: delete uploaded fridge photos now (otherwise removed after 30 days, spec 12)."
+  },
+  "settingsDeletePhotosHint": "Same znikają po 30 dniach. Produkty w spiżarni zostają.",
+  "settingsDeletePhotosDone": "Zdjęcia usunięte",
   "settingsClearChat": "Usuń historię chatu",
   "@settingsClearChat": {
     "description": "Delete chat history (spec 12)"

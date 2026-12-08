@@ -39,6 +39,12 @@ class FakeAccountApi implements AccountApi {
     calls.add('clearChat');
     await _maybeFail();
   }
+
+  @override
+  Future<void> deletePhotos() async {
+    calls.add('deletePhotos');
+    await _maybeFail();
+  }
 }
 
 class FakeAuth implements AuthService {
@@ -60,7 +66,7 @@ class FakeAuth implements AuthService {
 }
 
 Future<(FakeAccountApi, FakeAuth)> pumpSignedIn(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(390, 1600);
+  tester.view.physicalSize = const Size(390, 1800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final api = FakeAccountApi();
@@ -165,5 +171,20 @@ void main() {
     expect(jsonDecode(last.payload), {
       'settings': {'haptics': false, 'hide_notification_content': true},
     });
+  });
+
+  testWidgets('fridge photos can be deleted now (spec 12)', (tester) async {
+    final (api, _) = await pumpSignedIn(tester);
+    expect(find.textContaining('po 30 dniach'), findsOneWidget);
+    await tester.tap(find.text('Usuń zdjęcia lodówki'));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['deletePhotos']);
+    expect(find.text('Zdjęcia usunięte'), findsOneWidget);
+
+    api.fail = true;
+    await tester.tap(find.text('Usuń zdjęcia lodówki'));
+    await tester.pumpAndSettle();
+    expect(find.text('Zdjęcia usunięte'), findsNothing);
+    expect(find.textContaining('Nie udało się'), findsOneWidget);
   });
 }

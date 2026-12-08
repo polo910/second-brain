@@ -1003,6 +1003,24 @@ abstract class AppLocalizations {
   /// **'Kopiuj link'**
   String get settingsCopyLink;
 
+  /// Privacy settings: delete uploaded fridge photos now (otherwise removed after 30 days, spec 12).
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń zdjęcia lodówki'**
+  String get settingsDeletePhotos;
+
+  /// No description provided for @settingsDeletePhotosHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Same znikają po 30 dniach. Produkty w spiżarni zostają.'**
+  String get settingsDeletePhotosHint;
+
+  /// No description provided for @settingsDeletePhotosDone.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zdjęcia usunięte'**
+  String get settingsDeletePhotosDone;
+
   /// Delete chat history (spec 12)
   ///
   /// In pl, this message translates to:

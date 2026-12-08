@@ -150,6 +150,12 @@ class PrivacySection extends ConsumerWidget {
             ref.invalidate(chatControllerProvider);
           }, l10n.settingsClearChatDone),
         ),
+        ListTile(
+          title: Text(l10n.settingsDeletePhotos, style: text.bodyMedium),
+          subtitle: Text(l10n.settingsDeletePhotosHint, style: text.bodySmall),
+          onTap: () =>
+              _run(context, api.deletePhotos, l10n.settingsDeletePhotosDone),
+        ),
         if (policy.isNotEmpty)
           ListTile(
             title: Text(l10n.settingsPrivacyPolicy, style: text.bodyMedium),
