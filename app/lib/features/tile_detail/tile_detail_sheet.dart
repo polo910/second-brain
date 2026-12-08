@@ -131,6 +131,7 @@ class TileDetailSheet extends ConsumerWidget {
             tile: tile,
             block: block,
             size: TileSize.large,
+            pickPoints: true,
             now: now,
             data: i < values.length ? values[i] : null,
             tileData: values,

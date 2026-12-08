@@ -127,6 +127,7 @@ Widget? buildBlock({
   List<BlockData?> tileData = const [],
   void Function(ListEntry entry)? onToggle,
   void Function(double value)? onSlide,
+  bool pickPoints = false,
 }) {
   final widget = _buildBlock(
     tile: tile,
@@ -137,6 +138,7 @@ Widget? buildBlock({
     tileData: tileData,
     onToggle: onToggle,
     onSlide: onSlide,
+    pickPoints: pickPoints,
   );
   if (widget == null) return null;
   // Text-only blocks are read as part of the tile label (tileSemanticLabel);
@@ -144,7 +146,8 @@ Widget? buildBlock({
   final interactive =
       block.type == BlockType.checklist ||
       block.type == BlockType.chips ||
-      block.type == BlockType.slider;
+      block.type == BlockType.slider ||
+      (pickPoints && block.type == BlockType.chart);
   return interactive ? widget : ExcludeSemantics(child: widget);
 }
 
@@ -157,6 +160,7 @@ Widget? _buildBlock({
   List<BlockData?> tileData = const [],
   void Function(ListEntry entry)? onToggle,
   void Function(double value)? onSlide,
+  bool pickPoints = false,
 }) {
   final maxVisible = block.maxVisible ?? defaultMaxVisible(size);
   switch (block.type) {
@@ -200,7 +204,7 @@ Widget? _buildBlock({
       if (data is! MetricSeriesData) return null;
       return block.variant == 'week_bars'
           ? WeekBarsBlock(data: data, tint: tile.tint)
-          : ChartLineBlock(data: data, tint: tile.tint);
+          : ChartLineBlock(data: data, tint: tile.tint, pickPoints: pickPoints);
     case BlockType.stat:
       if (data is! StatData) return null;
       if (block.variant != 'streak' && data.value == null) return null;
@@ -575,11 +579,20 @@ class CountdownBlock extends StatelessWidget {
 /// `chart` line (spec 7): the big latest number next to a low-poly chart
 /// that grows from the base with a spring; 0 points → one sentence,
 /// 1 point → a single hexagon. At most 3 month labels under it.
-class ChartLineBlock extends StatelessWidget {
-  const ChartLineBlock({super.key, required this.data, required this.tint});
+class ChartLineBlock extends StatefulWidget {
+  const ChartLineBlock({
+    super.key,
+    required this.data,
+    required this.tint,
+    this.pickPoints = false,
+  });
 
   final MetricSeriesData data;
   final TileTint tint;
+
+  /// In the tile panel: tapping the chart shows the nearest point's value
+  /// and date under it (4.6).
+  final bool pickPoints;
 
   static const growDuration = Duration(milliseconds: 500);
 
@@ -595,6 +608,25 @@ class ChartLineBlock extends StatelessWidget {
   }
 
   @override
+  State<ChartLineBlock> createState() => _ChartLineBlockState();
+}
+
+class _ChartLineBlockState extends State<ChartLineBlock> {
+  /// Index of the point picked in the panel.
+  int? picked;
+
+  MetricSeriesData get data => widget.data;
+
+  /// Nearest real point to [dx] on a chart [width] wide (the painter
+  /// spreads points and forecast evenly with a 4 px pad).
+  int _pointAt(double dx, double width) {
+    final all = data.points.length + (data.forecast?.points.length ?? 0);
+    if (all == 1) return 0;
+    final step = (width - 8) / (all - 1);
+    return ((dx - 4) / step).round().clamp(0, data.points.length - 1);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tokens = AppColors.of(context);
@@ -602,11 +634,14 @@ class ChartLineBlock extends StatelessWidget {
     if (data.points.isEmpty) {
       return Text(l10n.chartEmpty, style: textTheme.bodyMedium);
     }
-    final palette = LowPolyPalette(tokens.tint(tint), dark: tokens.isDark);
+    final palette = LowPolyPalette(
+      tokens.tint(widget.tint),
+      dark: tokens.isDark,
+    );
     final forecast = [
       for (final p in data.forecast?.points ?? const <SeriesPoint>[]) p.value,
     ];
-    final labels = monthLabels([
+    final labels = ChartLineBlock.monthLabels([
       for (final p in data.points) p.day,
       for (final p in data.forecast?.points ?? const <SeriesPoint>[]) p.day,
     ], l10n.localeName);
@@ -634,17 +669,30 @@ class ChartLineBlock extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                height: 56,
-                width: double.infinity,
-                child: still
-                    ? chart(1)
-                    : TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: 1),
-                        duration: growDuration,
-                        curve: Curves.easeOutBack,
-                        builder: (_, grow, _) => chart(grow),
-                      ),
+              LayoutBuilder(
+                builder: (context, box) => GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: widget.pickPoints
+                      ? (d) => setState(
+                          () => picked = _pointAt(
+                            d.localPosition.dx,
+                            box.maxWidth,
+                          ),
+                        )
+                      : null,
+                  child: SizedBox(
+                    height: 56,
+                    width: double.infinity,
+                    child: still
+                        ? chart(1)
+                        : TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: 1),
+                            duration: ChartLineBlock.growDuration,
+                            curve: Curves.easeOutBack,
+                            builder: (_, grow, _) => chart(grow),
+                          ),
+                  ),
+                ),
               ),
               if (labels.length > 1 || data.points.length > 1)
                 Row(
@@ -654,6 +702,21 @@ class ChartLineBlock extends StatelessWidget {
                   children: [
                     for (final m in labels) Text(m, style: textTheme.bodySmall),
                   ],
+                ),
+              if (picked case final i? when i < data.points.length)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.chartPoint(
+                      formatValue(data.points[i].value, data.unit),
+                      DateFormat(
+                        'd MMM',
+                        l10n.localeName,
+                      ).format(data.points[i].day),
+                    ),
+                    key: const Key('chart-point'),
+                    style: textTheme.bodyMedium,
+                  ),
                 ),
             ],
           ),

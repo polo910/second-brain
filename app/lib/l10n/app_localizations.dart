@@ -1117,6 +1117,12 @@ abstract class AppLocalizations {
   /// **'Pierwszy pomiar pojawi się tu po zapisaniu.'**
   String get chartEmpty;
 
+  /// No description provided for @chartPoint.
+  ///
+  /// In pl, this message translates to:
+  /// **'{value} · {date}'**
+  String chartPoint(String value, String date);
+
   /// No description provided for @chartValue.
   ///
   /// In pl, this message translates to:

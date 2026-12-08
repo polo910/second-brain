@@ -260,6 +260,44 @@ void main() {
     expect(item.dueDate, isNull);
   });
 
+  testWidgets('tapping the chart in the panel shows value and date (31.2)', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    await tester.tap(find.text('Siłownia'));
+    await settle(tester, frames: 40);
+    final chart = inSheet(find.byType(ChartLineBlock));
+    expect(chart, findsOneWidget);
+    expect(find.byKey(const Key('chart-point')), findsNothing);
+    final painted = inSheet(
+      find.descendant(of: chart, matching: find.byType(CustomPaint)),
+    ).first;
+    final box = tester.getRect(painted);
+
+    await tester.tapAt(Offset(box.right - 2, box.center.dy));
+    await tester.pump();
+    final last = tester.widget<Text>(find.byKey(const Key('chart-point')));
+    final data = tester.widget<ChartLineBlock>(chart).data;
+    expect(
+      last.data,
+      startsWith(formatValue(data.points.last.value, data.unit)),
+    );
+    expect(last.data, contains(' · '));
+
+    await tester.tapAt(Offset(box.left + 2, box.center.dy));
+    await tester.pump();
+    final first = tester.widget<Text>(find.byKey(const Key('chart-point')));
+    expect(
+      first.data,
+      startsWith(formatValue(data.points.first.value, data.unit)),
+    );
+    // Screen readers hear it too (not excluded like on the dashboard).
+    expect(
+      find.bySemanticsLabel(RegExp(RegExp.escape(first.data!))),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('move an entry to another tile', (tester) async {
     final c = await pumpDashboard(tester);
     await openToday(tester);

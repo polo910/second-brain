@@ -597,6 +597,11 @@ class AppLocalizationsPl extends AppLocalizations {
   String get chartEmpty => 'Pierwszy pomiar pojawi się tu po zapisaniu.';
 
   @override
+  String chartPoint(String value, String date) {
+    return '$value · $date';
+  }
+
+  @override
   String chartValue(String label, String value) {
     return '$label: $value';
   }

@@ -550,6 +550,13 @@
     "description": "Account action failed"
   },
   "chartEmpty": "Pierwszy pomiar pojawi się tu po zapisaniu.",
+  "chartPoint": "{value} · {date}",
+  "@chartPoint": {
+    "placeholders": {
+      "value": {"type": "String"},
+      "date": {"type": "String"}
+    }
+  },
   "chartValue": "{label}: {value}",
   "@chartValue": {
     "placeholders": {
