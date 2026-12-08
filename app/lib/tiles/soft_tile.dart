@@ -30,6 +30,17 @@ double appearScale(double t) {
   return 1.04 - 0.04 * Curves.easeInOut.transform((t - 0.6) / 0.4);
 }
 
+/// 100% done: one happy hop with a few bubbles (spec 5.3).
+const celebrateDuration = Duration(milliseconds: 900);
+
+/// Scale of the hop at progress [t] (0..1): 1 → 1.04 → 1 in the first
+/// two thirds; the bubbles keep rising after it.
+double hopScale(double t) {
+  if (t >= 2 / 3) return 1;
+  final u = t * 1.5;
+  return 1 + 0.04 * math.sin(math.pi * u);
+}
+
 /// Scale of the nudge pulse at phase [t] (0..1).
 double nudgeScale(double t) =>
     1 + nudgeAmplitude * (0.5 - 0.5 * math.cos(2 * math.pi * t));
@@ -49,6 +60,7 @@ class SoftTile extends StatefulWidget {
     this.onRelease,
     this.onTap,
     this.reduceMotion = false,
+    this.complete = false,
     this.semanticLabel,
   });
 
@@ -74,6 +86,9 @@ class SoftTile extends StatefulWidget {
   /// Screen reader label of the whole tile (spec 5.4).
   final String? semanticLabel;
 
+  /// The tile's progress is at 100%; turning true plays the hop.
+  final bool complete;
+
   @override
   State<SoftTile> createState() => SoftTileState();
 }
@@ -87,6 +102,13 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
   );
   AnimationController? _attention;
 
+  /// Hop and bubbles after reaching 100%; idle at 0 or 1.
+  late final AnimationController celebration = AnimationController(
+    vsync: this,
+    duration: celebrateDuration,
+    value: 1,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -97,6 +119,9 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(SoftTile oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.complete && !oldWidget.complete && !widget.reduceMotion) {
+      celebration.forward(from: 0);
+    }
     if (oldWidget.tile.attention != widget.tile.attention ||
         oldWidget.reduceMotion != widget.reduceMotion) {
       _syncAttention();
@@ -127,6 +152,7 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
     _scroll?.removeListener(_onScroll);
     _appear.dispose();
     _attention?.dispose();
+    celebration.dispose();
     super.dispose();
   }
 
@@ -135,6 +161,7 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
     if (widget.reduceMotion) return 1;
     var s = appearScale(_appear.value);
     if (pressed) s *= pressedScale;
+    s *= hopScale(celebration.value);
     final a = _attention;
     if (a != null && widget.tile.attention == TileAttention.nudge) {
       s *= nudgeScale(a.value);
@@ -219,14 +246,75 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
           onTapDown: (_) => HapticFeedback.lightImpact(),
           onTap: widget.onTap,
           child: AnimatedBuilder(
-            animation: Listenable.merge([_appear, ?_attention]),
+            animation: Listenable.merge([_appear, ?_attention, celebration]),
             builder: (context, child) => widget.reduceMotion
                 ? Opacity(opacity: _appear.value, child: child)
-                : Transform.scale(scale: scale, child: child),
+                : Transform.scale(
+                    scale: scale,
+                    // Always a Stack, so starting the bubbles does not
+                    // rebuild the card's subtree (no flicker, D1).
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        child!,
+                        if (celebration.isAnimating)
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                key: const Key('bubbles'),
+                                painter: BubblesPainter(
+                                  t: celebration.value,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
             child: card,
           ),
         ),
       ),
     );
   }
+}
+
+/// A few bubbles rising from the bottom of the tile and fading (5.3).
+class BubblesPainter extends CustomPainter {
+  BubblesPainter({required this.t, required this.color});
+
+  /// Progress 0..1 of the celebration.
+  final double t;
+  final Color color;
+
+  static const _bubbles = [
+    (x: 0.18, r: 5.0, delay: 0.00),
+    (x: 0.42, r: 3.5, delay: 0.12),
+    (x: 0.63, r: 6.0, delay: 0.05),
+    (x: 0.82, r: 4.0, delay: 0.20),
+    (x: 0.30, r: 3.0, delay: 0.28),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final b in _bubbles) {
+      final u = ((t - b.delay) / (1 - b.delay)).clamp(0.0, 1.0);
+      if (u <= 0 || u >= 1) continue;
+      final y = size.height * (0.95 - 0.6 * Curves.easeOut.transform(u));
+      final x = size.width * b.x + 4 * math.sin(u * 2 * math.pi);
+      final alpha = 0.55 * (1 - u);
+      canvas.drawCircle(
+        Offset(x, y),
+        b.r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = color.withValues(alpha: alpha),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(BubblesPainter old) => old.t != t || old.color != color;
 }

@@ -84,7 +84,12 @@ void main() {
       }
       // Painted last (above the neighbors).
       final stack = tester.widget<Stack>(
-        find.ancestor(of: cards, matching: find.byType(Stack)).first,
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey(id)),
+              matching: find.byType(Stack),
+            )
+            .first,
       );
       expect((stack.children.last.key as ValueKey).value, id);
 
@@ -110,7 +115,12 @@ void main() {
     for (var t = 0; t < reorderDuration.inMilliseconds - 40; t += 16) {
       await tester.pump(const Duration(milliseconds: 16));
       final stack = tester.widget<Stack>(
-        find.ancestor(of: cards, matching: find.byType(Stack)).first,
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey(id)),
+              matching: find.byType(Stack),
+            )
+            .first,
       );
       expect((stack.children.last.key as ValueKey).value, id);
     }

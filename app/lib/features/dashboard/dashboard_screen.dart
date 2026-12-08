@@ -628,6 +628,9 @@ class DashboardTile extends ConsumerWidget {
       size: p.size,
       handle: handle,
       appear: appear,
+      complete: values.any(
+        (v) => v is ProgressData && v.total > 0 && v.done >= v.total,
+      ),
       onPress: onPress,
       onRelease: onRelease,
       onTap: onTap,

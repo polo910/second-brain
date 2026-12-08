@@ -34,6 +34,64 @@ double scaleOf(WidgetTester tester) =>
     tester.state<SoftTileState>(find.byType(SoftTile)).scale;
 
 void main() {
+  group('100% celebration (11.3)', () {
+    test('hop goes 1 → 1.04 → 1', () {
+      expect(hopScale(0), 1);
+      expect(hopScale(1 / 3), closeTo(1.04, 1e-9));
+      expect(hopScale(2 / 3), 1);
+      expect(hopScale(1), 1);
+    });
+
+    testWidgets('reaching 100% hops once with bubbles', (tester) async {
+      await pumpTile(tester, SoftTile(tile: tile(), size: TileSize.small));
+      expect(find.byKey(const Key('bubbles')), findsNothing);
+      await pumpTile(
+        tester,
+        SoftTile(tile: tile(), size: TileSize.small, complete: true),
+      );
+      await tester.pump(celebrateDuration * 0.3);
+      expect(scaleOf(tester), greaterThan(1.03));
+      expect(find.byKey(const Key('bubbles')), findsOneWidget);
+      await tester.pump(celebrateDuration);
+      expect(scaleOf(tester), 1);
+      expect(find.byKey(const Key('bubbles')), findsNothing);
+      // Staying at 100% does not hop again.
+      await pumpTile(
+        tester,
+        SoftTile(tile: tile(), size: TileSize.small, complete: true),
+      );
+      await tester.pump(celebrateDuration * 0.3);
+      expect(find.byKey(const Key('bubbles')), findsNothing);
+    });
+
+    testWidgets('already complete when shown: no hop', (tester) async {
+      await pumpTile(
+        tester,
+        SoftTile(tile: tile(), size: TileSize.small, complete: true),
+      );
+      await tester.pump(celebrateDuration * 0.3);
+      expect(find.byKey(const Key('bubbles')), findsNothing);
+    });
+
+    testWidgets('reduced motion: no hop, no bubbles', (tester) async {
+      await pumpTile(
+        tester,
+        SoftTile(tile: tile(), size: TileSize.small, reduceMotion: true),
+      );
+      await pumpTile(
+        tester,
+        SoftTile(
+          tile: tile(),
+          size: TileSize.small,
+          reduceMotion: true,
+          complete: true,
+        ),
+      );
+      await tester.pump(celebrateDuration * 0.3);
+      expect(find.byKey(const Key('bubbles')), findsNothing);
+    });
+  });
+
   group('SoftBody behaviours', () {
     SoftBody body() => SoftBody(size: const Size(178, 160), radius: 22);
 
