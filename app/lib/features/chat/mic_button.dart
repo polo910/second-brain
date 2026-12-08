@@ -57,7 +57,7 @@ class _MicButtonState extends ConsumerState<MicButton> {
       onPressed: _toggle,
       icon: Icon(
         _listening ? Icons.stop_circle_outlined : Icons.mic_none,
-        color: _listening ? tokens.accent : tokens.textMuted,
+        color: _listening ? tokens.accentStrong : tokens.textMuted,
       ),
     );
   }

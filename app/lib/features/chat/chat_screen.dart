@@ -168,7 +168,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   IconButton(
                     tooltip: l10n.chatSend,
                     onPressed: busy ? null : _send,
-                    icon: Icon(AppIcons.paperPlane, color: tokens.accent),
+                    // Accent as an icon color is accentStrong (spec 6).
+                    icon: Icon(
+                      AppIcons.paperPlane,
+                      color: busy ? tokens.textMuted : tokens.accentStrong,
+                    ),
                   ),
                 ],
               ),
