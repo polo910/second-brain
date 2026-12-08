@@ -240,8 +240,8 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 - [x] 17.1 Metryka tworzona w apce (suwak) dostaje id wyznaczony z (użytkownik, klucz) (UUID v5), bo `metrics` ma `unique (user_id, key)` — ruch suwaka nowej metryki na dwóch urządzeniach offline daje jedną metrykę, a wpis dnia wskazuje istniejący rekord. Decyzja, test.
 - [x] 17.2 Test kontraktu: wartości używane przez apkę (odcienie, rozmiary, `pinned`, `attention`, `state` kafelka, motywy, rodzaje wpisów, `due_window`, kategorie i status spiżarni) mieszczą się w listach `check` z 9.2 (test czyta `docs/spec.md`).
-- [ ] 17.3 Test: lokalna baza Drift ma każdą kolumnę z 9.2 dla każdej synchronizowanej tabeli (inaczej `applyRemoteRows` po cichu gubi kolumnę).
-- [ ] 17.4 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
+- [x] 17.3 Test: lokalna baza Drift ma każdą kolumnę z 9.2 dla każdej synchronizowanej tabeli (inaczej `applyRemoteRows` po cichu gubi kolumnę).
+- [x] 17.4 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
 
 ## Blokery
 
@@ -442,3 +442,5 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · Etap 17 rozpisany (audyt 9.2: schemat zgodny; id metryki z suwaka, testy kontraktu wartości i kolumn).
 - 2026-12-08 · 17.1 gotowe: nowa metryka z suwaka dostaje id `metricIdFor(użytkownik, klucz)` (UUID v5). Wcześniej losowe id: ten sam suwak nowej metryki na dwóch urządzeniach offline dawał dwie metryki o tym samym kluczu — serwer odrzucał drugą, a wpis dnia z drugiego urządzenia wskazywał nieistniejący rekord. Test: dwa urządzenia → jedna metryka i jeden wpis na serwerze. Decyzja w `docs/decisions.md`. Testy 555, analyze czysto. Na telefonie: pierwszy ruch suwaka Energii na nowym koncie — wartość zostaje po synchronizacji i ponownym uruchomieniu.
 - 2026-12-08 · 17.2 gotowe: `app/test/data/schema_contract_test.dart` czyta listy `check` z 9.2 w `docs/spec.md` i sprawdza enumy kafelka (odcień, rozmiar, `pinned`, `attention`, `state`), motywy oraz wartości zapisywane w `lib/` (`kind`, `status`, `state`, `due_window`, `category`, `schedule_kind`, `platform`). Wszystko zgodne (test łapie złą wartość — sprawdzone). Testy 558, analyze czysto. Na telefonie: nic.
+- 2026-12-08 · 17.3 gotowe: test w `schema_contract_test.dart` — dla każdej tabeli z `syncedTables` każda kolumna z 9.2 istnieje w lokalnej bazie Drift (inaczej pobieranie po cichu gubi kolumnę). Zgodne. Testy 559, analyze czysto. Na telefonie: nic.
+- 2026-12-08 · 17.4 gotowe — podsumowanie etapu 17 (audyt 9.2). Schemat w migracjach i lokalna baza zgodne ze specyfikacją; jedyna zmiana zachowania: id nowej metryki z suwaka z (użytkownik, klucz). Do obejrzenia na telefonie: pierwszy ruch suwaka Energii na świeżym koncie zostaje po synchronizacji; to samo na dwóch urządzeniach — jedna metryka. Testy 559, analyze czysto. Etap 17 zamknięty.

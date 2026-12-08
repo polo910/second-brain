@@ -1,6 +1,10 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:second_brain/data/local_db.dart';
+import 'package:second_brain/data/sync.dart';
 import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/theme/tokens.dart';
 
@@ -85,5 +89,32 @@ void main() {
     expect(seen, greaterThan(0), reason: 'the scan found the writes');
     expect(bad, isEmpty);
     expect(checks['platform'], {'android', 'ios'});
+  });
+
+  test('local db keeps every 9.2 column of every synced table', () {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = LocalDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    final local = {
+      for (final t in db.allTables)
+        t.actualTableName: {for (final c in t.$columns) c.name},
+    };
+    final column = RegExp(
+      r'^\s+([a-z_]+)\s+(uuid|text|int|smallint|boolean|date|time|'
+      r'timestamptz|jsonb|numeric|real|bigint)\b',
+      multiLine: true,
+    );
+    final missing = <String>[];
+    for (final table in syncedTables.keys) {
+      final start = schema.indexOf(RegExp('create table $table\\b'));
+      expect(start, isNot(-1), reason: table);
+      final body = schema.substring(start, schema.indexOf('\n);', start));
+      final cols = [for (final m in column.allMatches(body)) m.group(1)!];
+      expect(cols, contains('id'), reason: '$table parsed');
+      for (final c in cols) {
+        if (!(local[table]?.contains(c) ?? false)) missing.add('$table.$c');
+      }
+    }
+    expect(missing, isEmpty);
   });
 }
