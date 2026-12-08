@@ -212,6 +212,19 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 14.2 Jeden pomiar: pojedynczy sześciokąt i liczba, bez linii i pola. Test malowania i widgetu. Spec 7
 - [x] 14.3 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
 
+## Etap 15 — Ulepszenia (audyt specyfikacji 8.4–8.6)
+
+Źródło: audyt specyfikacji, sekcje 8.4 (struktura), 8.5 (kontrakt API) i 8.6 (offline i synchronizacja). Już zgodne: limit 2000 znaków w chacie i „Wrzuć coś…”, zdjęcie 1568 px bez EXIF, komunikat chatu offline. Brakuje albo niesprawdzone:
+
+- [ ] 15.1 Strefa czasowa przy starcie: porównać strefę urządzenia z `profiles.timezone`; przy różnicy zaktualizować profil i przeplanować powiadomienia. Źródło strefy urządzenia za interfejsem (podmienialne w testach; ewentualna wtyczka — decyzja). Test z fałszywą strefą: różnica → aktualizacja + przeplanowanie, ta sama → nic. Spec 8.6
+- [ ] 15.2 Ponowienie po zerwanym strumieniu chatu wysyła ten sam `client_msg_id` (idempotencja). Test z `FakeChatApi`. Spec 8.5
+- [ ] 15.3 Odhaczenie i edycja offline: zapis lokalny + wpis w `outbox` z UUID nadanym w apce; ponowne wysłanie tej samej operacji jest bezpieczne (upsert po `id`). Test. Spec 8.6
+- [ ] 15.4 Konflikt przy pobieraniu: wygrywa nowszy `updated_at` (starszy rekord z serwera nie nadpisuje nowszej lokalnej zmiany). Test. Spec 8.6
+- [ ] 15.5 Usuwanie w apce zawsze miękkie: usunięcie wpisu ustawia `deleted_at` (lokalnie i w outbox), wiersz zostaje do „Cofnij”. Test. Spec 8.6
+- [ ] 15.6 `quick_add` z `fallback: true` (wpis w inbox): komunikat jak w specyfikacji i „Cofnij” dalej działa. Test. Spec 8.5
+- [ ] 15.7 Struktura katalogów zgodna z 8.4 (test listujący wymagane katalogi app i supabase/functions). Spec 8.4
+- [ ] 15.8 Podsumowanie etapu w Dzienniku: co obejrzeć na telefonie.
+
 ## Blokery
 
 - 2026-12-08 · Do dostrojenia na telefonie (nie blokuje): fizyka kafelków działa, ale wymaga dostrojenia — ścianki lekko migoczą (przyczyny migotania przy przeciąganiu usunięte w 9.1, do sprawdzenia). Parametry są w kodzie w `SoftBodyParams` (`app/lib/tiles/soft_body.dart`), a na żywo można je zmieniać na ukrytym ekranie „Strojenie fizyki” (Ustawienia w trybie demo).
@@ -232,7 +245,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08).
+Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-12-08), 5.1 i 5.4 (2026-12-08), 6 (2026-12-08), 7 (2026-12-08), 8.4–8.6 (2026-12-08).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -393,3 +406,5 @@ Przejrzane źródła: Blokery (2026-12-08); audyt specyfikacji: 5.2–5.3 (2026-
 - 2026-12-08 · Etap 14 rozpisany (audyt sekcji 7; większość już zgodna i pod testami, stąd 3 zadania). 14.1 gotowe: wykres z więcej niż 12 kubełkami łączy kolejne kubełki w równe serie (wg `agg`), więc pokazuje cały zakres w 6–12 punktach; wcześniej ucinał starsze punkty (20 dni → widać było tylko 12 ostatnich). Decyzja w `docs/decisions.md`. Testy: 20 dni → 10 punktów od pierwszego do ostatniego dnia, 40 dni (`avg`, `sum`) → 6–12 punktów, suma zachowana. Testy 537, analyze czysto. Na telefonie: wykres metryki z codziennymi pomiarami przez kilka tygodni — linia obejmuje cały okres, podpisy miesięcy pasują.
 - 2026-12-08 · 14.2 gotowe: jeden pomiar — test malowania (dokładnie jeden kształt: sześciokąt, bez linii i pola) i widgetu (liczba „80 kg”, bez zdania zachęty). Zachowanie już było zgodne, bez zmian w kodzie. Testy 539, analyze czysto. Na telefonie: nowa metryka po pierwszym zapisie — jeden sześciokąt i duża liczba.
 - 2026-12-08 · 14.3 gotowe — podsumowanie etapu 14 (audyt sekcji 7), do obejrzenia na telefonie: (1) wykres metryki z codziennymi pomiarami przez kilka tygodni obejmuje cały zakres (wcześniej tylko 12 ostatnich dni), podpisy miesięcy pasują; (2) pierwszy pomiar nowej metryki — jeden sześciokąt i liczba. Testy 539, analyze czysto. Etap 14 zamknięty.
+- 2026-12-08 · Etap 15 rozpisany (audyt 8.4–8.6): brak sprawdzania strefy czasowej przy starcie (8.6) i zadania sprawdzające idempotencję, outbox, konflikty, miękkie usuwanie, fallback `quick_add`, strukturę katalogów.
+- 2026-12-08 · Koniec sesji: zrobione etapy 12 (audyt 5.1 i 5.4: opis bloków dla czytnika w panelu, przełącznik „Wibracje”, zapamiętane „Ogranicz ruch”/„Wibracje”, miary kafelka, kropka attention, panel przy tekście 200% — jeden węzeł czytnika na wpis), 13 (audyt 6: tokeny = tabela, odcień nowego kafelka ≠ ostatni (backend), zapamiętany motyw od pierwszej klatki, brak czerwieni i czytelny tekst błędu, `accentStrong` dla ikon „Wyślij”/mikrofonu, kolor fokusu) i 14 (audyt 7: wykres łączy kubełki ponad 12 zamiast ucinać, test jednego pomiaru); naprawiony test `refresh_test` zależny od daty. Rozpisany etap 15 (audyt 8.4–8.6), nic z niego nie zaczęte. Zablokowane: nic nowego. Na telefonie: listy z wpisów 12.7, 13.7 i 14.3. Testy 539, analyze czysto, `supabase/tests/run.sh` zielone.
