@@ -33,14 +33,26 @@ class ListEntry {
     required this.label,
     this.done = false,
     this.source = EntrySource.sample,
+    this.weekCount,
+    this.weekGoal,
   });
   final String id;
   final String label;
   final bool done;
   final EntrySource source;
 
-  ListEntry copyWith({bool? done}) =>
-      ListEntry(id: id, label: label, done: done ?? this.done, source: source);
+  /// A quota routine's progress, "2 z 3 w tym tygodniu" (spec 9.1).
+  final int? weekCount;
+  final int? weekGoal;
+
+  ListEntry copyWith({bool? done}) => ListEntry(
+    id: id,
+    label: label,
+    done: done ?? this.done,
+    source: source,
+    weekCount: weekCount,
+    weekGoal: weekGoal,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -48,10 +60,12 @@ class ListEntry {
       other.id == id &&
       other.label == label &&
       other.done == done &&
-      other.source == source;
+      other.source == source &&
+      other.weekCount == weekCount &&
+      other.weekGoal == weekGoal;
 
   @override
-  int get hashCode => Object.hash(id, label, done, source);
+  int get hashCode => Object.hash(id, label, done, source, weekCount, weekGoal);
 }
 
 /// Data for `checklist` and `chips`.

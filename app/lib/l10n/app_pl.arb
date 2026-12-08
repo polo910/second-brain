@@ -44,6 +44,18 @@
       }
     }
   },
+  "quotaProgress": "{count} z {goal} w tym tygodniu",
+  "@quotaProgress": {
+    "description": "Progress of a routine done N times a week (spec 9.1)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
   "moreEntries": "+{count} więcej",
   "@moreEntries": {
     "description": "Hidden entries in a tile",

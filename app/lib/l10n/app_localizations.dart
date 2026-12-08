@@ -139,6 +139,12 @@ abstract class AppLocalizations {
   /// **'{percent}%'**
   String progressPercent(int percent);
 
+  /// Progress of a routine done N times a week (spec 9.1)
+  ///
+  /// In pl, this message translates to:
+  /// **'{count} z {goal} w tym tygodniu'**
+  String quotaProgress(int count, int goal);
+
   /// Hidden entries in a tile
   ///
   /// In pl, this message translates to:

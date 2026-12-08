@@ -306,6 +306,26 @@ void main() {
         isNot(contains('g')),
         reason: 'quota of 2 already met this week',
       );
+
+      // List entries carry the week's progress only for quota routines.
+      final entries = s.routineEntries(s.dueToday());
+      final g = entries.firstWhere((e) => e.id == 'g');
+      expect([g.weekCount, g.weekGoal], [2, 2]);
+      final h = entries.firstWhere((e) => e.id == 'h');
+      expect([h.weekCount, h.weekGoal], [null, null]);
+      final monday = BlockSources(
+        SourceSnapshot(
+          routines: snap.routines,
+          logs: snap.logs.take(2).toList(),
+        ),
+        DateTime(2026, 11, 23, 20),
+      );
+      final early = monday.routineEntries(monday.dueToday());
+      expect(
+        [early.firstWhere((e) => e.id == 'g').weekCount],
+        [1],
+        reason: 'only Monday counted on Monday',
+      );
     });
 
     test('events: countdown to the nearest, yearly and 29 February', () {

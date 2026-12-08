@@ -263,6 +263,8 @@ class BlockSources {
           label: r.title,
           done: loggedToday(r),
           source: EntrySource.routine,
+          weekCount: r.scheduleKind == 'quota' ? _logsThisWeek(r) : null,
+          weekGoal: r.scheduleKind == 'quota' ? (r.quotaCount ?? 1) : null,
         ),
     ];
   }

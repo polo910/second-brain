@@ -992,6 +992,41 @@ void main() {
       expect(height(pressed), lessThan(height(still)));
     });
   });
+
+  testWidgets('quota routine row shows week progress, read with the label', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpBlock(
+      tester,
+      ChecklistRow(
+        entry: const ListEntry(
+          id: 'g',
+          label: 'Trening',
+          source: EntrySource.routine,
+          weekCount: 2,
+          weekGoal: 3,
+        ),
+        onTap: () {},
+      ),
+    );
+    expect(find.text('Trening'), findsOneWidget);
+    expect(find.text('2 z 3 w tym tygodniu'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Trening, 2 z 3 w tym tygodniu'),
+      findsOneWidget,
+    );
+
+    await pumpBlock(
+      tester,
+      ChecklistRow(
+        entry: const ListEntry(id: 'z', label: 'Zęby'),
+        onTap: () {},
+      ),
+    );
+    expect(find.textContaining('w tym tygodniu'), findsNothing);
+    handle.dispose();
+  });
 }
 
 // Texts of the "+N więcej" lines the list column actually shows.

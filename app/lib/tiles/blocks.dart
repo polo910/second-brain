@@ -416,10 +416,15 @@ class ChecklistRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppColors.of(context);
     final style = Theme.of(context).textTheme.bodyMedium!;
+    final goal = entry.weekGoal;
+    final progress = goal == null
+        ? null
+        : AppLocalizations.of(context)
+              .quotaProgress(entry.weekCount ?? 0, goal);
     return Semantics(
       container: true,
       checked: entry.done,
-      label: entry.label,
+      label: progress == null ? entry.label : '${entry.label}, $progress',
       excludeSemantics: true,
       onTap: onTap,
       child: InkWell(
@@ -441,6 +446,18 @@ class ChecklistRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (progress != null) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    progress,
+                    style: Theme.of(context).textTheme.bodySmall!
+                        .copyWith(color: tokens.textMuted),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

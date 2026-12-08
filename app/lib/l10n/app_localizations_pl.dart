@@ -38,6 +38,11 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String quotaProgress(int count, int goal) {
+    return '$count z $goal w tym tygodniu';
+  }
+
+  @override
   String moreEntries(int count) {
     return '+$count więcej';
   }
