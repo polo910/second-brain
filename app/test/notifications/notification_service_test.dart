@@ -139,6 +139,28 @@ void main() {
     expect(s.permissionAsks, 0);
   });
 
+  test('a routine done today is not reminded today, again tomorrow', () async {
+    final db = memoryDb();
+    await db.applyRemoteRows('routines', [routine('r1')]);
+    await db.applyRemoteRows('routine_logs', [
+      {
+        'id': 'l1',
+        'user_id': 'u1',
+        'routine_id': 'r1',
+        'done_on': '2026-11-30',
+        'created_at': iso,
+      },
+    ]);
+    final s = FakeScheduler()..granted = true;
+    final planned = await NotificationService(db, s, l10n, () => now).refresh();
+    final days = {
+      for (final p in planned)
+        if (p.refs.contains('r1')) p.at.toIso8601String().substring(0, 10),
+    };
+    expect(days, isNot(contains('2026-11-30')));
+    expect(days, contains('2026-12-01'));
+  });
+
   test('profile: times with seconds, main block and hidden content', () {
     final input = plannerInput(
       Profile(

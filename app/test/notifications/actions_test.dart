@@ -2,9 +2,13 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show NotificationResponse, NotificationResponseType;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/notifications/actions.dart';
+import 'package:second_brain/notifications/notification_service.dart'
+    show handleAction;
 import 'package:second_brain/notifications/planner.dart';
 
 import '../helpers/fake_scheduler.dart';
@@ -144,6 +148,48 @@ void main() {
       expect(s.extra.single.refs, ['r1']);
       expect(s.extra.single.at, DateTime.utc(2026, 12, 1, 18, 30));
       expect(await db.select(db.routineLogs).get(), isEmpty);
+    },
+  );
+
+  test(
+    'a button tap goes to the action; a plain tap only opens the app',
+    () async {
+      final db = await seeded();
+      final s = FakeScheduler();
+      final now = DateTime.utc(2026, 11, 30, 9);
+      final payload = encodePayload(
+        Planned(
+          id: 1,
+          at: _at,
+          title: 'Pranie',
+          body: null,
+          refs: const ['i1'],
+        ),
+      );
+      await handleAction(
+        db,
+        s,
+        NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+          payload: payload,
+        ),
+        () => now,
+      );
+      expect((await db.select(db.items).getSingle()).doneAt, isNull);
+
+      await handleAction(
+        db,
+        s,
+        NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
+          actionId: actionDone,
+          payload: payload,
+        ),
+        () => now,
+      );
+      expect((await db.select(db.items).getSingle()).doneAt, isNotNull);
     },
   );
 }

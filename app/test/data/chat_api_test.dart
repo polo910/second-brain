@@ -53,6 +53,21 @@ void main() {
     expect((events.single as ChatDone).messageId, 'm1');
   });
 
+  test('SSE parser: error codes from the server; without a code it is '
+      'llm_unavailable, retry only when the server says so', () async {
+    final events = await parseChatSse(
+      chunks([
+        'event: error\ndata: {"code":"rate_limited","retryable":true}\n\n',
+        'event: error\ndata: {}\n\n',
+        'event: error\ndata: {"code":"invalid_input","retryable":false}\n\n',
+      ]),
+    ).toList();
+    expect(
+      [for (final e in events.cast<ChatFailure>()) '${e.code}:${e.retryable}'],
+      ['rate_limited:true', 'llm_unavailable:false', 'invalid_input:false'],
+    );
+  });
+
   test('request body follows spec 8.5', () {
     expect(
       const ChatRequest(clientMsgId: 'c', text: 'hej', tileId: 't').toJson(),
