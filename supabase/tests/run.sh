@@ -52,6 +52,15 @@ done
 # Edge Function tests (Deno via npx, nothing installed globally).
 deno_cmd=(npx -y deno@2.9.6)
 if command -v deno >/dev/null 2>&1; then deno_cmd=(deno); fi
+# Lint and type-check the functions and their tests (nothing else does).
+if (cd "$root/functions" && "${deno_cmd[@]}" lint --quiet --config deno.json . "$here/functions/" \
+      && "${deno_cmd[@]}" check --quiet --config deno.json ./*/index.ts) >"$work/lint" 2>&1; then
+  echo "ok   lint and type check"
+else
+  echo "FAIL lint and type check"
+  grep -v 'npm notice' "$work/lint"
+  failed=1
+fi
 if (cd "$root/functions" && PG_TEST_URL="postgres://postgres@localhost:$port/postgres" "${deno_cmd[@]}" test --quiet --config deno.json \
       --allow-env --allow-net=localhost --allow-read="$root/.." "$here/functions/") >"$work/deno" 2>&1; then
   echo "ok   functions ($(grep -Eo '[0-9]+ passed' "$work/deno" | tail -1))"
