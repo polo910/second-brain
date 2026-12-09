@@ -660,6 +660,55 @@ void main() {
     expect(tester.widget<OutlinedButton>(up).onPressed, isNotNull);
   });
 
+  testWidgets('tint stays with the tile: drag, move buttons, size (33.3)', (
+    tester,
+  ) async {
+    final c = await pumpDashboard(tester);
+    Map<String, TileTint> tints() => {
+      for (final t in c.read(dashboardTilesProvider)) t.id: t.tint,
+    };
+    final before = tints();
+    expect(before.values.toSet().length, greaterThan(1));
+
+    await openToday(tester);
+    await tester.tap(find.text('Przesuń niżej'));
+    await settle(tester);
+    expect(tints(), before, reason: 'move down');
+    await tester.tap(find.text('Mały'));
+    await settle(tester);
+    expect(tileById(c, 'sample-today').size, TileSize.small);
+    expect(tints(), before, reason: 'size');
+    Navigator.of(tester.element(find.byType(TileDetailSheet))).pop();
+    await settle(tester, frames: 40);
+
+    final order = draggableOrder(c.read(dashboardTilesProvider));
+    final drag = await tester.startGesture(
+      tester.getCenter(find.text('Siłownia')),
+    );
+    await tester.pump(dragDelay + const Duration(milliseconds: 50));
+    for (var i = 0; i < 10; i++) {
+      await drag.moveBy(const Offset(0, 50));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await drag.up();
+    await settle(tester, frames: 60);
+    expect(draggableOrder(c.read(dashboardTilesProvider)), isNot(order));
+    expect(tints(), before, reason: 'drag');
+    // The painted tile keeps its tint too.
+    expect(
+      tester
+          .widget<SoftTile>(
+            find.ancestor(
+              of: find.text('Siłownia'),
+              matching: find.byType(SoftTile),
+            ),
+          )
+          .tile
+          .tint,
+      before['sample-gym'],
+    );
+  });
+
   testWidgets('"Powiedz AI" opens the chat about this tile', (tester) async {
     final api = FakeChatApi();
     final c = await pumpDashboard(

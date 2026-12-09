@@ -392,8 +392,8 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 - [x] 33.1 Zmiana motywu na pulpicie: rysowane kafelki (odcień tła kafelka, tekst) przechodzą płynnie razem z motywem — w połowie przejścia kolor jest pośredni, bez skoku. Test. Spec 6
 - [x] 33.2 Strażnik: kolory w `lib/` tylko z tokenów (poza `lib/theme/` brak `Color(0x…)` i `Colors.*` oprócz przezroczystego i białych odblasków kryształu/bąbelków), `positive`/`gentle` tylko jako wypełnienia, nie kolor tekstu. Test. Spec 6
-- [ ] 33.3 Odcień kafelka nie zmienia się przy przeciąganiu, przyciskach „Przesuń wyżej/niżej” ani zmianie rozmiaru. Test. Spec 6
-- [ ] 33.4 Podsumowanie etapu w Dzienniku.
+- [x] 33.3 Odcień kafelka nie zmienia się przy przeciąganiu, przyciskach „Przesuń wyżej/niżej” ani zmianie rozmiaru. Test. Spec 6
+- [x] 33.4 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -674,3 +674,5 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-09 · 32.5: etap 32 (audyt 5.3–5.4, drugi przegląd) zamknięty — suwak na pulpicie jest osobną kontrolką dla czytnika ekranu (a liczba w etykiecie kafelka), „Ogranicz ruch” włączone w trakcie animacji przerywa podskok i drgania, trasa chatu czyta przełącznik apki wprost; pod testami akcje czytnika w panelu i zbiorczy przebieg bez skalowania. Na telefonie: TalkBack na kafelku Energia (pulpit), „Ogranicz ruch” w apce w trakcie drgania kafelka i przy otwieraniu „Rozmowy”.
 - 2026-12-09 · 33.1: test na pulpicie w pełnej apce: Pudrowy → Chłodny, po 200 ms tło kafelka Siłownia (odcień sky w `SoftTilePainter`) i kolor tytułu są pośrednie, po 450 ms docelowe. Poprawka niepotrzebna. Uwaga: przy przejściu jasny ↔ Ciemny cienie zamieniają się na poświatę w połowie przejścia (flaga `isDark` nie miesza się) — do obejrzenia. Na telefonie: zmiana motywu na Ciemny i z powrotem przy widocznym pulpicie — czy zamiana cienia na poświatę nie razi.
 - 2026-12-09 · 33.2: strażnik `token_colors_test.dart` — brak literałów kolorów poza `lib/theme/` (wyjątek: białe odblaski kryształu i bąbelków); na pulpicie i w panelu (Pudrowy, Ciemny) każdy tekst jest w `text`/`textMuted`/`accentStrong`/`onAccent`. Znalezione: wybrany rozmiar („Duży”) w panelu miał tekst w kolorze `surface` na `accentStrong` (domyślne Material) — teraz wybrany segment to wypełnienie `accent` z tekstem `onAccent`, niewybrane w `text` (motyw, więc wszędzie). Goldeny panelu kafelka odświeżone (7 plików). Na telefonie: panel kafelka → Rozmiar, wybrany segment w każdym motywie (jasny akcent, ciemny napis).
+- 2026-12-09 · 33.3: test — odcienie wszystkich kafelków bez zmian po „Przesuń niżej”, zmianie rozmiaru na Mały i przeciągnięciu Siłowni na inne miejsce (także odcień w narysowanym kafelku). Poprawka niepotrzebna. Na telefonie: nic nowego.
+- 2026-12-09 · 33.4: etap 33 (audyt 6, drugi przegląd) zamknięty — naprawione: wybrany segment rozmiaru w panelu (tekst `surface` na `accentStrong` → `onAccent` na `accent`); pod testami: płynna zmiana motywu na rysowanych kafelkach, kolory tylko z tokenów, tekst tylko w kolorach tekstowych, odcień stały przy przestawianiu. Na telefonie: zmiana motywu przy widocznym pulpicie (szczególnie jasny ↔ Ciemny: cień → poświata w połowie przejścia), wybrany rozmiar w panelu we wszystkich motywach.
