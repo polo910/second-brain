@@ -17,6 +17,12 @@ DateTime userDay(DateTime now, String rollover) {
   return DateTime(now.year, now.month, now.day - (before ? 1 : 0));
 }
 
+/// [day] moved by [n] calendar days (negative: back). Never `Duration`:
+/// on clock-change days 24 h is not a day (00:00 − 24 h = 23:00 of the
+/// day before last).
+DateTime shiftDays(DateTime day, int n) =>
+    DateTime(day.year, day.month, day.day + n);
+
 String isoDay(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
@@ -150,7 +156,7 @@ class BlockSources {
   /// estimate passes within a day or already has.
   bool runningOut(PantryItem p) =>
       p.estimatedGoneAt != null &&
-      !p.estimatedGoneAt!.isAfter(now.add(const Duration(days: 1)));
+      !p.estimatedGoneAt!.isAfter(now.add(const Duration(hours: 24)));
 
   /// In-stock products; `running_out` only those probably ending, the
   /// soonest first. Tapping one marks it gone.
@@ -249,7 +255,7 @@ class BlockSources {
   }
 
   int _logsThisWeek(Routine r) {
-    final monday = today.subtract(Duration(days: today.weekday - 1));
+    final monday = shiftDays(today, -(today.weekday - 1));
     final from = isoDay(monday);
     return snap.logs
         .where((l) => l.routineId == r.id && l.doneOn.compareTo(from) >= 0)
@@ -314,7 +320,7 @@ class BlockSources {
   /// Live entries of a metric within the last [rangeDays] user days, as
   /// (user day, entry), oldest first.
   List<(DateTime, MetricEntry)> _entriesIn(Metric m, int rangeDays) {
-    final from = today.subtract(Duration(days: rangeDays - 1));
+    final from = shiftDays(today, -(rangeDays - 1));
     final list =
         [
             for (final e in snap.metricEntries)
@@ -347,7 +353,7 @@ class BlockSources {
     final entries = _entriesIn(m, source.rangeDays ?? 56);
     for (final (day, e) in entries) {
       final start = source.bucket == 'week'
-          ? day.subtract(Duration(days: day.weekday - 1))
+          ? shiftDays(day, -(day.weekday - 1))
           : day;
       (buckets[start] ??= []).add(e);
     }
@@ -397,9 +403,7 @@ class BlockSources {
     for (final (day, e) in _entriesIn(m, 7)) {
       (byDay[isoDay(day)] ??= []).add(e.value);
     }
-    final days = [
-      for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i)),
-    ];
+    final days = [for (var i = 6; i >= 0; i--) shiftDays(today, -i)];
     return MetricSeriesData(
       label: m.label,
       unit: m.unit,
@@ -455,17 +459,14 @@ class BlockSources {
         return null;
     }
     final last7 = [
-      for (var i = 6; i >= 0; i--)
-        days.contains(isoDay(today.subtract(Duration(days: i)))),
+      for (var i = 6; i >= 0; i--) days.contains(isoDay(shiftDays(today, -i))),
     ];
     // Today may still be open: the streak counts from yesterday then.
     var streak = 0;
-    var d = days.contains(_today)
-        ? today
-        : today.subtract(const Duration(days: 1));
+    var d = days.contains(_today) ? today : shiftDays(today, -1);
     while (days.contains(isoDay(d))) {
       streak++;
-      d = d.subtract(const Duration(days: 1));
+      d = shiftDays(d, -1);
     }
     return StatData(
       value: value,

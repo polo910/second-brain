@@ -764,6 +764,14 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 82.1 Cisza nocna w akcjach powiadomień liczona z lokalnej godziny zegarowej (`localMinuteOfDay`, nie z czasu od północy). Test najpierw nie przechodził. Testy: 31.10.2027 21:00 → 22:00 tego dnia; 28.03.2027 07:20 → 08:20 tego dnia (Europe/Warsaw).
 - [x] 82.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 83 — Ulepszenia (odporność, dziewiąty przegląd)
+
+Źródło: odporność (dziewiąty przegląd). Wcześniej w tym przeglądzie bez braków: Blokery; audyt 1–7 (scenariusz C — otwarcie czatu z podsumowaniem czeka na Firebase; `next_up` chowany także po `routine_id`; „Cofnij” po usunięciu pomiaru; brak czerwieni w motywie); pokrycie (niepokryte tylko nakładki na Supabase i wtyczki); spójność i wydajność (etapy 81–82). Niezgodne z 4.2 i 7 przy skrajnych strefach (zmiana czasu): klocki liczyły dni wstecz jako `dzień − N × 24 h` na lokalnej północy — przez tydzień po 28.03 w strefie z czasem letnim „ostatnie 7 dni” i seria „X dni z rzędu” pomijały 28.03 (a 27.03 liczyły dwa razy), na wykresie tygodniowym energii dzień się dublował. Ułożone 2026-12-09:
+
+- [x] 83.1 `shiftDays` (kalendarzowo) w `block_sources.dart` i danych demo. Test: wpisy 26, 27, 29, 30.03.2027 (bez 28) → ostatnie 7 dni z dziurą 28.03, seria 2; w pliku nie ma `Duration(days`. Test najpierw nie przechodził (z `TZ=Europe/Warsaw`).
+- [ ] 83.2 „Jutro” w powiadomieniu o rutynie w dzień zmiany czasu przychodzi o tej samej godzinie na zegarze (nie +24 h). Test: 30.10.2027 18:30 → 31.10 18:30 czasu lokalnego.
+- [ ] 83.3 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -790,7 +798,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, ósmy przegląd, 2026-12-09; siódmy przegląd zamknięty etapami 74–78): Blokery (2026-12-09, bez zmian); audyt 5.2–5.4 i 3 (2026-12-09, etap 79: widget „Na dziś” o nowej dobie) ; audyt 4.1–4.4 (2026-12-09, bez braków: limit `attention` pilnuje `refresh_tiles`, jedyne miejsce, które go ustawia) ; audyt 1–2 i 4.5–7 (2026-12-09, bez braków); pokrycie (2026-12-09, bez luk w logice); odporność (2026-12-09, etap 80: przebudowa po 04:00 nie zasłania nowej doby; dane poprzedniego konta czyszczone przy logowaniu innego); punkty „Na telefonie” (2026-12-09, bez braków: 79.1–80.2 pod testami, reszta z kontem); spójność (2026-12-09, etap 81: dalsze reguły analizatora); wydajność (2026-12-09, bez braków); audyt 8–11 (2026-12-09, etap 82: „Za godzinę” w dni zmiany czasu) — następny: audyt 12, potem od nowa (dziewiąty przegląd).
+Przejrzane źródła (od nowa, dziewiąty przegląd, 2026-12-09; ósmy przegląd zamknięty etapami 79–82): Blokery (2026-12-09, bez zmian — Sentry, strojenie fizyki i identyfikatory sklepów wymagają konta, telefonu albo decyzji właściciela); audyt 1–7 (2026-12-09, bez braków); pokrycie (2026-12-09, bez luk w logice); odporność (2026-12-09, etap 83: dni przy zmianie czasu) — następny: audyt 8–12, potem punkty „Na telefonie”.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1163,3 +1171,4 @@ Przejrzane źródła (od nowa, ósmy przegląd, 2026-12-09; siódmy przegląd za
 - 2026-12-09 · 81.1: 14 nowych reguł analizatora (lista w `structure_test.dart`), 2 poprawki cudzysłowów w testach; `join_return_with_assignment` pominięta (fałszywy alarm przy `late final`). Na telefonie: nic.
 - 2026-12-09 · 81.2–81.3: etap 81 (spójność, ósmy przegląd) zamknięty — 16 nowych reguł analizatora, 57 poprawek importów i zbędnych argumentów; test pilnuje, że klucze konfiguracji (`SUPABASE_URL`, Google, polityka prywatności) dalej są czytane z `--dart-define`. Na telefonie: nic nowego (przy następnej kompilacji z `.env` — logowanie Google i link do polityki prywatności działają jak wcześniej).
 - 2026-12-09 · 82.1–82.2: etap 82 (audyt 8–11, ósmy przegląd) zamknięty — „Za godzinę” w powiadomieniu w dni zmiany czasu liczy ciszę nocną z godziny na zegarze (wcześniej 31.10 o 21:00 przenosiło przypomnienie na rano, a 28.03 rano planowało je w przeszłości). Test najpierw nie przechodził. Na telefonie: trudne do sprawdzenia ręcznie poza dniami zmiany czasu — 31.10.2027 wieczorem „Za godzinę” przed 21:30 przychodzi po godzinie, nie rano.
+- 2026-12-09 · 83.1: seria „X dni z rzędu”, „ostatnie 7 dni” i tygodniowy wykres energii nie gubią ani nie dublują dnia po zmianie czasu (wcześniej przez tydzień po 28.03 dzień 28.03 wypadał, a 27.03 liczył się dwa razy — także w trybie demo). Test najpierw nie przechodził (z `TZ=Europe/Warsaw`). Na telefonie: do sprawdzenia tylko po 28.03.2027 — kafelek z serią i 7 kropkami ma 7 różnych dni.

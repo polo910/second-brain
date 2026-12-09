@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/block_sources.dart' show shiftDays;
 import '../../data/tile.dart';
 import '../../theme/tokens.dart';
 import '../../tiles/block_data.dart';
@@ -149,7 +150,7 @@ List<(DateTime, double)> sampleSquats(DateTime now) {
   return [
     for (final (i, d) in offsets.indexed)
       (
-        today.subtract(Duration(days: d)),
+        shiftDays(today, -d),
         60 + (i * 20 / (offsets.length - 1)).roundToDouble(),
       ),
   ];
@@ -160,15 +161,14 @@ List<BlockData> _gymData(DateTime now) {
   final squats = sampleSquats(now);
   final weeks = <DateTime, double>{};
   for (final (d, v) in squats) {
-    final start = d.subtract(Duration(days: d.weekday - 1));
+    final start = shiftDays(d, -(d.weekday - 1));
     weeks[start] = v > (weeks[start] ?? 0) ? v : weeks[start]!;
   }
   final points = [for (final w in weeks.entries) SeriesPoint(w.key, w.value)]
     ..sort((a, b) => a.day.compareTo(b.day));
   final days = {for (final (d, _) in squats) d};
   final last7 = [
-    for (var i = 6; i >= 0; i--)
-      days.contains(today.subtract(Duration(days: i))),
+    for (var i = 6; i >= 0; i--) days.contains(shiftDays(today, -i)),
   ];
   return [
     MetricSeriesData(
@@ -205,10 +205,7 @@ List<BlockData> _energyData(DateTime now, {required double? today}) {
       label: 'Energia',
       points: [
         for (var i = 6; i >= 0; i--)
-          SeriesPoint(
-            day.subtract(Duration(days: i)),
-            i == 0 ? (today ?? 0) : week[6 - i],
-          ),
+          SeriesPoint(shiftDays(day, -i), i == 0 ? (today ?? 0) : week[6 - i]),
       ],
     ),
   ];

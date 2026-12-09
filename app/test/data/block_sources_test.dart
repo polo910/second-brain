@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -781,6 +782,43 @@ void main() {
       expect(data.streak, 4);
       expect(data.last7, [false, false, false, true, true, true, true]);
     });
+  });
+
+  test('day counting survives the spring clock change: 28.03 is not '
+      'skipped in the streak and the last 7 days (run with '
+      'TZ=Europe/Warsaw to see it on a phone time zone)', () {
+    const b = model.Block(
+      type: model.BlockType.stat,
+      variant: 'streak',
+      source: model.Source(kind: model.SourceKind.routines, scope: 'tile'),
+    );
+    final snap = SourceSnapshot(
+      routines: [routine('r', 'Woda', tileId: 'water')],
+      logs: [
+        for (final d in [
+          '2027-03-26',
+          '2027-03-27',
+          '2027-03-29',
+          '2027-03-30',
+        ])
+          log('r', d),
+      ],
+    );
+    final data =
+        BlockSources(
+              snap,
+              DateTime(2027, 3, 30, 12),
+            ).forBlock(tile('water', [b]), b)!
+            as StatData;
+    // 24..30 March: done on 26, 27, 29, 30 — not on 28.
+    expect(data.last7, [false, false, true, true, false, true, true]);
+    expect(data.streak, 2);
+    // Calendar arithmetic only: a day minus 24 h lands on 23:00 of the
+    // day before on clock-change days.
+    expect(
+      File('lib/data/block_sources.dart').readAsStringSync(),
+      isNot(contains('Duration(days')),
+    );
   });
 
   group('pantry', () {
