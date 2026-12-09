@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/data/tile.dart';
+import 'package:second_brain/data/today_widget.dart';
 import 'package:second_brain/features/dashboard/block_values.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/sample_tiles.dart';
 import 'package:second_brain/tiles/block_data.dart';
 
+import '../../data/today_widget_test.dart' show FakeStore;
 import '../../helpers/pump_app.dart';
 
 /// Spec 4.2: "today" starts at `day_rollover` (04:00) and AI texts hide
@@ -81,6 +83,7 @@ void main() {
           ),
     );
     var now = DateTime(2026, 11, 24, 3, 50);
+    final store = FakeStore();
     final tiles = [
       sampleTiles[0],
       expiring(sampleTiles[1], DateTime(2026, 11, 24, 3, 55)),
@@ -90,6 +93,7 @@ void main() {
       const DashboardScreen(),
       overrides: [
         localDbProvider.overrideWithValue(db),
+        todayWidgetStoreProvider.overrideWithValue(store),
         clockProvider.overrideWithValue(() => now),
         dashboardTilesProvider.overrideWith(() => DashboardTiles(tiles)),
       ],
@@ -116,6 +120,9 @@ void main() {
     now = DateTime(2026, 11, 24, 4, 1);
     await tester.pump(const Duration(seconds: 31));
     expect(await today(), ['Pranie']);
+    // The home screen widget gets the new day too (not yesterday's data).
+    expect(store.saved.last['today_day'], '2026-11-24');
+    expect(store.saved.last['today_next'], 'Pranie');
     expect(find.text('Dziś odpoczynek. Pamiętaj o kreatynie.'), findsNothing);
 
     // Back from the background after a night: caught up on resume, not

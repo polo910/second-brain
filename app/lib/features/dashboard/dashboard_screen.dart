@@ -224,7 +224,11 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final rollover = profile?.dayRollover ?? '04:00';
     final stale = timeBoundaryPassed(from, now, rollover, tiles);
     if (!stale && dayPartOf(from) == dayPartOf(now)) return;
-    if (stale && db != null) ref.invalidate(computedBlockValuesProvider);
+    if (stale && db != null) {
+      ref.invalidate(computedBlockValuesProvider);
+      // The home screen widget shows the new day too (spec 3, stage 6).
+      ref.invalidate(todayWidgetSyncProvider);
+    }
     setState(() => _shownAt = now);
   }
 
