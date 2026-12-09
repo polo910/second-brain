@@ -187,7 +187,10 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   StreamSubscription<String>? _pushTokens;
   Timer? _tick;
 
-  /// The time the dashboard last showed (set on every build).
+  /// The time the clock-dependent state (block values, widget data,
+  /// greeting) was last brought up to date. Set on the first build and by
+  /// the clock check only — an unrelated rebuild after 04:00 (e.g. the
+  /// nightly refresh changing tiles) must not hide the new day from it.
   DateTime? _shownAt;
 
   @override
@@ -746,7 +749,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final tiles = ref.watch(dashboardTilesProvider);
     _dropStaleDrag(tiles);
     final now = ref.watch(clockProvider)();
-    _shownAt = now;
+    _shownAt ??= now;
     reduceMotion = reduceMotionOf(context, ref);
     // Turned on mid-wobble: no physics from now on (spec 5.3).
     if (reduceMotion) simulator.stopAll();

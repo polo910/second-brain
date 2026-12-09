@@ -140,6 +140,71 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a rebuild right after 04:00 (e.g. the nightly refresh '
+      'changing tiles) does not hide the new day from the clock check', (
+    tester,
+  ) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = LocalDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    await tester.runAsync(
+      () => db
+          .into(db.items)
+          .insert(
+            ItemsCompanion.insert(
+              id: 'i1',
+              userId: 'u1',
+              kind: 'task',
+              title: 'Pranie',
+              dueDate: const Value('2026-11-24'),
+            ),
+          ),
+    );
+    var now = DateTime(2026, 11, 24, 3, 50);
+    final store = FakeStore();
+    await pumpThemed(
+      tester,
+      const DashboardScreen(),
+      overrides: [
+        localDbProvider.overrideWithValue(db),
+        todayWidgetStoreProvider.overrideWithValue(store),
+        clockProvider.overrideWithValue(() => now),
+        dashboardTilesProvider.overrideWith(
+          () => DashboardTiles([sampleTiles[0], sampleTiles[1]]),
+        ),
+      ],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardScreen)),
+    );
+    Future<List<String>> today() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      final blocks = container.read(blockDataProvider)['sample-today'];
+      final list = blocks?.whereType<EntriesData>().firstOrNull;
+      return [for (final e in list?.entries ?? const <ListEntry>[]) e.label];
+    }
+
+    expect(await today(), isEmpty);
+
+    now = DateTime(2026, 11, 24, 4, 0, 5);
+    // A tile changes (not items): the dashboard rebuilds before the tick.
+    container
+        .read(dashboardTilesProvider.notifier)
+        .rename(sampleTiles[1].id, 'Trening');
+    await tester.pump();
+    now = DateTime(2026, 11, 24, 4, 0, 40);
+    await tester.pump(const Duration(seconds: 31));
+    expect(await today(), ['Pranie']);
+    expect(store.saved.last['today_day'], '2026-11-24');
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the greeting follows the time of day while the dashboard '
       'stays open (4.5)', (tester) async {
     var now = DateTime(2026, 11, 24, 11, 59);
