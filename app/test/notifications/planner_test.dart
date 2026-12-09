@@ -149,6 +149,61 @@ void main() {
     expect(p.last.at.isAfter(p.first.at), isTrue);
   });
 
+  test(
+    '200 tasks and 50 routines: within the limits, nearest first (41.7)',
+    () {
+      final tasks = [
+        for (var i = 0; i < 200; i++)
+          PlanTask(
+            id: 'task$i',
+            title: 'Zadanie $i ${'🧺' * (i % 3)}',
+            dueDate: '2026-12-${(1 + i % 13).toString().padLeft(2, '0')}',
+            dueTime: i % 4 == 0
+                ? null
+                : '${(8 + i % 13).toString().padLeft(2, '0')}:${(i % 4) * 15}'
+                      .padRight(5, '0'),
+            dueWindow: i % 4 == 0 ? 'evening' : null,
+          ),
+        // The nearest one: today 10:30, half an hour from now.
+        const PlanTask(
+          id: 'soon',
+          title: 'Najbliższe',
+          dueDate: '2026-11-30',
+          dueTime: '10:30',
+        ),
+      ];
+      final routines = [
+        for (var i = 0; i < 50; i++)
+          daily('r$i', 'Rutyna $i', time: ['morning', 'evening', null][i % 3]),
+      ];
+      final p = run(tasks: tasks, routines: routines);
+
+      expect(p.length, lessThanOrEqualTo(maxPlanned));
+      expect(p.first.title, 'Najbliższe');
+      for (var i = 1; i < p.length; i++) {
+        expect(
+          p[i].at.isAfter(p[i - 1].at),
+          isTrue,
+          reason: 'sorted, no dupes',
+        );
+      }
+      expect(p.every((x) => x.at.isAfter(monday10)), isTrue);
+      expect({for (final x in p) x.id}, hasLength(p.length));
+      final perDay = <String, int>{};
+      for (final x in p) {
+        final d = x.at.toIso8601String().substring(0, 10);
+        perDay[d] = (perDay[d] ?? 0) + 1;
+      }
+      expect(perDay.values.every((n) => n <= localDailyBudget), isTrue);
+      // A joined notification still lists everything it stands for.
+      final grouped = p.where((x) => x.refs.length > 1);
+      expect(grouped, isNotEmpty);
+      for (final g in grouped) {
+        expect(g.body!.split(', '), hasLength(g.refs.length));
+      }
+    },
+  );
+
   test('done today, quota and past tasks give nothing today', () {
     final p = run(
       routines: [

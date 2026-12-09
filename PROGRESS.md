@@ -458,8 +458,8 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 41.4 Czat: wiadomość z samych spacji nie jest wysyłana; bardzo długa wiadomość (5000 znaków, emoji, bez spacji) i taka sama odpowiedź — bez przepełnienia, przy tekście 100% i 200%. Test widgetu.
 - [x] 41.5 „Wrzuć coś…”: same spacje i znaki nowej linii nie tworzą pozycji; tekst wielolinijkowy daje jeden tytuł bez znaków nowej linii. Test.
 - [x] 41.6 Pulpit z 40 kafelkami różnych rozmiarów: przewija się do ostatniego, bez przepełnień, dotknięcie ostatniego otwiera panel. Test widgetu.
-- [ ] 41.7 Planer przypomnień przy 200 pozycjach z terminem i 50 rutynach: nie przekracza limitu powiadomień systemu, wybiera najbliższe. Test jednostkowy.
-- [ ] 41.8 Podsumowanie etapu w Dzienniku.
+- [x] 41.7 Planer przypomnień przy 200 pozycjach z terminem i 50 rutynach: nie przekracza limitu powiadomień systemu, wybiera najbliższe. Test jednostkowy.
+- [x] 41.8 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -769,3 +769,5 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-09 · 41.4: czat — same spacje nie są wysyłane, długa wiadomość i odpowiedź (5000 znaków, emoji, bez spacji) bez przepełnienia przy 100% i 200%. Znaleziony błąd: pole liczy 2000 znaków widzianych przez człowieka, a serwer 2000 jednostek UTF-16 — wiadomość z wieloma emoji (albo dłuższe dyktowanie, które omija limit pola) kończyła się „invalid_input”. Teraz tekst jest przycinany do limitu serwera między znakami (`fitChatText`). Test bez poprawki nie przechodził. Na telefonie (z kontem): wkleić długi tekst z emoji do czatu — odpowiedź zamiast błędu.
 - 2026-12-09 · 41.5: „Wrzuć coś…” — same spacje i nowe linie nic nie wysyłają ani nie zapisują; wpis wielolinijkowy bez sieci dostaje jednolinijkowy tytuł, pełny tekst w `details`. Znaleziony błąd: wpis dłuższy niż limit serwera (2000 jednostek UTF-16, np. dużo emoji) serwer odrzucał, apka zapisywała go jako oczekujący, a ponawianie zatrzymywało się na nim przy każdej próbie — kolejne wpisy bez sieci nigdy nie szły na serwer. Teraz tekst jest przycinany do limitu między znakami (`fitCodeUnits`, wspólne z czatem). Testy bez poprawki nie przechodziły. Na telefonie: wpisać do „Wrzuć coś…” kilka linii w trybie samolotowym — w kafelku jedna linia.
 - 2026-12-09 · 41.6: test pulpitu z 40 kafelkami różnych rozmiarów — przewija się do ostatniego, bez przepełnień, dotknięcie ostatniego otwiera jego panel. Przeszedł od razu (braków nie znaleziono). Na telefonie: nic nowego.
+- 2026-12-09 · 41.7: test planera przy 200 zadaniach (z emoji, różne godziny i pory dnia) i 50 rutynach: najwyżej 48 powiadomień, najwyżej 4 dziennie, rosnąco bez dubli i bez przeszłych, najbliższe pierwsze, połączone powiadomienie wymienia wszystkie pozycje. Przeszedł od razu. Na telefonie: nic nowego.
+- 2026-12-09 · 41.8: etap 41 (odporność, drugi przegląd) zamknięty — uszkodzony kafelek lub wiersz z serwera nie zatrzymuje już pulpitu ani synchronizacji, czat i „Wrzuć coś…” mieszczą się w limicie serwera przy emoji, duża liczba metryki się mieści. Na telefonie (z kontem): długi tekst z emoji w czacie i w „Wrzuć coś…”, wpis wielolinijkowy w trybie samolotowym.
