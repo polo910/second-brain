@@ -257,19 +257,33 @@ class LocalDb extends _$LocalDb {
 
   // ---- Outbox ----
 
+  /// A patch carries the time of the edit as `updated_at`, so the server
+  /// can drop it when the row changed there later (newer wins, 8.6).
   Future<void> enqueue(
     String table,
     String rowId,
     String op,
     Map<String, dynamic> payload,
-  ) => into(outbox).insert(
-    OutboxCompanion.insert(
-      target: table,
-      rowId: rowId,
-      op: op,
-      payload: jsonEncode(payload),
-    ),
-  );
+  ) {
+    final stamped =
+        op == 'patch' &&
+            !payload.containsKey('updated_at') &&
+            allTables.any(
+              (t) =>
+                  t.actualTableName == table &&
+                  t.$columns.any((c) => c.name == 'updated_at'),
+            )
+        ? {...payload, 'updated_at': DateTime.now().toUtc().toIso8601String()}
+        : payload;
+    return into(outbox).insert(
+      OutboxCompanion.insert(
+        target: table,
+        rowId: rowId,
+        op: op,
+        payload: jsonEncode(stamped),
+      ),
+    );
+  }
 
   Future<List<OutboxEntry>> pendingOutbox() =>
       (select(outbox)..orderBy([(o) => OrderingTerm.asc(o.id)])).get();
@@ -363,7 +377,7 @@ class LocalDb extends _$LocalDb {
       ],
       updates: {info},
     );
-    await enqueue(table, id, 'patch', columns);
+    await enqueue(table, id, 'patch', local);
   });
 
   /// Inserts a new row locally and queues it whole.

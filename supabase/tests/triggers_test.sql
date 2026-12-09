@@ -82,4 +82,36 @@ begin
   end loop;
 end $$;
 
+-- Newer wins (8.6): a late offline edit made before the last server change
+-- is skipped; one made after it is applied and stamped with now().
+do $$
+declare
+  u uuid := '00000000-0000-0000-0000-0000000000c1';
+  i uuid;
+  server_at timestamptz;
+begin
+  insert into public.items (user_id, kind, title) values (u, 'task', 'pranie') returning id into i;
+  alter table public.items disable trigger set_updated_at;
+  update public.items set title = 'pranie (z drugiego telefonu)', updated_at = now() - interval '1 hour' where id = i;
+  alter table public.items enable trigger set_updated_at;
+  select updated_at into server_at from public.items where id = i;
+
+  update public.items set title = 'stara zmiana', updated_at = server_at - interval '5 minutes' where id = i;
+  if (select title from public.items where id = i) <> 'pranie (z drugiego telefonu)'
+     or (select updated_at from public.items where id = i) <> server_at then
+    raise exception 'stale offline edit overwrote a newer server change';
+  end if;
+
+  update public.items set title = 'nowa zmiana', updated_at = server_at + interval '5 minutes' where id = i;
+  if (select title from public.items where id = i) <> 'nowa zmiana'
+     or (select updated_at from public.items where id = i) <> now() then
+    raise exception 'newer offline edit not applied or not stamped with now()';
+  end if;
+
+  update public.items set title = 'z funkcji' where id = i;
+  if (select title from public.items where id = i) <> 'z funkcji' then
+    raise exception 'update without updated_at not applied';
+  end if;
+end $$;
+
 rollback;

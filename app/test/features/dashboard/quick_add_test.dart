@@ -115,8 +115,8 @@ void main() {
         ('routines', 'r1'),
         ('tiles', 't1'),
       ]);
-      expect(queued[0].$3.keys, ['deleted_at']);
-      expect(queued[3].$3, {'state': 'archived'});
+      expect(queued[0].$3.keys, ['deleted_at', 'updated_at']);
+      expect(queued[3].$3, {'state': 'archived', 'updated_at': isA<String>()});
     },
   );
 

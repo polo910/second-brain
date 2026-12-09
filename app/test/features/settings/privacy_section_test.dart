@@ -170,6 +170,7 @@ void main() {
     final last = (await db.pendingOutbox()).last;
     expect(jsonDecode(last.payload), {
       'settings': {'haptics': false, 'hide_notification_content': true},
+      'updated_at': isA<String>(),
     });
   });
 

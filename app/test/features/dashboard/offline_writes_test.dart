@@ -189,9 +189,9 @@ void main() {
     }, reason: 'no hard delete');
     expect(queued.map((o) => '${o.target}:${o.rowId}:${o.payload}'), [
       startsWith('items:i1:{"deleted_at":"20'),
-      'items:i1:{"deleted_at":null}',
+      startsWith('items:i1:{"deleted_at":null,"updated_at":"20'),
       startsWith('routines:r1:{"deleted_at":"20'),
-      'routines:r1:{"deleted_at":null}',
+      startsWith('routines:r1:{"deleted_at":null,"updated_at":"20'),
     ]);
     expect(await db.select(db.items).get(), hasLength(1));
     expect((await db.select(db.items).getSingle()).deletedAt, isNull);

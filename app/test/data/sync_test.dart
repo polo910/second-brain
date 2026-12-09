@@ -143,10 +143,13 @@ void main() {
       expect(pending, hasLength(1));
       expect(pending.single.op, 'patch');
       expect(pending.single.attempts, 1);
-      expect(jsonDecode(pending.single.payload), {
-        'position': 4,
-        'user_positioned': true,
-      }, reason: 'only the changed columns');
+      final payload = jsonDecode(pending.single.payload) as Map;
+      expect(payload.keys.toSet(), {
+        'position',
+        'user_positioned',
+        'updated_at',
+      }, reason: 'only the changed columns and the edit time');
+      expect(payload['position'], 4);
 
       remote.online = true;
       expect(await sync.push(), 1);
@@ -351,6 +354,30 @@ void main() {
     };
     await sync.pull();
     expect((await db.allTiles()).single.title, 'Nowszy z serwera');
+  });
+
+  test('patches carry the edit time so the server can keep a newer row '
+      '(spec 8.6)', () async {
+    await db
+        .into(db.items)
+        .insert(
+          ItemsCompanion.insert(
+            id: 'i1',
+            userId: 'u1',
+            kind: 'task',
+            title: 'Pranie',
+          ),
+        );
+    final before = DateTime.now().toUtc();
+    await db.patchRow('items', 'i1', {'done_at': before.toIso8601String()});
+    await db.softDelete('items', 'i1');
+    final pending = await db.pendingOutbox();
+    expect(pending, hasLength(2));
+    for (final entry in pending) {
+      final payload = jsonDecode(entry.payload) as Map;
+      final at = DateTime.parse(payload['updated_at'] as String);
+      expect(at.isBefore(before), isFalse, reason: entry.payload);
+    }
   });
 
   test('soft delete sets deleted_at locally and queues it', () async {
