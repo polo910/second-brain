@@ -220,3 +220,23 @@ Deno.test("ideas due to come back are marked for next_up", () => {
     ["i1", true], ["i2", false], ["i3", false],
   ]);
 });
+
+dbTest("batches of 20 users per run (spec 8.2 limits); the rest next run", async (sql) => {
+  const users: string[] = [];
+  for (let i = 0; i < 25; i++) {
+    const user = await newUser(sql);
+    await sql`update profiles set ai_consent_at = now(), ai_consent_version = ${aiConsentVersion},
+                next_refresh_at = now() - interval '1 minute' where id = ${user}`;
+    users.push(user);
+  }
+  const answer = { tiles: [] };
+  const provider = new ScriptedProvider([], Array(30).fill(answer));
+  const first = await runRefresh({ admin: pgDb(sql, null), provider, now: () => new Date() });
+  assertEquals(first.users, 20);
+  assertEquals(provider.requests.length, 20, "model called for at most 20 users");
+  const waiting = await sql`select id from profiles where id = any(${users}) and next_refresh_at <= now()`;
+  assertEquals(waiting.length, 5);
+  const second = await runRefresh({ admin: pgDb(sql, null), provider, now: () => new Date() });
+  assertEquals([second.users, provider.requests.length], [5, 25]);
+  assertEquals((await runRefresh({ admin: pgDb(sql, null), provider, now: () => new Date() })).users, 0);
+});

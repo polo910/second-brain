@@ -141,3 +141,17 @@ dbTest("ideas come back: in the digest, then +14 days, after two returns never a
   [row] = await sql`select resurface_count, resurface_at from items where id = ${idea.id}`;
   assertEquals([row.resurface_count, row.resurface_at], [2, null]);
 });
+
+dbTest("batches of 20 users per run (spec 8.2 limits); the rest next run, nobody twice", async (sql) => {
+  const users: string[] = [];
+  for (let i = 0; i < 25; i++) users.push(await userWithDigestDue(sql));
+  const pushed = (fcm: FakeSender) => users.filter((u) => pushFor(fcm, u).length > 0);
+  const first = await run(sql);
+  assertEquals(pushed(first.fcm).length, 20);
+  const second = await run(sql);
+  assertEquals(pushed(second.fcm).length, 5);
+  const all = [...pushed(first.fcm), ...pushed(second.fcm)];
+  assertEquals(new Set(all).size, 25, "everyone exactly once");
+  for (const u of users) assertEquals(pushFor(first.fcm, u).length + pushFor(second.fcm, u).length, 1);
+  assertEquals(pushed((await run(sql)).fcm).length, 0);
+});

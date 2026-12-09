@@ -473,6 +473,16 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 42.6 Panel (4.6 „Lista”): ukończone zwinięte na dole także dla rutyn i spiżarni, nie tylko zadań. Test.
 - [x] 42.7 Podsumowanie etapu w Dzienniku.
 
+## Etap 43 — Ulepszenia (audyt specyfikacji 8.1–8.3, trzeci przegląd)
+
+Źródło: audyt 8.1–8.3 (trzeci przegląd). Stack, funkcje, `verify_jwt`, logi bez treści (w apce i funkcjach), przepływ 8.3, `quick_add` (8 s, 3 narzędzia, `inbox`), `maintenance` i `send_reminders` są pod testami. Brakuje testów harmonogramu z 8.2 pkt 9 i limitu partii z „Limitów platformy”. Ułożone 2026-12-09:
+
+- [x] 43.1 `claim_digests` (SQL): zwraca tylko należne podsumowania (`source_type = 'digest'`, `fire_at <= now()`, niewysłane, < 3 prób), najwyżej `p_limit`, najstarsze pierwsze; drugi wywołanie nie zwraca tych samych; spóźnione o > 12 h są zdejmowane bez zwracania; niedostępne dla `authenticated`. Test SQL.
+- [x] 43.2 `daily_digest` partiami (8.2 „Limity”): przy 25 użytkownikach z należnym podsumowaniem jeden przebieg obsługuje 20, następny pozostałych 5, nikt nie dostaje dwóch. Test Deno.
+- [x] 43.3 `refresh_tiles` partiami: przy 25 użytkownikach z kafelkami do odświeżenia jeden przebieg woła model dla najwyżej 20, następny dla reszty. Test Deno.
+- [ ] 43.4 Terminy w dowolnej strefie (8.2 pkt 9): `digestAt` i `nextRefreshAt` w dniu zmiany czasu (wiosna i jesień, Warszawa) oraz w strefach z przesunięciem 30 i 45 minut (Adelaide, Kathmandu, Chatham) dają właściwą godzinę lokalną. Test Deno (jednostkowy).
+- [ ] 43.5 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -499,7 +509,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). Następny: 8.1–8.3.
+Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). 8.1–8.3 (2026-12-09, trzeci przegląd → etap 43). Następny: 8.4–8.6.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -787,3 +797,6 @@ Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kod
 - 2026-12-09 · 42.6: test panelu — rutyny odhaczone dziś i zadania zrobione zwijają się w „Ukończone (n)” na dole, produkty spiżarni (nigdy „zrobione”) zostają na liście otwartych. Przeszedł od razu.
 - 2026-12-09 · 42.7: etap 42 (audyt 4.4–4.6, trzeci przegląd) zamknięty — zachowania uśpionych, przypiętych i nowych kafelków oraz listy w panelu są pod testami; braków w kodzie nie znaleziono. Na telefonie: nic nowego.
 - 2026-12-09 · Koniec sesji: zrobione etap 41 (odporność, drugi przegląd: uszkodzony kafelek lub wiersz z serwera nie zatrzymuje pulpitu ani synchronizacji; czat i „Wrzuć coś…” mieszczą się w limicie serwera przy emoji i nie zacinają kolejki; duża liczba metryki mieści się w małym kafelku; testy skrajnych danych wykresu, 40 kafelków, planera przy 200 zadaniach) i etap 42 (audyt 4.4–4.6, trzeci przegląd: testy uśpionych, przypiętych i nowych kafelków, lista w panelu — bez braków w kodzie); audyt 5–7 bez braków (zapisane w „Przejrzane źródła”, następny etap: audyt 8.1–8.3). Zablokowane: bez zmian (Firebase, Sentry, sklepy, zdjęcia do ewaluacji). Na telefonie (z kontem): długi tekst z emoji w czacie i w „Wrzuć coś…”, wpis wielolinijkowy w trybie samolotowym (w kafelku jedna linia). `flutter test` 739, analyze czysto (backend nie ruszany).
+- 2026-12-09 · 43.1: test SQL `claim_digests` — tylko należne podsumowania, najstarsze pierwsze, najwyżej `p_limit`, bez powtórzeń, spóźnione o > 12 h zamykane bez próby, niedostępne dla użytkownika. Przeszedł (funkcja była dobra). Na telefonie: nic.
+- 2026-12-09 · 43.2: test Deno — `daily_digest` przy 25 należnych podsumowaniach obsługuje 20, następny przebieg 5, każdy dostaje jedno. Przeszedł. Na telefonie: nic.
+- 2026-12-09 · 43.3: test Deno — `refresh_tiles` przy 25 użytkownikach woła model dla 20, reszta w następnym przebiegu. Przeszedł. Na telefonie: nic.
