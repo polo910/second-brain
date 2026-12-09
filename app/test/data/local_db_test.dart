@@ -77,6 +77,20 @@ void main() {
     expect(await db.allTiles(), isEmpty);
   });
 
+  test('keepOnlyUser: own data stays, another account\'s data goes '
+      '(session ended without signing out, spec 12)', () async {
+    await db.saveTiles([tile('a', 0)], previous: const {});
+    expect(await db.keepOnlyUser('u1'), false);
+    expect(await db.allTiles(), hasLength(1));
+    expect(await db.pendingOutbox(), isNotEmpty);
+
+    expect(await db.keepOnlyUser('u2'), true);
+    expect(await db.allTiles(), isEmpty);
+    // u1's unsent changes are not sent with u2's session either.
+    expect(await db.pendingOutbox(), isEmpty);
+    expect(await db.keepOnlyUser('u2'), false);
+  });
+
   test('signed in: dashboard tiles come from and go to the local db', () async {
     await db.saveTiles([tile('a', 0), tile('b', 1), tile('c', 2)]);
     final container = ProviderContainer(

@@ -502,6 +502,35 @@ class LocalDb extends _$LocalDb {
         await enqueue('reorder_tiles', '', 'rpc', {'ids': ids});
       });
 
+  /// Removes everything when the database holds another account's rows
+  /// (spec 12) — left by a session that ended without signing out (it
+  /// expired, or was signed out on another device). Unsent changes go too:
+  /// they could not be sent with this user's session. Returns whether
+  /// something was removed.
+  Future<bool> keepOnlyUser(String userId) async {
+    const owned = [
+      'tiles',
+      'items',
+      'routines',
+      'routine_logs',
+      'events',
+      'metrics',
+      'metric_entries',
+      'pantry_items',
+    ];
+    final sql = [
+      'SELECT 1 FROM profiles WHERE id <> ?1',
+      for (final t in owned) 'SELECT 1 FROM $t WHERE user_id <> ?1',
+    ].join(' UNION ALL ');
+    final foreign = await customSelect(
+      '$sql LIMIT 1',
+      variables: [Variable.withString(userId)],
+    ).get();
+    if (foreign.isEmpty) return false;
+    await clearAll();
+    return true;
+  }
+
   /// Removes everything, including unsent changes (sign-out).
   Future<void> clearAll() => transaction(() async {
     for (final t in allTables) {
