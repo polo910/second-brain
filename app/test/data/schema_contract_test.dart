@@ -25,7 +25,7 @@ void main() {
     final m = RegExp('check \\($column in \\(([^)]*)\\)\\)').firstMatch(body);
     expect(m, isNotNull, reason: '$table.$column');
     return {
-      for (final v in RegExp(r"'([a-z_]+)'").allMatches(m!.group(1)!))
+      for (final v in RegExp("'([a-z_]+)'").allMatches(m!.group(1)!))
         v.group(1)!,
     };
   }

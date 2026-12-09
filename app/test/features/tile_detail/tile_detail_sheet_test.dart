@@ -86,7 +86,7 @@ void main() {
     await settle(tester);
     // Spec 5.4: the hand-drawn chart has a text description, in the panel too.
     expect(
-      inSheet(find.bySemanticsLabel(RegExp(r'Dziś odpoczynek.*Przysiad.*80'))),
+      inSheet(find.bySemanticsLabel(RegExp('Dziś odpoczynek.*Przysiad.*80'))),
       findsOneWidget,
     );
     handle.dispose();

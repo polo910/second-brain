@@ -193,7 +193,7 @@ void main() {
       jsonDecode(entry.payload) as Map<String, dynamic>,
     );
     await sync.push();
-    expect(remote.tables['tiles']!, hasLength(1));
+    expect(remote.tables['tiles'], hasLength(1));
   });
 
   test(

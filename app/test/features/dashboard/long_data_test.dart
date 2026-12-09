@@ -194,7 +194,7 @@ void main() {
     void expectNoJunk() {
       for (final t in tester.widgetList<Text>(find.byType(Text))) {
         final text = t.data ?? t.textSpan?.toPlainText() ?? '';
-        expect(text, isNot(matches(RegExp(r'NaN|null|Infinity'))));
+        expect(text, isNot(matches(RegExp('NaN|null|Infinity'))));
       }
     }
 

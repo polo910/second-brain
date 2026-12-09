@@ -31,3 +31,23 @@ linter:
     - test_types_in_equals
     - literal_only_boolean_expressions
     - no_adjacent_strings_in_list
+    - avoid_void_async
+    - prefer_asserts_in_initializer_lists
+    - use_string_buffers
+    - always_declare_return_types
+    - avoid_returning_null_for_void
+    - use_named_constants
+    - prefer_null_aware_method_calls
+    - deprecated_consistency
+    - avoid_positional_boolean_parameters
+    - use_enums
+    - unnecessary_breaks
+    - missing_whitespace_between_adjacent_strings
+    - avoid_type_to_string
+    - combinators_ordering
+    - no_self_assignments
+    - unnecessary_library_name
+    - use_super_parameters
+    - sort_unnamed_constructors_first
+    - unnecessary_raw_strings
+    - unnecessary_null_checks
