@@ -46,6 +46,25 @@ void main() {
     expect(found, isEmpty);
   });
 
+  // The owner sees demo data first (tryb demo), so it keeps the same tone.
+  test('demo data never shames or pressures', () {
+    final source =
+        File('lib/features/dashboard/sample_tiles.dart').readAsStringSync();
+    final literals = [
+      for (final m in RegExp(r"'((?:[^'\\\n]|\\.)*)'").allMatches(source))
+        m.group(1)!,
+    ];
+    expect(literals.length, greaterThan(20));
+    final found = [
+      for (final text in literals)
+        for (final w in guiltWords)
+          if (text.toLowerCase().contains(w)) '„$text”: „$w”',
+      for (final text in literals)
+        if (text.replaceAll('Cześć!', '').contains('!')) '„$text”: „!”',
+    ];
+    expect(found, isEmpty);
+  });
+
   test('the check itself catches guilt wording', () {
     bool flagged(String s) => guiltWords.any(s.toLowerCase().contains);
     expect(flagged('Masz 3 zaległe zadania'), isTrue);
