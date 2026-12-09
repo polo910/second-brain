@@ -281,6 +281,42 @@ void main() {
     }
   });
 
+  testWidgets('a new status on one tile (sync, refresh) rebuilds only it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final tiles = _Tiles(sampleTiles);
+    await pumpThemed(
+      tester,
+      const DashboardScreen(),
+      overrides: [
+        clockProvider.overrideWithValue(() => DateTime(2026, 11, 24, 9)),
+        dashboardTilesProvider.overrideWith(() => tiles),
+      ],
+    );
+    await tester.pump(const Duration(seconds: 2));
+    debugTileBuilds.clear();
+
+    // The synced list is new, every tile a new object; only gym changed.
+    tiles.put([
+      for (final t in tiles.current)
+        Tile.fromJson({
+          ...t.toJson(),
+          if (t.id == 'sample-gym') 'status_text': 'Dziś trening nóg',
+        }),
+    ]);
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.text('Dziś trening nóg'), findsOneWidget);
+    expect(debugTileBuilds['sample-gym'], 1, reason: 'changed tile once');
+    for (final other in ['sample-today', 'sample-energy', 'sample-fridge']) {
+      expect(debugTileBuilds[other], isNull, reason: other);
+    }
+  });
+
   testWidgets('dragging the energy slider rebuilds only its tile, once', (
     tester,
   ) async {

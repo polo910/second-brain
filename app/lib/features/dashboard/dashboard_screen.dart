@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
@@ -643,13 +644,22 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final id = p.tile.id;
     final cached = _tileCache[id];
     if (cached != null &&
-        identical(cached.placement.tile, p.tile) &&
         cached.placement.rect == p.rect &&
         cached.placement.size == p.size &&
         cached.placement.stretched == p.stretched &&
         sameMinute(cached.now, now) &&
         cached.appear == appear &&
-        cached.reduceMotion == reduceMotion) {
+        cached.reduceMotion == reduceMotion &&
+        sameTile(cached.placement.tile, p.tile)) {
+      // A sync hands over new but equal tiles: keep the widget and
+      // remember the new object, so later frames take the fast path.
+      _tileCache[id] = (
+        placement: p,
+        now: cached.now,
+        appear: appear,
+        reduceMotion: reduceMotion,
+        widget: cached.widget,
+      );
       return cached.widget;
     }
     final widget = DashboardTile(
@@ -883,6 +893,12 @@ class _TileValues {
   @override
   int get hashCode => Object.hashAll(values);
 }
+
+/// The same tile data. Drag frames pass the same objects (fast path); a
+/// sync or refresh builds new ones, compared by value so only tiles that
+/// really changed rebuild.
+bool sameTile(Tile a, Tile b) =>
+    identical(a, b) || jsonEncode(a.toJson()) == jsonEncode(b.toJson());
 
 /// Same calendar minute (tiles show time to the minute at most).
 bool sameMinute(DateTime a, DateTime b) =>
