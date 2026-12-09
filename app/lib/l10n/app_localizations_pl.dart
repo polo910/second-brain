@@ -699,9 +699,6 @@ class AppLocalizationsPl extends AppLocalizations {
       'Nie udało się wysłać zdjęcia. Spróbuj jeszcze raz.';
 
   @override
-  String get chatPhotoSignIn => 'Zdjęcia działają po zalogowaniu.';
-
-  @override
   String get chatPhotoLabel => 'Zdjęcie';
 
   @override

@@ -674,7 +674,6 @@
   "chatPhotoCamera": "Zrób zdjęcie",
   "chatPhotoGallery": "Wybierz z galerii",
   "chatPhotoFailed": "Nie udało się wysłać zdjęcia. Spróbuj jeszcze raz.",
-  "chatPhotoSignIn": "Zdjęcia działają po zalogowaniu.",
   "chatPhotoLabel": "Zdjęcie",
   "memoryTitle": "Co o mnie pamiętasz",
   "memoryIntro": "To fakty, które asystent AI zapamiętał z rozmów. Dostaje je przy każdej wiadomości. Usuń te, których nie chcesz.",

@@ -1225,12 +1225,6 @@ abstract class AppLocalizations {
   /// **'Nie udało się wysłać zdjęcia. Spróbuj jeszcze raz.'**
   String get chatPhotoFailed;
 
-  /// No description provided for @chatPhotoSignIn.
-  ///
-  /// In pl, this message translates to:
-  /// **'Zdjęcia działają po zalogowaniu.'**
-  String get chatPhotoSignIn;
-
   /// No description provided for @chatPhotoLabel.
   ///
   /// In pl, this message translates to:
