@@ -12,7 +12,9 @@ import 'package:second_brain/features/dashboard/block_values.dart';
 import 'package:second_brain/features/dashboard/reorder.dart';
 import 'package:second_brain/features/dashboard/sample_tiles.dart';
 import 'package:second_brain/features/onboarding/ai_consent.dart';
+import 'package:second_brain/features/settings/motion.dart';
 import 'package:second_brain/features/settings/settings_screen.dart';
+import 'package:second_brain/tiles/soft_tile.dart';
 import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
 import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/block_data.dart';
@@ -751,6 +753,73 @@ void main() {
     expect(peak, greaterThan(1));
   });
 
+  testWidgets('reduce motion (app setting): checking to 100% and a chat '
+      'that changes a tile — no scaling, transitions within 200 ms (32.4)', (
+    tester,
+  ) async {
+    final c = await pumpDashboard(
+      tester,
+      extra: [
+        chatApiProvider.overrideWithValue(FakeChatApi()),
+        reduceMotionSettingProvider.overrideWith(_ReduceOn.new),
+      ],
+    );
+    await c.read(aiConsentProvider.notifier).give();
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+
+    void expectStill(String when) {
+      for (final t in tester.widgetList<Transform>(
+        find.descendant(
+          of: find.byType(DashboardScreen),
+          matching: find.byType(Transform),
+        ),
+      )) {
+        expect(t.transform.getMaxScaleOnAxis(), closeTo(1, 1e-6), reason: when);
+      }
+      for (final s in tester.stateList<SoftTileState>(find.byType(SoftTile))) {
+        expect(s.scale, 1, reason: when);
+      }
+      expect(state.simulator.activeIds, isEmpty, reason: when);
+    }
+
+    Future<void> frames(Duration total, String when) async {
+      for (var t = 0; t < total.inMilliseconds; t += 16) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expectStill(when);
+      }
+    }
+
+    // Check the rest of "Na dziś" (3 of 5 → 5 of 5) on the dashboard.
+    final entries =
+        c.read(blockDataProvider)['sample-today']![2]! as EntriesData;
+    for (final e in entries.entries.where((e) => !e.done)) {
+      await tester.tap(find.text(e.label).first);
+      await frames(const Duration(milliseconds: 250), 'check ${e.label}');
+    }
+    expect(find.textContaining('5 z 5'), findsWidgets);
+    await frames(const Duration(milliseconds: 1000), '100%');
+
+    // The chat opens with a short fade, not the spreading button.
+    await tester.tap(find.text('Rozmowa'));
+    await tester.pump();
+    expect(find.byKey(const Key('chat-reveal')), findsNothing);
+    await tester.pump(const Duration(milliseconds: 201));
+    final route = ModalRoute.of(tester.element(find.byType(ChatScreen)))!;
+    expect(route.animation!.isCompleted, isTrue);
+
+    // The AI changes "Na dziś" meanwhile; no fill-up after closing.
+    await c
+        .read(entryActionsProvider)
+        .toggle('sample-today', 2, entries.entries.first);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 201));
+    expect(route.animation!.isDismissed, isTrue);
+    await frames(const Duration(milliseconds: 1200), 'after chat');
+  });
+
   test('chat reveal goes from the button to the whole page (11.6)', () {
     const size = Size(390, 844);
     final start = ChatRevealClipper(0).getClip(size);
@@ -795,4 +864,9 @@ void main() {
     expect(find.bySemanticsLabel('błękit'), findsOneWidget);
     expect(find.byType(ChecklistRow), findsWidgets);
   });
+}
+
+class _ReduceOn extends ReduceMotionSetting {
+  @override
+  bool build() => true;
 }

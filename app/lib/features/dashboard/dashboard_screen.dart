@@ -1050,7 +1050,10 @@ Future<void> openChat(
   if (!await ensureAiConsent(context, ref) || !context.mounted) return;
   await Navigator.of(context).push(
     chatRevealRoute(
-      reduceMotion: MediaQuery.disableAnimationsOf(context),
+      // The app switch too, not only the system one (spec 5.3).
+      reduceMotion:
+          MediaQuery.disableAnimationsOf(context) ||
+          ref.read(reduceMotionSettingProvider),
       builder: (_) => ChatScreen(tileId: tileId, fromDigest: fromDigest),
     ),
   );
