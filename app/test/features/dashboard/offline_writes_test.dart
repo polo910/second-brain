@@ -103,7 +103,10 @@ void main() {
         'routine_logs:upsert:${log.id}',
         'items:patch:i1',
       ]);
-      expect((jsonDecode(queued[1].payload) as Map<String, dynamic>)['id'], log.id);
+      expect(
+        (jsonDecode(queued[1].payload) as Map<String, dynamic>)['id'],
+        log.id,
+      );
       expect(remote.tables['routine_logs'], isNull, reason: 'still offline');
 
       // Back online. The first answer is lost: the server got the changes,
@@ -241,6 +244,11 @@ void main() {
     expect(a.id, b.id);
     expect(a.id, routineLogId('r1', '2026-12-08'));
     expect(routineLogId('r1', '2026-12-09'), isNot(a.id));
+    // Shared vector with the server (`routineLogId` in tools.ts).
+    expect(
+      routineLogId('11111111-1111-1111-1111-111111111111', '2026-12-09'),
+      '0e133647-dfb2-58e6-ae37-f06bc001c47c',
+    );
 
     remote.online = true;
     expect(await sync.push(), 1);

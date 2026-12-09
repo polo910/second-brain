@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
-import 'package:uuid/uuid.dart';
 
 import '../data/local_db.dart';
 import '../schedule/schedule.dart';
@@ -93,7 +92,7 @@ class NotificationActions {
                   .getSingleOrNull();
           if (logged != null) continue;
           await db.insertRow('routine_logs', {
-            'id': _uuidLike(r.id, today),
+            'id': routineLogId(r.id, today),
             'user_id': r.userId,
             'routine_id': r.id,
             'done_on': today,
@@ -162,5 +161,3 @@ class NotificationActions {
 
 /// Stable id for the log of a routine on a day: two taps (or two devices
 /// before sync) give the same row (UUID v5 of routine id and day).
-String _uuidLike(String routineId, String day) =>
-    const Uuid().v5(Namespace.url.value, 'routine-log:$routineId:$day');

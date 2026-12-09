@@ -598,7 +598,14 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 Źródło: audyt 8.1–8.4 (piąty przegląd). Stack, funkcje, `verify_jwt`, harmonogram, partie, przepływ 8.3 i struktura katalogów są pod testami. Brakowało testu polityk bucketu `photos` (8.2 pkt 10): zwykły Postgres w `run.sh` nie ma schematu `storage`, więc migracja `20261206000000_photo_storage.sql` pomijała polityki i nikt ich nie sprawdzał. Ułożone 2026-12-09:
 
 - [x] 59.1 Shim `storage` w testach (`storage.objects`, `storage.foldername` jak w Supabase) + test SQL na dwóch kontach: wstawianie, odczyt i usuwanie tylko we własnym folderze `{user_id}/…`, cudzy folder i inny bucket odrzucone, `anon` nic nie widzi. Test najpierw nie przechodzi (polityki pominięte).
-- [ ] 59.2 Podsumowanie etapu w Dzienniku.
+- [x] 59.2 Podsumowanie etapu w Dzienniku.
+
+## Etap 60 — Ulepszenia (audyt specyfikacji 9–9.1, piąty przegląd)
+
+Źródło: audyt 9–9.1 (piąty przegląd). Tabele, trzy typy rutyn, podzbiór RRULE i wspólne wektory są pod testami. Niezgodne z 9 („najwyżej jedno odhaczenie na dobę użytkownika”) przy synchronizacji: apka nadaje logowi rutyny id UUID v5 z (rutyna, doba), a narzędzie `log_routine` w `chat` wstawiało log z losowym id — odhaczenie offline na telefonie i „zrobiłem trening” do AI tego samego dnia dawały naruszenie `unique (routine_id, done_on)`, które blokowało outbox na 5 prób, a potem zmiana przepadała. Ułożone 2026-12-09:
+
+- [x] 60.1 `log_routine` nadaje logowi to samo id co apka (`routineLogId`, UUID v5); jedna funkcja w apce (`local_db.dart`) zamiast dwóch kopii (pulpit i akcja „Zrobione” z powiadomienia). Test: wspólny wektor w Dart i TS, log z narzędzia ma id apki, upsert apki z tym id nie tworzy drugiego wiersza.
+- [x] 60.2 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -626,7 +633,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej).
+Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej); audyt 8.1–8.4 (etap 59: test polityk bucketu `photos`) i 9–9.1 (etap 60: wspólne id logu rutyny) — następny: 9.2.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -956,3 +963,6 @@ Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd z
 - 2026-12-09 · 58.3: etap 58 (odporność, czwarty przegląd) zamknięty — bez zmian w kodzie apki, tylko testy. Na telefonie: nic.
 - 2026-12-09 · Koniec sesji: zamknięty czwarty przegląd źródeł — etap 56 (audyt 10.3–10.6: test treści promptów planu dnia, zdjęcia lodówki i onboardingu), etap 57 (spójność: reguła `avoid_dynamic_calls`), etap 58 (odporność: „Co o mnie pamiętasz” z 60 długimi faktami i ekran powitalny z długim imieniem przy tekście 200%); audyt 12 i punkty „Na telefonie” bez braków. Zaczęty piąty przegląd: Blokery i audyt 1–8.6 bez braków (zapisane w „Przejrzane źródła”). Wszystkie nowe testy przeszły od razu — bez zmian w zachowaniu apki. Zablokowane: bez zmian (Firebase, Sentry, sklepy, zdjęcia do ewaluacji). Na telefonie: nic nowego (z kluczem API: „ułóż mi plan dnia” — czasy z „~”, jedna propozycja ulepszenia). `flutter test` 779, analyze czysto, `supabase/tests/run.sh` zielone (funkcje 212).
 - 2026-12-09 · 59.1: polityki bucketu `photos` pod testem — shim `storage` w `supabase/tests/setup/supabase_shim.sql` (`storage.objects` z RLS, `storage.foldername`), test `photo_storage_test.sql` na dwóch kontach: tylko własny folder `{user_id}/…` (wstawianie, odczyt, usuwanie), cudzy folder, plik bez folderu i inny bucket odrzucone, `anon` nic nie widzi. Przed shimem test nie przechodził (polityki pomijane); polityki okazały się poprawne, migracja bez zmian. Na telefonie: nic (z kontem: zdjęcie lodówki w czacie nadal się wysyła).
+- 2026-12-09 · 59.2: etap 59 (audyt 8.1–8.4, piąty przegląd) zamknięty — tylko testy i shim, bez zmian w apce. Na telefonie: nic.
+- 2026-12-09 · 60.1: `log_routine` (chat) zapisuje log rutyny z tym samym id co apka (UUID v5 z rutyny i doby, `routineLogId` w `tools.ts` i `local_db.dart`, wspólny wektor w testach) — wcześniej losowe id kolidowało z odhaczeniem offline tego samego dnia (`unique (routine_id, done_on)`), blokowało outbox na 5 prób i zmiana przepadała. Test najpierw nie przechodził. Na telefonie (z kontem): w trybie samolotowym odhaczyć rutynę, w tym czasie na drugim urządzeniu napisać AI „zrobiłem <rutyna>”, wyłączyć tryb samolotowy — rutyna odhaczona raz, kolejne zmiany (np. odhaczenie zadania) dochodzą od razu.
+- 2026-12-09 · 60.2: etap 60 (audyt 9–9.1, piąty przegląd) zamknięty. Na telefonie: jak w 60.1.

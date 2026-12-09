@@ -2,7 +2,7 @@
 // on a real database as role `authenticated`.
 
 import { assert, assertEquals, assertMatch } from "@std/assert";
-import { eventReminders, mentionsHealth, nextEventDate, routineTime, runTool } from "../../functions/_shared/tools.ts";
+import { eventReminders, mentionsHealth, nextEventDate, routineLogId, routineTime, runTool } from "../../functions/_shared/tools.ts";
 import { ctxFor, dbTest, err, newUser, ok, profile, today } from "./pg_db.ts";
 
 // 2026-11-30 is a Monday.
@@ -75,6 +75,29 @@ dbTest("log_routine logs once per day and moves next_due_on", async (sql) => {
   assertMatch(err(await runTool("log_routine", { routine_id: id, done_on: "2026-11-01" }, ctx)), /7 dni/);
   const other = ctxFor(sql, await newUser(sql));
   assertMatch(err(await runTool("log_routine", { routine_id: id, done_on: null }, other)), /Nie znaleziono/);
+});
+
+// Same id as the app (UUID v5 of routine and day, `routineLogId` in
+// block_values.dart): a check-off offline on the phone and a log by the AI
+// on the same day are one row, not a unique violation that blocks the outbox.
+Deno.test("routineLogId matches the app's UUID v5", async () => {
+  assertEquals(
+    await routineLogId("11111111-1111-1111-1111-111111111111", "2026-12-09"),
+    "0e133647-dfb2-58e6-ae37-f06bc001c47c",
+  );
+});
+
+dbTest("log_routine uses the app's id, so an offline check-off of the same day merges", async (sql) => {
+  const ctx = ctxFor(sql, await newUser(sql));
+  const id = ok(await runTool("create_routine", routine(), ctx)).result.routine_id as string;
+  const out = ok(await runTool("log_routine", { routine_id: id, done_on: null }, ctx));
+  const expected = await routineLogId(id, today);
+  assertEquals(out.undoIds, [expected]);
+  // The app's later upsert of its own offline log (same id) is accepted.
+  await sql`insert into routine_logs (id, user_id, routine_id, done_on)
+    values (${expected}, ${ctx.userId}, ${id}, ${today})
+    on conflict (id) do update set done_at = excluded.done_at`;
+  assertEquals((await sql`select count(*)::int as n from routine_logs where routine_id = ${id}`)[0].n, 1);
 });
 
 dbTest("update_routine recomputes the schedule and pauses", async (sql) => {

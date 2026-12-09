@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import 'auth_service.dart';
 import 'block_sources.dart';
@@ -592,3 +593,10 @@ final localDbProvider = Provider<LocalDb?>((ref) {
   ref.onDispose(db.close);
   return db;
 });
+
+/// Id of the log of a routine on a user day (UUID v5): the same on every
+/// device and in the `log_routine` tool on the server, so check-offs of one
+/// routine on one day from anywhere become one row (`unique (routine_id,
+/// done_on)`) instead of a refused change in the outbox.
+String routineLogId(String routineId, String day) =>
+    const Uuid().v5(Namespace.url.value, 'routine-log:$routineId:$day');

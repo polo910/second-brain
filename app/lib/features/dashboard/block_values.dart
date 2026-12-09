@@ -271,7 +271,5 @@ String metricIdFor(String userId, String key) =>
     const Uuid().v5(Namespace.url.value, 'metric:$userId:$key');
 
 /// Id of a routine's log for a user day (UUID v5, like metric entries).
-String routineLogId(String routineId, String day) =>
-    const Uuid().v5(Namespace.url.value, 'routine-log:$routineId:$day');
 
 final entryActionsProvider = Provider<EntryActions>(EntryActions.new);

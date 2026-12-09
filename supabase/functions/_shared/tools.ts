@@ -1019,13 +1019,29 @@ handlers.update_routine = async (a, ctx) => {
   };
 };
 
+/// Id of a routine log, the same as in the app (`routineLogId`, UUID v5 in
+/// the URL namespace of "routine-log:<routine>:<day>"): an offline check-off
+/// on the phone and a log written here on the same day are one row (8.6, 9).
+export async function routineLogId(routineId: string, day: string): Promise<string> {
+  const ns = "6ba7b8119dad11d180b400c04fd430c8".match(/../g)!.map((h) => parseInt(h, 16));
+  const name = new TextEncoder().encode(`routine-log:${routineId}:${day}`);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-1", new Uint8Array([...ns, ...name])));
+  const b = hash.slice(0, 16);
+  b[6] = (b[6] & 0x0f) | 0x50;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const hex = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 handlers.log_routine = async (a, ctx) => {
   const [r] = await owned(ctx, "routines", [id(a.routine_id, "routine_id")]);
   const doneOn = a.done_on == null ? ctx.today : day(a.done_on, "done_on", ctx.today);
   if (doneOn > ctx.today) fail("done_on: nie można odhaczyć przyszłego dnia.");
   if (doneOn < addDays(ctx.today, -7)) fail("done_on: najwyżej 7 dni wstecz.");
   const [existing] = await ctx.db.select("routine_logs", { eq: { routine_id: r.id, done_on: doneOn } });
-  const log = existing ?? (await ctx.db.insert("routine_logs", [{ user_id: ctx.userId, routine_id: r.id, done_on: doneOn }]))[0];
+  const log = existing ?? (await ctx.db.insert("routine_logs", [{
+    id: await routineLogId(r.id as string, doneOn), user_id: ctx.userId, routine_id: r.id, done_on: doneOn,
+  }]))[0];
   const next = dueOn(r as unknown as ScheduleFields & { starts_on: string }, ctx.today, await lastDone(ctx, r.id as string));
   await ctx.db.update("routines", { next_due_on: next }, { eq: { id: r.id } });
   return {
