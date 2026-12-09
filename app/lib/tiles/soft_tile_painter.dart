@@ -44,8 +44,10 @@ class SoftTilePainter extends CustomPainter {
     required this.tint,
     required this.radius,
     required this.dark,
+    double? darkness,
     this.breath,
-  }) : super(repaint: Listenable.merge([handle, breath]));
+  }) : darkness = darkness ?? (dark ? 1.0 : 0.0),
+       super(repaint: Listenable.merge([handle, breath]));
 
   final SoftBodyHandle? handle;
 
@@ -55,6 +57,9 @@ class SoftTilePainter extends CustomPainter {
   final Color tint;
   final double radius;
   final bool dark;
+
+  /// See [ThemeTokens.darkness]: shadows fade out as the glow fades in.
+  final double darkness;
 
   Path outline(Size size) {
     final body = handle?.body;
@@ -102,7 +107,7 @@ class SoftTilePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final path = outline(size);
-    for (final s in _shadows()) {
+    for (final s in shadows()) {
       canvas.drawPath(
         path.shift(s.offset),
         Paint()
@@ -121,23 +126,30 @@ class SoftTilePainter extends CustomPainter {
     );
   }
 
-  List<BoxShadow> _shadows() {
-    if (dark) {
-      final glow = shiftLightness(tint, 0.15);
-      return [BoxShadow(color: glow.withValues(alpha: 0.22), blurRadius: 14)];
-    }
+  /// Tinted shadows in light themes, a soft glow in Ciemny, cross-faded
+  /// by [darkness] while the theme changes (no jump halfway, 33.1).
+  @visibleForTesting
+  List<BoxShadow> shadows() {
+    final d = darkness.clamp(0.0, 1.0);
     final shadow = tintShadow(tint);
     return [
-      BoxShadow(
-        color: shadow.withValues(alpha: 0.14),
-        offset: const Offset(0, 8),
-        blurRadius: 24,
-      ),
-      BoxShadow(
-        color: shadow.withValues(alpha: 0.10),
-        offset: const Offset(0, 2),
-        blurRadius: 6,
-      ),
+      if (d > 0)
+        BoxShadow(
+          color: shiftLightness(tint, 0.15).withValues(alpha: 0.22 * d),
+          blurRadius: 14,
+        ),
+      if (d < 1) ...[
+        BoxShadow(
+          color: shadow.withValues(alpha: 0.14 * (1 - d)),
+          offset: const Offset(0, 8),
+          blurRadius: 24,
+        ),
+        BoxShadow(
+          color: shadow.withValues(alpha: 0.10 * (1 - d)),
+          offset: const Offset(0, 2),
+          blurRadius: 6,
+        ),
+      ],
     ];
   }
 
@@ -147,5 +159,6 @@ class SoftTilePainter extends CustomPainter {
       old.tint != tint ||
       old.radius != radius ||
       old.dark != dark ||
+      old.darkness != darkness ||
       old.breath != breath;
 }

@@ -425,6 +425,15 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 37.2 Limit uwagi (1 urgent, 2 nudge) liczy też kafelki, których odpowiedź `refresh_tiles` odrzucił (zostaje im stary `attention`); nadmiar obniżany według kolejności pulpitu. Test Deno. Spec 4.2
 - [x] 37.3 Podsumowanie etapu w Dzienniku.
 
+## Etap 38 — Ulepszenia (punkty „Na telefonie” z Dziennika, drugi przegląd)
+
+Źródło: punkty „Na telefonie” z Dziennika od etapu 26 (drugi przegląd). Audyt specyfikacji w drugim przeglądzie skończony (1–12). Do zrobienia:
+
+- [x] 38.1 Zmiana motywu jasny ↔ Ciemny (wpis 33.1): cień kafelka zamieniał się na poświatę skokiem w połowie przejścia — tokeny dostają ciągłe `darkness`, malarz przenika cień i poświatę. Test widgetu klatka po klatce.
+- [ ] 38.2 Wykres w panelu (wpis 31.2: „czy trafia się w punkt palcem”): dotknięcie do ~24 pt od punktu wybiera najbliższy punkt, dalej — nic; test widgetu.
+- [ ] 38.3 Po przeciągnięciu kafelka (wpis 29.4): kafelek pokazuje aktualne dane (odhaczenie po upuszczeniu zmienia licznik), a zwykłe dotknięcie dalej otwiera panel; test widgetu.
+- [ ] 38.4 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -451,7 +460,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09), 9–9.2 (2026-12-09, bez braków; sprzeczność wyzwalacza `updated_at` 9.2↔8.6 w Blokerach), 10–12 (2026-12-09, bez braków), 4.1–4.4 (2026-12-09).
+Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09), 9–9.2 (2026-12-09, bez braków; sprzeczność wyzwalacza `updated_at` 9.2↔8.6 w Blokerach), 10–12 (2026-12-09, bez braków), 4.1–4.4 (2026-12-09), 1–3 (2026-12-09, bez braków); punkty „Na telefonie” z Dziennika — drugi przegląd od 2026-12-09.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -719,3 +728,4 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-09 · 37.1: brakowało pytania z 4.2 o rzeczy 3 dni po terminie — `daily_digest` przekazuje modelowi `ask_once` (do 3 rzeczy z terminem dokładnie 3 dni temu; dzień wcześniej i później nie), prompt: „zapytaj raz, łagodnie, czy przełożyć na »kiedyś«, czy usunąć”, ids w `meta.ask_ids`. Test najpierw nie przechodził. Na telefonie (z kontem): zadanie z terminem sprzed 3 dni → wieczorne podsumowanie w chacie pyta o nie; odpowiedź „na kiedyś” zdejmuje termin.
 - 2026-12-09 · 37.2: limit uwagi w `refresh_tiles` liczył tylko kafelki z przyjętą odpowiedzią — kafelek z odrzuconym tekstem zostawał `urgent`, a inny też dostawał `urgent` (dwa „oddychające” naraz). Teraz stare `attention` odrzuconych kafelków wchodzi do limitu, a nadmiar jest obniżany w kolejności pulpitu. Test bez poprawki nie przechodzi (sprawdzone). Na telefonie: nic nowego (najwyżej jeden kafelek „oddycha”).
 - 2026-12-09 · 37.3: etap 37 (audyt 4.1–4.4, drugi przegląd) zamknięty — dodane pytanie o rzeczy 3 dni po terminie w podsumowaniu i pełny limit uwagi; 9–12 w drugim przeglądzie bez braków. Na telefonie: scenariusz z 37.1.
+- 2026-12-09 · 38.1: przy zmianie motywu jasny ↔ Ciemny cień kafelka przełączał się na poświatę w połowie przejścia (flaga `isDark` się nie miesza). Teraz `ThemeTokens.darkness` (0–1) jest mieszane razem z kolorami, a `SoftTilePainter` przenika oba: cień słabnie, poświata rośnie; na końcu jak dawniej (goldeny bez zmian). Test: co 50 ms zmiana krycia cienia i poświaty mała, w połowie oba widoczne. Na telefonie: Pudrowy → Ciemny i z powrotem przy widocznym pulpicie — płynne przejście cienia w poświatę.

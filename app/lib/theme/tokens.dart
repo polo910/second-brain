@@ -21,9 +21,15 @@ class ThemeTokens {
     required this.tints,
     required this.positive,
     required this.gentle,
-  });
+    double? darkness,
+  }) : darkness = darkness ?? (isDark ? 1.0 : 0.0);
 
   final bool isDark;
+
+  /// 0 for light themes, 1 for Ciemny; in between only while the theme
+  /// changes, so tile shadows fade into the dark glow instead of switching
+  /// halfway through the transition.
+  final double darkness;
 
   /// Screen background.
   final Color bg;

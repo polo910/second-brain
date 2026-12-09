@@ -107,6 +107,7 @@ class AppColors extends ThemeExtension<AppColors> {
     return AppColors(
       ThemeTokens(
         isDark: t < 0.5 ? a.isDark : b.isDark,
+        darkness: a.darkness + (b.darkness - a.darkness) * t,
         bg: c(a.bg, b.bg),
         surface: c(a.surface, b.surface),
         text: c(a.text, b.text),

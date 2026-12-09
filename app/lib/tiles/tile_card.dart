@@ -52,6 +52,7 @@ class TileCard extends StatelessWidget {
           tint: tint,
           radius: tileRadius(size),
           dark: tokens.isDark,
+          darkness: tokens.darkness,
           breath: breath,
         ),
         // Content never deforms; it only drifts a little with the water's
