@@ -541,6 +541,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 51.1 Reguły `discarded_futures`, `close_sinks`, `cancel_subscriptions` włączone; celowe wywołania bez czekania oznaczone `unawaited`, `SupabaseChangeFeed` zamyka strumień po anulowaniu nasłuchu. Test: reguły zostają w `analysis_options.yaml`; analizator czysty.
 - [x] 51.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 52 — Ulepszenia (wydajność, trzeci przegląd)
+
+Źródło: wydajność (trzeci przegląd). Przewijanie pulpitu, panel, dotyk, przeciąganie, układ siatki, fizyka w spoczynku (etap 29) i czat przy strumieniowaniu (etap 40) są pod licznikami. Brakowało odhaczania na pulpicie. Ułożone 2026-12-09:
+
+- [x] 52.1 Odhaczenie pozycji w kafelku na pulpicie: pulpit się nie przebudowuje, odhaczany kafelek raz, inne kafelki (bez tych danych) wcale. Test z licznikami — przeszedł od razu.
+- [x] 52.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -567,7 +574,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). 8.1–8.3 (2026-12-09, trzeci przegląd → etap 43), 8.4–8.6 (2026-12-09, trzeci przegląd, bez braków), 9–9.1 (2026-12-09, trzeci przegląd → etap 44), 9.2 (2026-12-09, trzeci przegląd → etap 45), 10.1–10.2 (2026-12-09, trzeci przegląd → etap 46), 10.3–10.4 (2026-12-09, trzeci przegląd → etap 47), 10.5–10.6 (2026-12-09, trzeci przegląd → etap 48), 11 (2026-12-09, trzeci przegląd → etap 49), 12 (2026-12-09, trzeci przegląd, bez braków), 1–3 (2026-12-09, trzeci przegląd, bez braków), 4.1–4.3 (2026-12-09, trzeci przegląd, bez braków) — audyt w trzecim przeglądzie skończony; punkty „Na telefonie” (2026-12-09, trzeci przegląd: wszystko od etapu 38 już pod testami); pokrycie testami (2026-12-09, trzeci przegląd → etap 50); spójność (2026-12-09, trzeci przegląd → etap 51). Następny: wydajność.
+Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). 8.1–8.3 (2026-12-09, trzeci przegląd → etap 43), 8.4–8.6 (2026-12-09, trzeci przegląd, bez braków), 9–9.1 (2026-12-09, trzeci przegląd → etap 44), 9.2 (2026-12-09, trzeci przegląd → etap 45), 10.1–10.2 (2026-12-09, trzeci przegląd → etap 46), 10.3–10.4 (2026-12-09, trzeci przegląd → etap 47), 10.5–10.6 (2026-12-09, trzeci przegląd → etap 48), 11 (2026-12-09, trzeci przegląd → etap 49), 12 (2026-12-09, trzeci przegląd, bez braków), 1–3 (2026-12-09, trzeci przegląd, bez braków), 4.1–4.3 (2026-12-09, trzeci przegląd, bez braków) — audyt w trzecim przeglądzie skończony; punkty „Na telefonie” (2026-12-09, trzeci przegląd: wszystko od etapu 38 już pod testami); pokrycie testami (2026-12-09, trzeci przegląd → etap 50); spójność (2026-12-09, trzeci przegląd → etap 51); wydajność (2026-12-09, trzeci przegląd → etap 52). Następny: odporność.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -876,3 +883,5 @@ Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kod
 - 2026-12-09 · 50.4: etap 50 (pokrycie testami, trzeci przegląd) zamknięty; reszta niskiego pokrycia to nakładki na wtyczki i Supabase. Na telefonie: nic nowego.
 - 2026-12-09 · 51.1: analizator z `discarded_futures`, `close_sinks`, `cancel_subscriptions` — 21 miejsc poprawionych (`unawaited` przy celowym „wystrzel i zapomnij”, zamykanie strumienia Realtime po anulowaniu). Zachowanie bez zmian; test pilnuje reguł. Na telefonie (z kontem): synchronizacja na żywo z drugiego urządzenia działa jak dotąd, także po wyjściu i powrocie do apki.
 - 2026-12-09 · 51.2: etap 51 (spójność, trzeci przegląd) zamknięty. Na telefonie: jak w 51.1.
+- 2026-12-09 · 52.1: test z licznikami — odhaczenie w kafelku „Na dziś” przebudowuje tylko ten kafelek (raz), pulpit i inne kafelki nie. Przeszedł od razu. Na telefonie: nic.
+- 2026-12-09 · 52.2: etap 52 (wydajność, trzeci przegląd) zamknięty. Na telefonie: nic nowego.

@@ -1,5 +1,5 @@
 // Performance guards (stage 29): build counters while the dashboard scrolls,
-// a tile panel opens, a tile is pressed or dragged.
+// a tile panel opens, a tile is pressed or dragged, a row is ticked.
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +10,7 @@ import 'package:second_brain/features/dashboard/sample_tiles.dart';
 import 'package:second_brain/data/tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
+import 'package:second_brain/tiles/blocks.dart' show DropCheckbox;
 
 import '../../helpers/app_fonts.dart';
 import '../../helpers/pump_app.dart';
@@ -256,6 +257,27 @@ void main() {
     }
     expect(state.simulator.isTicking, isFalse, reason: 'new tile settled');
     expect(tester.binding.hasScheduledFrame, isFalse, reason: 'after appear');
+  });
+
+  testWidgets('ticking a row rebuilds only tiles showing that data', (
+    tester,
+  ) async {
+    final state = await pumpDashboard(tester);
+    final tile = find.byKey(const ValueKey('sample-today'));
+    final row = find
+        .descendant(of: tile, matching: find.byType(DropCheckbox))
+        .first;
+    final builds = state.buildCount;
+    debugTileBuilds.clear();
+    await tester.tap(row);
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(state.buildCount, builds, reason: 'dashboard not rebuilt');
+    expect(debugTileBuilds['sample-today'], 1, reason: 'ticked tile once');
+    for (final other in ['sample-gym', 'sample-energy', 'sample-fridge']) {
+      expect(debugTileBuilds[other], isNull, reason: other);
+    }
   });
 }
 
