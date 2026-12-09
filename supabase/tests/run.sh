@@ -61,7 +61,7 @@ else
   grep -v 'npm notice' "$work/lint"
   failed=1
 fi
-if (cd "$root/functions" && PG_TEST_URL="postgres://postgres@localhost:$port/postgres" "${deno_cmd[@]}" test --quiet --config deno.json \
+if (cd "$root/functions" && PG_TEST_URL="postgres://postgres@localhost:$port/postgres" "${deno_cmd[@]}" test --shuffle --quiet --config deno.json \
       --allow-env --allow-net=localhost --allow-read="$root/.." "$here/functions/") >"$work/deno" 2>&1; then
   echo "ok   functions ($(grep -Eo '[0-9]+ passed' "$work/deno" | tail -1))"
 else

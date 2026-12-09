@@ -828,6 +828,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 - [x] 91.1 `supabase/tests/run.sh` uruchamia `deno lint` i `deno check` przed testami funkcji; błąd zatrzymuje przebieg. Test: przebieg zielony; próbny plik z `var` i nieużywaną zmienną daje „FAIL lint and type check” (plik usunięty).
 - [x] 91.2 Podsumowanie etapu w Dzienniku.
+- [x] 91.3 `run.sh` puszcza testy funkcji z `--shuffle` (losowa kolejność przy każdym przebiegu), żeby zależność z 89.2 nie wróciła. Test: dwa przebiegi zielone.
 
 ## Blokery
 
@@ -1240,3 +1241,4 @@ Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty prze
 - 2026-12-09 · 89.2–89.3: testy backendu też przechodzą w dowolnej kolejności (test sortowania `inbox` widział wpisy z innego testu; funkcje bez zmian). Na telefonie: nic.
 - 2026-12-09 · 90.1–90.2: etap 90 zamknięty — 4 nowe reguły analizatora, jedna kosmetyczna poprawka w rysowaniu kropli (obraz bez zmian, goldeny zielone). Na telefonie: nic.
 - 2026-12-09 · 91.1–91.2: etap 91 zamknięty — `supabase/tests/run.sh` pilnuje też lintu i typów funkcji. Na telefonie: nic.
+- 2026-12-09 · 91.3: testy funkcji w `run.sh` zawsze w losowej kolejności. Na telefonie: nic.
