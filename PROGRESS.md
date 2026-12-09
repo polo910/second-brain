@@ -518,6 +518,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 48.1 Wyjaśnienie przed oknem zgody na powiadomienia: raz na telefonie, z tytułem pierwszej rzeczy do przypomnienia, przycisk „Dalej”, potem okno systemowe; bez wyjaśnienia, gdy zgoda już jest. Testy: serwis (kolejność, raz na sesję, brak przy udzielonej zgodzie) i widget (tekst, zapamiętanie).
 - [x] 48.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 49 — Ulepszenia (audyt specyfikacji 11, trzeci przegląd)
+
+Źródło: audyt 11 (trzeci przegląd). Typy powiadomień, pory dnia, 48 zaplanowanych, 4 lokalne dziennie, cisza nocna z wyjątkiem podanej godziny, akcje (w tle, „Za godzinę” w ciszy → rano), `interval` 3 dni, ukrywanie treści, znikający użytkownik, podsumowanie i `send_reminders` są pod testami; zadanie w tle (WorkManager) świadomie odłożone (decyzja z 2026-11-30). Brakowało testu limitu 110 znaków pushu, a cięcie tekstów `.slice()` mogło rozdzielić emoji. Ułożone 2026-12-09:
+
+- [x] 49.1 Wspólne `clip` (`_shared/text.ts`) tnie na granicy znaku z „…” — push podsumowania (110), status (120) i `next_up` (80) kafelka, tytuł wpisu `inbox` (80), ślad narzędzia (200). Testy Deno: `clip` przy emoji na granicy, `checkText`, push z modelu ≤ 110 znaków.
+- [x] 49.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -544,7 +551,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). 8.1–8.3 (2026-12-09, trzeci przegląd → etap 43), 8.4–8.6 (2026-12-09, trzeci przegląd, bez braków), 9–9.1 (2026-12-09, trzeci przegląd → etap 44), 9.2 (2026-12-09, trzeci przegląd → etap 45), 10.1–10.2 (2026-12-09, trzeci przegląd → etap 46), 10.3–10.4 (2026-12-09, trzeci przegląd → etap 47), 10.5–10.6 (2026-12-09, trzeci przegląd → etap 48). Następny: 11.
+Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). 8.1–8.3 (2026-12-09, trzeci przegląd → etap 43), 8.4–8.6 (2026-12-09, trzeci przegląd, bez braków), 9–9.1 (2026-12-09, trzeci przegląd → etap 44), 9.2 (2026-12-09, trzeci przegląd → etap 45), 10.1–10.2 (2026-12-09, trzeci przegląd → etap 46), 10.3–10.4 (2026-12-09, trzeci przegląd → etap 47), 10.5–10.6 (2026-12-09, trzeci przegląd → etap 48), 11 (2026-12-09, trzeci przegląd → etap 49). Następny: 12.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -847,3 +854,5 @@ Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kod
 - 2026-12-09 · 47.2: etap 47 (audyt 10.3–10.4, trzeci przegląd) zamknięty — braków w kodzie nie znaleziono. Na telefonie: nic nowego.
 - 2026-12-09 · 48.1: przed systemowym oknem zgody na powiadomienia apka raz pokazuje „Żeby przypomnieć Ci „Pranie”, potrzebuję zgody na powiadomienia.” z „Dalej” (tytuł pierwszej rzeczy do przypomnienia); gdy zgoda już jest, nie pokazuje nic. `NotificationScheduler.hasPermission`, decyzja w `docs/decisions.md`. Na telefonie (z kontem, świeża instalacja): po dodaniu pierwszej rutyny pojawia się okienko z wyjaśnieniem, po „Dalej” systemowe okno; przy kolejnym starcie okienko już nie wraca.
 - 2026-12-09 · 48.2: etap 48 (audyt 10.5–10.6, trzeci przegląd) zamknięty. Na telefonie: okienko wyjaśnienia przed zgodą na powiadomienia (jak wyżej).
+- 2026-12-09 · 49.1: `clip` w `_shared/text.ts` zamiast pięciu `.slice()` — teksty z serwera (push podsumowania, status i `next_up` kafelka, tytuł `inbox`, ślad narzędzia) nie kończą się połówką emoji („�”). Testy Deno, w tym push ≤ 110 znaków. Na telefonie (z kontem): nic do sprawdzenia od razu; gdyby status kafelka lub push kończył się „�”, zgłosić.
+- 2026-12-09 · 49.2: etap 49 (audyt 11, trzeci przegląd) zamknięty. Na telefonie: nic nowego.

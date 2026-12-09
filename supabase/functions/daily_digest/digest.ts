@@ -12,6 +12,7 @@ import { digestPrompt } from "../_shared/prompts.ts";
 import { addDays, occursOn, parseRRule, weekday, zonedInstant } from "../_shared/schedule.ts";
 import { nextEventDate } from "../_shared/tools.ts";
 import type { Sender } from "../send_reminders/send.ts";
+import { clip } from "../_shared/text.ts";
 
 export const digestTexts = {
   allDone: "Wszystko z dziś odhaczone",
@@ -157,7 +158,7 @@ async function digestFor(deps: DigestDeps, userId: string, now: Date): Promise<b
     if (data.open_count === 0 && (data.ideas as Row[]).length === 0) {
       push = digestTexts.allDone; // no strong model needed
     } else if (!hasAiConsent(profile)) {
-      push = `Na dziś zostało: ${(data.open_today as Row[]).map((i) => i.title).slice(0, 3).join(", ")}`.slice(0, 110);
+      push = clip(`Na dziś zostało: ${(data.open_today as Row[]).map((i) => i.title).slice(0, 3).join(", ")}`, 110);
     } else {
       const res = await deps.provider.generateStructured<{ push: string; message: string }>({
         tier: tierFor({ fn: "daily_digest" }),
@@ -177,7 +178,7 @@ async function digestFor(deps: DigestDeps, userId: string, now: Date): Promise<b
         },
       }, userId, "digest", res.model, res.usage);
       push = res.data.push.trim().replace(/\s+/g, " ");
-      if (push.length > 110) push = push.slice(0, 109).trimEnd() + "…";
+      push = clip(push, 110);
       message = res.data.message.trim() || null;
       await resurfaced(admin, userId, data.ideas as Row[], now);
     }

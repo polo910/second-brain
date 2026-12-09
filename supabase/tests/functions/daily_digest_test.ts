@@ -172,3 +172,14 @@ Deno.test("digest time in any zone: DST change days, 30- and 45-minute offsets (
   assertEquals(at("Pacific/Chatham", "21:00:00", "2026-12-10"), "2026-12-10T07:15:00.000Z");
   assertEquals(at("Pacific/Chatham", "21:00:00", "2027-07-01"), "2027-07-01T08:15:00.000Z");
 });
+
+dbTest("push is at most 110 characters (spec 11), emoji kept whole", async (sql) => {
+  const user = await userWithDigestDue(sql);
+  await sql`insert into items (user_id, kind, title, due_date) values (${user}, 'task', 'Pranie', current_date - 1)`;
+  const provider = new ScriptedProvider([], [{ push: "Dziś " + "😊".repeat(80), message: "Krótko." }]);
+  const { fcm } = await run(sql, provider);
+  const [push] = pushFor(fcm, user);
+  assert(push.length <= 110, String(push.length));
+  assert(push.endsWith("…"));
+  assert(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(push), "half an emoji");
+});

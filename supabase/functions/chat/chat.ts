@@ -26,6 +26,7 @@ import {
   type ToolCtx,
   tools,
 } from "../_shared/tools.ts";
+import { clip } from "../_shared/text.ts";
 
 export const limits = {
   /** Model → tools turns per message (10.2). */
@@ -153,7 +154,7 @@ function parseCalendar(raw: unknown, bad: (msg: string) => never): CalendarEntry
 /** One-line trace of a tool's effect, kept in meta and shown to the model in later turns (10.3). */
 function trace(name: string, result: Row): string {
   const s = JSON.stringify(result);
-  return `[${name}: ${s.length > 200 ? s.slice(0, 199) + "…" : s}]`;
+  return `[${name}: ${clip(s, 200)}]`;
 }
 
 const readOnly = new Set(["search", "get_day_overview"]);

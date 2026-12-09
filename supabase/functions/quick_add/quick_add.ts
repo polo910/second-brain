@@ -10,6 +10,7 @@ import { ApiError } from "../_shared/errors.ts";
 import { type LlmProvider, type Part, recordUsage, tierFor } from "../_shared/llm_provider.ts";
 import { quickAddSystemPrompt } from "../_shared/prompts.ts";
 import { runTool, type ToolCtx, toolByName } from "../_shared/tools.ts";
+import { clip } from "../_shared/text.ts";
 
 export const quickLimits = { tools: 3, timeoutMs: 8_000, perHour: 60, textMax: 2000 };
 
@@ -118,7 +119,7 @@ export async function runQuickAdd(input: QuickInput, deps: QuickDeps): Promise<Q
 
   if (failed) {
     // Text is never lost: the whole entry goes to inbox, sorted later (maintenance).
-    const title = input.text.length > 80 ? input.text.slice(0, 79).trimEnd() + "…" : input.text;
+    const title = clip(input.text, 80);
     const [item] = await db.insert("items", [{
       user_id: userId, kind: "inbox", title, details: input.text.length > 80 ? input.text : null,
     }]);

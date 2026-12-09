@@ -12,6 +12,7 @@ import { refreshPrompt } from "../_shared/prompts.ts";
 import { metricSummary } from "../_shared/forecast.ts";
 import { addDays, localDay, occursOn, parseRRule, weekday, zonedInstant } from "../_shared/schedule.ts";
 import { nextEventDate } from "../_shared/tools.ts";
+import { clip } from "../_shared/text.ts";
 
 export const refreshLimits = { usersPerRun: 20, statusMax: 120, inactiveDays: 7, retryMinutes: 15 };
 
@@ -222,12 +223,12 @@ export function checkText(t: TileText, sent: Row, allowed: Set<string>): TileTex
   const routineIds = new Set(((sent.routines as Row[]) ?? []).map((r) => r.id));
   if (!["calm", "nudge", "urgent"].includes(t.attention)) return null;
   let status = String(t.status ?? "").trim().replace(/\s+/g, " ");
-  if (status.length > refreshLimits.statusMax) status = status.slice(0, refreshLimits.statusMax - 1).trimEnd() + "…";
+  status = clip(status, refreshLimits.statusMax);
   let next = t.next_up;
   if (next) {
     if (next.item_id && !itemIds.has(next.item_id)) return null;
     if (next.routine_id && !routineIds.has(next.routine_id)) return null;
-    next = { ...next, text: String(next.text ?? "").trim().slice(0, 80) };
+    next = { ...next, text: clip(String(next.text ?? "").trim(), 80) };
     if (!next.text) next = null;
   }
   const texts = [status, next?.text ?? "", next?.duration_min != null ? String(next.duration_min) : ""].join(" ");
