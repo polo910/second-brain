@@ -103,4 +103,70 @@ void main() {
       expect(text, contains('${s.name}:'));
     }
   });
+
+  testWidgets(
+    'preview: several events per frame, no jumps, steady drag settles',
+    (tester) async {
+      await pumpTuning(tester);
+      final preview = tester.state<PhysicsPreviewState>(
+        find.byType(PhysicsPreview),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('physics-preview'))),
+      );
+      // The press dent settles first.
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      List<Offset>? outlineOf() {
+        final body = preview.simulator.handleFor('preview').body;
+        return body == null
+            ? null
+            : [for (var i = 0; i < body.count; i++) body.offsets[i]];
+      }
+
+      var last = outlineOf();
+      var worst = 0.0;
+      var steadyWorst = 0.0;
+      var frame = 0;
+      final path = [
+        for (var i = 0; i < 20; i++) const Offset(6, 2),
+        for (var i = 0; i < 20; i++) const Offset(-6, -2),
+        for (var i = 0; i < 20; i++) const Offset(0, 5),
+      ];
+      for (final step in path) {
+        // Android delivers several move events per frame, microseconds apart.
+        for (var k = 0; k < 3; k++) {
+          await gesture.moveBy(step / 3);
+        }
+        await tester.pump(const Duration(milliseconds: 16));
+        final now = outlineOf();
+        if (last != null || now != null) {
+          final a = last ?? List.filled(now!.length, Offset.zero);
+          final b = now ?? List.filled(a.length, Offset.zero);
+          for (var i = 0; i < a.length; i++) {
+            final d = (a[i] - b[i]).distance;
+            if (d > worst) worst = d;
+          }
+        }
+        last = now;
+        // Steady motion settles (spec 5.2): after the start of the first
+        // even run the water's lag is gone (it sat at ~13 px before, from
+        // pointer events microseconds apart).
+        frame++;
+        final body = preview.simulator.handleFor('preview').body;
+        if (frame > 8 && frame <= 20 && body != null) {
+          final lag = body.inertia.distance * body.params.dragGain;
+          if (lag > steadyWorst) steadyWorst = lag;
+        }
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      // Same bound as the dashboard drag (D1): free spring motion stays
+      // under ~5 px a frame, a snap is a whole max deformation.
+      expect(worst, lessThan(8), reason: 'outline jumped');
+      expect(steadyWorst, lessThan(1), reason: 'steady drag stays dented');
+    },
+  );
 }

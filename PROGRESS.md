@@ -564,6 +564,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 54.3 `DemoChatApi`: odpowiedź słowo po słowie i `ChatDone`; `chatApiProvider` bez backendu daje tryb demo. Test.
 - [x] 54.4 Podsumowanie etapu w Dzienniku.
 
+## Etap 55 — Ulepszenia (Blokery, czwarty przegląd)
+
+Źródło: bloker „fizyka do dostrojenia na telefonie”. Właściciel stroi parametry na ekranie „Strojenie fizyki”, a podgląd na tym ekranie liczył przyspieszenie z czasu zegarowego między zdarzeniami wskaźnika — tę samą przyczynę migotania usunięto z pulpitu w 9.1. Ułożone 2026-12-09:
+
+- [x] 55.1 Podgląd strojenia: próbka przyspieszenia raz na klatkę (zegar klatek, jak na pulpicie). Test: 3 zdarzenia na klatkę — obrys bez skoków (< 8 px na klatkę), przy równym ruchu bezwładność znika (< 1 px; przed poprawką ~13 px). Parametry fizyki bez zmian.
+- [x] 55.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -590,7 +597,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, czwarty przegląd, 2026-12-09): Blokery (2026-12-09, czwarty przegląd, nic w samym kodzie); audyt specyfikacji 1–3, 4.1–4.6 (2026-12-09, czwarty przegląd, bez braków — spec bez zmian od trzeciego przeglądu, pozycje sprawdzone wyrywkowo w kodzie i testach; następny: 5.1–5.4); pokrycie testami (2026-12-09, czwarty przegląd → etap 54).
+Przejrzane źródła (od nowa, czwarty przegląd, 2026-12-09): Blokery (2026-12-09, czwarty przegląd → etap 55: podgląd na ekranie strojenia fizyki); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.1–8.6, 9–9.2 (2026-12-09, czwarty przegląd, bez braków — spec bez zmian od trzeciego przeglądu, pozycje sprawdzone w kodzie i testach; dopisany tylko przypadek 204 w teście `account`; następny: 10.1–10.2); pokrycie testami (2026-12-09, czwarty przegląd → etap 54).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -908,3 +915,5 @@ Przejrzane źródła (od nowa, czwarty przegląd, 2026-12-09): Blokery (2026-12-
 - 2026-12-09 · 54.2: `HttpAccountApi` dostaje token przez funkcję (jak `HttpChatApi`; bez sesji nagłówek `Bearer ` zamiast `Bearer null`); test nagłówków, treści `{action}`, statusów ≥ 300 i braku sieci → `AccountFailure`, `exportLink` czyta `url`. Na telefonie (z kontem): Ustawienia → „Pobierz moje dane” dalej daje link.
 - 2026-12-09 · 54.3: test `DemoChatApi` (słowo po słowie, `ChatDone` „demo”, bez błędów) i `chatApiProvider` (bez backendu demo z tekstem z l10n, z backendem `HttpChatApi`). Przeszły od razu. Na telefonie: nic.
 - 2026-12-09 · 54.4: etap 54 (pokrycie testami, czwarty przegląd) zamknięty: scheduler powiadomień, `HttpAccountApi`, czat demo. Na telefonie (z kontem): „Pobierz moje dane” w Ustawieniach; poza tym nic nowego.
+- 2026-12-09 · 55.1: podgląd na ekranie „Strojenie fizyki” brał przyspieszenie z czasu zegarowego między zdarzeniami wskaźnika (Android daje kilka w jednej klatce, mikrosekundy od siebie) — przy równym przesuwaniu „woda” stała nasycona na ~13 px i skakała, więc podgląd wyglądał inaczej niż pulpit i mylił strojenie `dragGain`. Teraz próbka raz na klatkę jak na pulpicie (9.1). Test najpierw nie przechodził. Domyślne parametry bez zmian. Na telefonie: Ustawienia (demo) → „Strojenie fizyki” — przesuwać podgląd równo w bok: ścianki uspokajają się po starcie ruchu, drgają tylko przy zmianie tempa i kierunku, jak kafelki na pulpicie; jeśli wcześniej stroiłeś „dragGain” na tym ekranie, sprawdź wartość jeszcze raz.
+- 2026-12-09 · 55.2: etap 55 (Blokery, czwarty przegląd) zamknięty. Na telefonie: jak w 55.1.

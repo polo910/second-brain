@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -210,7 +211,7 @@ class PhysicsPreviewState extends ConsumerState<PhysicsPreview>
   late final simulator = SoftBodySimulator(this);
   Offset shift = Offset.zero;
   Offset _lastVelocity = Offset.zero;
-  final _clock = Stopwatch();
+  Offset _lastShift = Offset.zero;
   Duration _lastTime = Duration.zero;
 
   Tile _tile(AppLocalizations l10n) => Tile(
@@ -240,31 +241,36 @@ class PhysicsPreviewState extends ConsumerState<PhysicsPreview>
   void _release() => simulator.handleFor(id).body?.release();
 
   void _panStart(DragStartDetails _) {
-    _clock
-      ..reset()
-      ..start();
     _lastTime = Duration.zero;
     _lastVelocity = Offset.zero;
   }
 
+  // Sampled once per frame on the frame clock, like the dashboard drag
+  // (D1): several pointer events arrive within one frame, microseconds
+  // apart, and dividing by such a dt gave huge accelerations, so the
+  // preview stayed dented during steady motion and misled the tuning.
   void _panUpdate(DragUpdateDetails d) {
-    final now = _clock.elapsed;
-    final dt = (now - _lastTime).inMicroseconds / 1e6;
-    if (dt > 0) {
-      final velocity = d.delta / dt;
-      if (!_reduceMotion) {
-        simulator
-            .activate(id, size, radius)
-            .drag((velocity - _lastVelocity) / dt);
-      }
-      _lastVelocity = velocity;
-    }
-    _lastTime = now;
     setState(() => shift += d.delta);
+    final now = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+    if (_lastTime == Duration.zero) {
+      _lastTime = now;
+      _lastShift = shift;
+      return;
+    }
+    final dt = (now - _lastTime).inMicroseconds / 1e6;
+    if (dt <= 0) return;
+    final velocity = (shift - _lastShift) / dt;
+    if (!_reduceMotion) {
+      simulator
+          .activate(id, size, radius)
+          .drag((velocity - _lastVelocity) / dt);
+    }
+    _lastVelocity = velocity;
+    _lastTime = now;
+    _lastShift = shift;
   }
 
   void _panEnd(DragEndDetails _) {
-    _clock.stop();
     simulator.handleFor(id).body?.drag(Offset.zero);
     setState(() => shift = Offset.zero);
   }

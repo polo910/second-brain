@@ -41,11 +41,11 @@ void main() {
     expect(jsonDecode(sent.body), {'action': 'export'});
   });
 
-  test('deleteAccount sends the delete action', () async {
+  test('deleteAccount sends the delete action; 204 is success (8.5)', () async {
     late Map<String, dynamic> body;
     final api = apiWith((req) async {
       body = jsonDecode(req.body) as Map<String, dynamic>;
-      return http.Response('{}', 200);
+      return http.Response('', 204);
     });
     await api.deleteAccount();
     expect(body, {'action': 'delete'});
