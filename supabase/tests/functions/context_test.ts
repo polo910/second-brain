@@ -2,7 +2,7 @@
 
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { buildContext, calendar, normalizeHistory, userToday } from "../../functions/_shared/context.ts";
-import { chatSystemPrompt, countryFor, supportLines } from "../../functions/_shared/prompts.ts";
+import { chatSystemPrompt, countryFor, onboardingSystemPrompt, photoInstruction, supportLines } from "../../functions/_shared/prompts.ts";
 import { runTool } from "../../functions/_shared/tools.ts";
 import { ctxFor, dbTest, newUser, ok, pgDb } from "./pg_db.ts";
 
@@ -123,4 +123,37 @@ Deno.test("chat prompt keeps every rule of the 10.3 draft; Polish support lines 
   ]) assertStringIncludes(chatSystemPrompt, rule);
   const pl = supportLines.PL.join("\n");
   for (const number of ["800 70 2222", "116 123", "112"]) assertStringIncludes(pl, number);
+});
+
+Deno.test("prompts keep the 10.5 day plan and fridge photo rules and the 10.6 onboarding", () => {
+  // Day plan (10.5): windows, "~" estimates, one improvement.
+  for (const rule of [
+    "get_day_overview, potem ułóż rzeczy w okna",
+    "due_window, główny blok dnia",
+    "zawsze pisz go z „~”",
+    "Zaproponuj jedno ulepszenie planu",
+  ]) assertStringIncludes(chatSystemPrompt, rule);
+  // Fridge photo (10.5): only adds, no guessing, staples, never food safety.
+  for (const rule of [
+    "nie zgaduj ukrytych",
+    "tylko added",
+    "brak produktu na zdjęciu nie znaczy, że się skończył",
+    "z produktów stałych",
+    "pewnie się kończą",
+    "Nigdy nie oceniaj, czy coś nadaje się do jedzenia",
+  ]) assertStringIncludes(photoInstruction, rule);
+  // Onboarding (10.6): same rules, 3–5 questions on the spec topics, Bare minimum.
+  assert(onboardingSystemPrompt.startsWith(chatSystemPrompt));
+  for (const rule of [
+    "3–5 luźnych pytań",
+    "o czym zapomina",
+    "rutyny",
+    "ważne daty",
+    "sport",
+    "zakupów",
+    "o której zwykle wstaje",
+    "od razu zapisuj narzędziami",
+    "Zaproponuj do Bare minimum 2–3",
+    "w każdej chwili skończyć",
+  ]) assertStringIncludes(onboardingSystemPrompt, rule);
 });
