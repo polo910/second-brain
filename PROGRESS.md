@@ -699,6 +699,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 73.1 Logowanie (z Apple, długi e-mail) i zgoda na AI przy tekście 200% na małym telefonie 360×640: bez błędów układu, „Wyślij kod”/„Zaloguj”, pole zgody i „Dalej” osiągalne przewijaniem, pola dotyku ≥ 48 pt. Testy przeszły od razu.
 - [x] 73.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 74 — Ulepszenia (audyt specyfikacji 1–3, siódmy przegląd)
+
+Źródło: audyt 1–3 (siódmy przegląd). Scenariusze A, C–G i zasady 1–6 pod testami (etapy 23, 25, 67). Niezgodne ze scenariuszem B („bez internetu wpis czeka w kolejce i zostaje posortowany po odzyskaniu połączenia”) i tabelą 3 („synchronizacja po połączeniu”): kolejka zmian (odhaczenia, edycje) i wpisy z „Wrzuć coś…” zapisane bez sieci szły na serwer tylko przy starcie, powrocie do apki albo z następnym wpisem — gdy apka cały czas była otwarta, po odzyskaniu sieci nic się nie działo. Ułożone 2026-12-09:
+
+- [x] 74.1 `QuickAdd.retryQueued`: gdy coś czeka (kolejka zmian albo wpisy offline), wysyła wpisy, potem synchronizuje; gdy nic nie czeka — bez połączenia z siecią. Otwarty pulpit woła to co 30 s (`queueRetryInterval`), nie w tle. Testy: offline nic nie ginie, po powrocie sieci kolejka i wpisy puste, sama kolejka odhaczeń też się liczy; pulpit ponawia po 30 s, nie w tle. Test widgetu najpierw nie przechodził.
+- [ ] 74.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -725,7 +732,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, siódmy przegląd, 2026-12-09; szósty przegląd zamknięty etapami 66–73): Blokery (2026-12-09, bez zmian — zostały konto, Firebase, Sentry, sklepy, zdjęcia do ewaluacji, strojenie fizyki i dwie decyzje o kontrakcie: `routine_logs.deleted_at`, historia zakupów) — następny: audyt specyfikacji od 1–3.
+Przejrzane źródła (od nowa, siódmy przegląd, 2026-12-09; szósty przegląd zamknięty etapami 66–73): Blokery (2026-12-09, bez zmian — zostały konto, Firebase, Sentry, sklepy, zdjęcia do ewaluacji, strojenie fizyki i dwie decyzje o kontrakcie: `routine_logs.deleted_at`, historia zakupów) ; audyt 1–3 (2026-12-09, etap 74: ponawianie kolejki offline przy otwartej apce) — następny: audyt specyfikacji 4.1–4.4.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1084,3 +1091,4 @@ Przejrzane źródła (od nowa, siódmy przegląd, 2026-12-09; szósty przegląd 
 - 2026-12-09 · 72.2: etap 72 (wydajność, szósty przegląd) zamknięty. Na telefonie: wpis 72.1.
 - 2026-12-09 · 73.1–73.2: etap 73 (odporność, szósty przegląd) zamknięty — testy logowania i zgody na AI przy tekście 200% na małym telefonie; przeszły od razu. Szósty przegląd źródeł zamknięty (etapy 66–73). Na telefonie: nic nowego.
 - 2026-12-09 · Koniec sesji: zamknięty szósty przegląd źródeł (etapy 67–73) i zaczęty siódmy (Blokery bez zmian). Poprawki w zachowaniu: (1) czat proponuje „Zapisz do Skrzynki” także, gdy AI nie odpowiada albo nie ma zgody (zasada 6 — wcześniej tekst przepadał bez ponowienia); (2) odcień nowego kafelka różni się od obu sąsiadów na pulpicie (wcześniej porównanie z uśpionym kafelkiem na końcu); (3) AI uprzedza o godzinie w ciszy nocnej (`quiet_hours_note` w wyniku narzędzi); (4) synchronizacja przebudowuje tylko zmienione kafelki. Nowe testy: przyciski czatu, logowanie i zgoda przy 200%; 20 nowych reguł analizatora. Audyt 4.5–5.4, 7, 8–9.1, 10.6, 12 i pokrycie bez braków. Zablokowane: bez zmian. Na telefonie: wpisy 67.1–67.2 (Skrzynka w czacie), 68.1 (odcienie nowych kafelków), 69.1 („o 23:00” → uwaga o ciszy nocnej), 72.1 (płynność przy synchronizacji) — wszystkie z kontem. `flutter test` 794, analyze czysto, `supabase/tests/run.sh` zielone (funkcje 220).
+- 2026-12-09 · 74.1: wpisy z „Wrzuć coś…” i odhaczenia zrobione bez sieci idą na serwer najpóźniej 30 s po odzyskaniu połączenia, także gdy apka cały czas jest otwarta (wcześniej dopiero po wyjściu i powrocie do apki albo z następnym wpisem). Test widgetu najpierw nie przechodził. Na telefonie (z kontem): tryb samolotowy → wpisać coś w „Wrzuć coś…” i odhaczyć rzecz → wyłączyć tryb samolotowy, nie wychodząc z apki → do 30 s wpis trafia do właściwego kafelka.

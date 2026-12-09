@@ -131,6 +131,9 @@ final dashboardTilesProvider = NotifierProvider<DashboardTiles, List<Tile>>(
 /// Long press before a tile can be dragged (spec 4.5).
 const dragDelay = Duration(milliseconds: 400);
 
+/// How often the open dashboard retries what waits offline (spec 2 B).
+const queueRetryInterval = Duration(seconds: 30);
+
 /// Autoscroll while dragging: zone at the list's top and bottom edge and
 /// the fastest step per 16 ms tick (~750 px/s at the very edge).
 const autoScrollEdge = 72.0;
@@ -172,12 +175,20 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   NotificationService? _notifications;
   StreamSubscription<void>? _notificationWatch;
   StreamSubscription<String>? _pushTokens;
+  Timer? _retryQueued;
 
   @override
   void initState() {
     super.initState();
     // Catch up with the server on start and whenever the app comes back.
     _lifecycle = AppLifecycleListener(onResume: _sync);
+    // What waits offline goes out once the connection is back, also while
+    // the app stays open (spec 2 B, 3); a no-op when nothing waits.
+    _retryQueued = Timer.periodic(queueRetryInterval, (_) {
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state != null && state != AppLifecycleState.resumed) return;
+      unawaited(ref.read(quickAddProvider).retryQueued());
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _sync();
       _startNotifications();
@@ -244,6 +255,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     unawaited(_notificationWatch?.cancel());
     unawaited(_pushTokens?.cancel());
     _lifecycle.dispose();
+    _retryQueued?.cancel();
     _settle?.cancel();
     _autoScroll?.cancel();
     scroll.dispose();

@@ -100,7 +100,9 @@ void main() {
   });
 
   test('a pending reminder with a broken payload is replaced too', () async {
-    final plugin = FakePlugin([const PendingNotificationRequest(5, 'x', null, '{')]);
+    final plugin = FakePlugin([
+      const PendingNotificationRequest(5, 'x', null, '{'),
+    ]);
     await LocalNotificationScheduler(plugin: plugin).replaceAll([], 'UTC');
     expect(plugin.cancelled, [5]);
   });

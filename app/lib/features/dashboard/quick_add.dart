@@ -176,6 +176,24 @@ class QuickAdd {
     return sent;
   }
 
+  /// Sends what waits offline — queued changes (check-offs, edits) and
+  /// entries from "Wrzuć coś…" — once the connection is back, also while
+  /// the app stays open (spec 2 B, 3 "synchronizacja po połączeniu").
+  /// Does nothing (no network call) when nothing waits; returns whether
+  /// something did.
+  Future<bool> retryQueued() async {
+    final db = ref.read(localDbProvider);
+    if (db == null) return false;
+    final pending = ref.read(prefsProvider)?.getStringList(pendingKey);
+    final queued = (await db.pendingOutbox()).isNotEmpty;
+    if (!queued && (pending == null || pending.isEmpty)) return false;
+    // Entries first: sending one soft-deletes its local row, which the
+    // sync then pushes together with the rest of the queue.
+    await retryPending();
+    await ref.read(syncServiceProvider)?.syncNow();
+    return true;
+  }
+
   /// Soft-deletes what the server created; a tile made just for this
   /// entry is hidden (tiles have no `deleted_at`).
   Future<void> _undoServer(LocalDb db, QuickResult res) async {
