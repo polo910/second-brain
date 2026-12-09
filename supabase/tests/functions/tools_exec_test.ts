@@ -59,6 +59,28 @@ dbTest("create_tile: same tint as the last tile → the least used one (spec 6)"
   assertEquals(d.tint, "sand");
 });
 
+dbTest("create_tile: tint differs from both dashboard neighbours, not the highest position (spec 6, 4.5)", async (sql) => {
+  const ctx = ctxFor(sql, await newUser(sql));
+  const tintOf = async (out: { result: Record<string, unknown> }) =>
+    (await sql`select tint from tiles where id = ${out.result.tile_id as string}`)[0].tint;
+  // Next to Bare minimum (mint, always last): mint is taken by the neighbour.
+  const mint = ok(await runTool("create_tile", tileArgs({ key: "a", tint: "mint" }), ctx));
+  assertEquals(await tintOf(mint), "blush");
+  await sql`update tiles set tint = 'lavender' where id = ${mint.result.tile_id as string}`;
+  const sky = ok(await runTool("create_tile", tileArgs({ key: "b", tint: "sky" }), ctx));
+  assertEquals(await tintOf(sky), "sky");
+  await sql`update tiles set state = 'sleeping' where id = ${sky.result.tile_id as string}`;
+  // The sleeping tile has the highest position but stands after the new one;
+  // the tile right before it is lavender.
+  const nextToLavender = ok(await runTool("create_tile", tileArgs({ key: "c", tint: "lavender" }), ctx));
+  assert((await tintOf(nextToLavender)) !== "lavender");
+  // A tile pinned at the bottom is not a neighbour while a sleeping one
+  // stands between them.
+  ok(await runTool("create_tile", tileArgs({ key: "d", tint: "cloud", pinned: "bottom" }), ctx));
+  const cloud = ok(await runTool("create_tile", tileArgs({ key: "e", tint: "cloud" }), ctx));
+  assertEquals(await tintOf(cloud), "cloud");
+});
+
 dbTest("create_tile with an existing key returns it and wakes it", async (sql) => {
   const user = await newUser(sql);
   const ctx = ctxFor(sql, user);

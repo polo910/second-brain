@@ -677,23 +677,38 @@ export function keyFromName(name: string): string {
   return /^[a-z]/.test(k) ? k : `tile_${k}`.slice(0, 40).replace(/_+$/, "");
 }
 
+/** Dashboard group (4.5): pinned top, active, sleeping, pinned bottom. */
+function dashboardGroup(pinned: unknown, state: unknown): number {
+  if (pinned === "top") return 0;
+  if (pinned === "bottom") return 3;
+  return state === "sleeping" ? 2 : 1;
+}
+
 /**
- * Spec 6: a new tile with the same tint as the last tile on the dashboard
- * (highest position, not archived) gets the least used tint instead; ties
- * go by the order of `tints`.
+ * Spec 6: a new tile does not take the tint of the tile it lands next to.
+ * It goes last in its dashboard group (highest position), so its
+ * neighbours are the last tile before it and the first one after it
+ * (a sleeping tile or Bare minimum). With the same tint as either it gets
+ * the least used other tint; ties go by the order of `tints`.
  */
-export async function pickTint(ctx: ToolCtx, wanted: string): Promise<string> {
+export async function pickTint(ctx: ToolCtx, wanted: string, pinned = "none"): Promise<string> {
   const shown = (await ctx.db.select("tiles", {}))
     .filter((t) => t.state !== "archived")
+    .map((t) => ({ tint: t.tint as string, g: dashboardGroup(t.pinned, t.state), t }))
     .sort((a, b) =>
-      (b.position as number) - (a.position as number) ||
-      String(b.created_at).localeCompare(String(a.created_at))
+      a.g - b.g ||
+      (a.t.position as number) - (b.t.position as number) ||
+      String(a.t.created_at).localeCompare(String(b.t.created_at))
     );
-  if (shown.length === 0 || shown[0].tint !== wanted) return wanted;
+  const g = dashboardGroup(pinned, "active");
+  const before = shown.filter((x) => x.g <= g).at(-1);
+  const after = shown.find((x) => x.g > g);
+  const neighbours = new Set([before?.tint, after?.tint]);
+  if (!neighbours.has(wanted)) return wanted;
   const uses = new Map<string, number>(tints.map((t) => [t, 0]));
-  for (const t of shown) uses.set(t.tint as string, (uses.get(t.tint as string) ?? 0) + 1);
+  for (const x of shown) uses.set(x.tint, (uses.get(x.tint) ?? 0) + 1);
   return tints
-    .filter((t) => t !== wanted)
+    .filter((t) => !neighbours.has(t))
     .reduce((best, t) => (uses.get(t)! < uses.get(best)! ? t : best));
 }
 
@@ -774,7 +789,7 @@ handlers.create_tile = async (a, ctx) => {
     key,
     title,
     icon: iconName(a.icon),
-    tint: await pickTint(ctx, tint),
+    tint: await pickTint(ctx, tint, pinned),
     size,
     pinned,
     blocks,
