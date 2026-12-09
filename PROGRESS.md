@@ -470,8 +470,8 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 42.3 Kafelek, który przychodzi z synchronizacji w trakcie pracy, wyrasta z kropli (4.4 pkt 1) — tylko nowy, pozostałe się nie animują. Test widgetu.
 - [x] 42.4 Przypięty kafelek w panelu: „Przesuń wyżej/niżej” nie zmienia kolejności przypiętych (spójnie z zakazem przeciągania) — sprawdzić, poprawić, test.
 - [x] 42.5 Uśpiony kafelek w panelu: „Przesuń wyżej/niżej” spójne z przeciąganiem (decyzja w `docs/decisions.md`) — test.
-- [ ] 42.6 Panel (4.6 „Lista”): ukończone zwinięte na dole także dla rutyn i spiżarni, nie tylko zadań. Test.
-- [ ] 42.7 Podsumowanie etapu w Dzienniku.
+- [x] 42.6 Panel (4.6 „Lista”): ukończone zwinięte na dole także dla rutyn i spiżarni, nie tylko zadań. Test.
+- [x] 42.7 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -784,3 +784,5 @@ Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kod
 - 2026-12-09 · 41.7: test planera przy 200 zadaniach (z emoji, różne godziny i pory dnia) i 50 rutynach: najwyżej 48 powiadomień, najwyżej 4 dziennie, rosnąco bez dubli i bez przeszłych, najbliższe pierwsze, połączone powiadomienie wymienia wszystkie pozycje. Przeszedł od razu. Na telefonie: nic nowego.
 - 2026-12-09 · 41.8: etap 41 (odporność, drugi przegląd) zamknięty — uszkodzony kafelek lub wiersz z serwera nie zatrzymuje już pulpitu ani synchronizacji, czat i „Wrzuć coś…” mieszczą się w limicie serwera przy emoji, duża liczba metryki się mieści. Na telefonie (z kontem): długi tekst z emoji w czacie i w „Wrzuć coś…”, wpis wielolinijkowy w trybie samolotowym.
 - 2026-12-09 · 42.1–42.5: testy widgetu `tile_states_test.dart` — uśpiony kafelek się nie przeciąga, a dotknięcie otwiera panel; po obudzeniu wraca na swoje miejsce i do swojego rozmiaru; kafelek z synchronizacji wyrasta z kropli tylko on; przypięty i uśpiony nie mają aktywnych „Przesuń wyżej/niżej”. Wszystko przeszło od razu (braków nie znaleziono, kod już tak działał). Na telefonie: nic nowego.
+- 2026-12-09 · 42.6: test panelu — rutyny odhaczone dziś i zadania zrobione zwijają się w „Ukończone (n)” na dole, produkty spiżarni (nigdy „zrobione”) zostają na liście otwartych. Przeszedł od razu.
+- 2026-12-09 · 42.7: etap 42 (audyt 4.4–4.6, trzeci przegląd) zamknięty — zachowania uśpionych, przypiętych i nowych kafelków oraz listy w panelu są pod testami; braków w kodzie nie znaleziono. Na telefonie: nic nowego.

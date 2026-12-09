@@ -153,6 +153,51 @@ void main() {
     expect(inSheet(find.text('Mycie zębów')), findsOneWidget);
   });
 
+  testWidgets('routines done today and pantry products: done ones collapse '
+      'at the bottom too (42.6)', (tester) async {
+    await pumpDashboard(
+      tester,
+      extra: [
+        dashboardTilesProvider.overrideWith(() => DashboardTiles(sampleTiles)),
+        blockDataProvider.overrideWithValue({
+          'sample-today': const [
+            null,
+            null,
+            EntriesData([
+              ListEntry(
+                id: 'r1',
+                label: 'Zęby',
+                source: EntrySource.routine,
+                done: true,
+              ),
+              ListEntry(id: 'r2', label: 'Włosy', source: EntrySource.routine),
+              ListEntry(id: 'p1', label: 'Mleko', source: EntrySource.pantry),
+              ListEntry(
+                id: 'i1',
+                label: 'Pranie',
+                source: EntrySource.item,
+                done: true,
+              ),
+            ]),
+          ],
+        }),
+      ],
+    );
+    await openToday(tester);
+    expect(inSheet(find.text('Włosy')), findsOneWidget);
+    expect(inSheet(find.text('Mleko')), findsOneWidget);
+    expect(inSheet(find.text('Zęby')), findsNothing);
+    expect(inSheet(find.text('Ukończone (2)')), findsOneWidget);
+    await tester.tap(inSheet(find.text('Ukończone (2)')));
+    await settle(tester);
+    final done = tester.getTopLeft(inSheet(find.text('Zęby'))).dy;
+    expect(
+      done,
+      greaterThan(tester.getTopLeft(inSheet(find.text('Mleko'))).dy),
+    );
+    expect(inSheet(find.text('Pranie')), findsOneWidget);
+  });
+
   testWidgets('screen readers: checking a row and moving the slider in the '
       'panel save like a finger does (32.2)', (tester) async {
     final handle = tester.ensureSemantics();
