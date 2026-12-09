@@ -99,6 +99,46 @@ void main() {
     },
   );
 
+  test('before the system dialog the app says why, naming the first thing '
+      '(spec 10.6)', () async {
+    final db = memoryDb();
+    await db.applyRemoteRows('items', [item('i1', due: '2026-11-30')]);
+    final s = FakeScheduler();
+    final said = <String>[];
+    final service = NotificationService(
+      db,
+      s,
+      l10n,
+      () => now,
+      explain: (title) async {
+        expect(s.permissionAsks, 0, reason: 'explained before asking');
+        said.add(title);
+      },
+    );
+    await service.refresh();
+    expect(said, ['Pranie']);
+    expect(s.permissionAsks, 1);
+    await service.refresh();
+    expect(said, hasLength(1), reason: 'once per session, like the ask');
+  });
+
+  test('already allowed: no explanation and no system dialog', () async {
+    final db = memoryDb();
+    await db.applyRemoteRows('routines', [routine('r1')]);
+    final s = FakeScheduler()..granted = true;
+    final said = <String>[];
+    final planned = await NotificationService(
+      db,
+      s,
+      l10n,
+      () => now,
+      explain: (title) async => said.add(title),
+    ).refresh();
+    expect(planned, isNotEmpty);
+    expect(said, isEmpty);
+    expect(s.permissionAsks, 0);
+  });
+
   test('profile: times with seconds, main block and hidden content', () {
     final input = plannerInput(
       Profile(

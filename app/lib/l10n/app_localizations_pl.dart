@@ -485,6 +485,14 @@ class AppLocalizationsPl extends AppLocalizations {
   String get chatReported => 'Dziękuję, zgłoszone';
 
   @override
+  String notifPermissionWhy(String title) {
+    return 'Żeby przypomnieć Ci „$title”, potrzebuję zgody na powiadomienia.';
+  }
+
+  @override
+  String get notifPermissionContinue => 'Dalej';
+
+  @override
   String notifMorning(String what) {
     return 'Dziś rano: $what';
   }

@@ -397,6 +397,19 @@
   "@chatReported": {
     "description": "Shown after reporting an answer"
   },
+  "notifPermissionWhy": "Żeby przypomnieć Ci „{title}”, potrzebuję zgody na powiadomienia.",
+  "@notifPermissionWhy": {
+    "description": "Shown once before the system notification permission dialog (spec 10.6)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPermissionContinue": "Dalej",
+  "@notifPermissionContinue": {
+    "description": "Button under the notification permission explanation"
+  },
   "notifMorning": "Dziś rano: {what}",
   "@notifMorning": {
     "description": "Local notification for a morning routine or task",

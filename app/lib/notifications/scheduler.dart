@@ -25,6 +25,9 @@ abstract class NotificationScheduler {
   /// Asks for permission (Android 13+, iOS). True when allowed.
   Future<bool> requestPermission();
 
+  /// Whether notifications are already allowed, without asking.
+  Future<bool> hasPermission();
+
   /// Asks for exact alarms (Android 14+ settings screen). True when allowed.
   Future<bool> requestExactAlarms();
 }
@@ -177,6 +180,23 @@ class LocalNotificationScheduler implements NotificationScheduler {
           IOSFlutterLocalNotificationsPlugin
         >();
     return await ios?.requestPermissions(alert: true, sound: true) ?? false;
+  }
+
+  @override
+  Future<bool> hasPermission() async {
+    await _init();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android != null) {
+      return await android.areNotificationsEnabled() ?? false;
+    }
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    return (await ios?.checkPermissions())?.isEnabled ?? false;
   }
 
   @override

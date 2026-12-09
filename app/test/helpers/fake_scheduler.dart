@@ -6,6 +6,9 @@ class FakeScheduler implements NotificationScheduler {
   final batches = <List<Planned>>[];
   final extra = <Planned>[];
   var permissionAsks = 0;
+
+  /// Already allowed before any ask (e.g. granted in an earlier session).
+  var granted = false;
   var allow = true;
   var exactAsks = 0;
   var allowExact = true;
@@ -23,6 +26,9 @@ class FakeScheduler implements NotificationScheduler {
     permissionAsks++;
     return allow;
   }
+
+  @override
+  Future<bool> hasPermission() async => granted;
 
   @override
   Future<bool> requestExactAlarms() async {

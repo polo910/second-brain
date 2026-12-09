@@ -88,12 +88,23 @@ plannerInput(
 /// re-plans on start, on resume and after data changes (spec 11). Asks for
 /// permission only once there is something to remind about (10.6).
 class NotificationService {
-  NotificationService(this.db, this.scheduler, this.l10n, this.clock);
+  NotificationService(
+    this.db,
+    this.scheduler,
+    this.l10n,
+    this.clock, {
+    this.explain,
+  });
 
   final LocalDb db;
   final NotificationScheduler scheduler;
   final AppLocalizations l10n;
   final DateTime Function() clock;
+
+  /// Says in the app why permission is needed, naming the first thing to
+  /// remind about (10.6), before the system dialog. Not called when
+  /// notifications are already allowed.
+  final Future<void> Function(String title)? explain;
   bool _askedThisSession = false;
   bool _allowed = false;
 
@@ -110,11 +121,13 @@ class NotificationService {
 
   Future<List<Planned>> _refresh() async {
     final profile = await db.select(db.profiles).getSingleOrNull();
+    final routines = await db.select(db.routines).get();
+    final items = await db.select(db.items).get();
     final input = plannerInput(
       profile,
-      await db.select(db.routines).get(),
+      routines,
       await db.select(db.routineLogs).get(),
-      await db.select(db.items).get(),
+      items,
     );
     final planned = plan(
       profile: input.profile,
@@ -125,7 +138,18 @@ class NotificationService {
     );
     if (planned.isNotEmpty && !_allowed && !_askedThisSession) {
       _askedThisSession = true;
-      _allowed = await scheduler.requestPermission();
+      _allowed = await scheduler.hasPermission();
+      if (!_allowed) {
+        final first = planned.first.refs.first;
+        final title = [
+          for (final r in routines)
+            if (r.id == first) r.title,
+          for (final i in items)
+            if (i.id == first) i.title,
+        ].firstOrNull;
+        if (title != null) await explain?.call(title);
+        _allowed = await scheduler.requestPermission();
+      }
     }
     await scheduler.replaceAll(planned, input.profile.timezone);
     return planned;

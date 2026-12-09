@@ -16,7 +16,9 @@ import '../../data/today_widget.dart';
 import '../../data/sync.dart';
 import '../../data/tile.dart';
 import '../../l10n/app_localizations.dart';
+import '../../data/prefs.dart';
 import '../../notifications/notification_service.dart';
+import '../../notifications/permission_explainer.dart';
 import '../../notifications/push_tokens.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -208,6 +210,13 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
       ref.read(notificationSchedulerProvider),
       AppLocalizations.of(context),
       ref.read(clockProvider),
+      explain: (title) => mounted
+          ? explainNotificationPermission(
+              context,
+              ref.read(prefsProvider),
+              title,
+            )
+          : Future.value(),
     );
     _notifications = service;
     _notificationWatch = service.watch();

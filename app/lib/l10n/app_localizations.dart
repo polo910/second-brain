@@ -931,6 +931,18 @@ abstract class AppLocalizations {
   /// **'Dziękuję, zgłoszone'**
   String get chatReported;
 
+  /// Shown once before the system notification permission dialog (spec 10.6)
+  ///
+  /// In pl, this message translates to:
+  /// **'Żeby przypomnieć Ci „{title}”, potrzebuję zgody na powiadomienia.'**
+  String notifPermissionWhy(String title);
+
+  /// Button under the notification permission explanation
+  ///
+  /// In pl, this message translates to:
+  /// **'Dalej'**
+  String get notifPermissionContinue;
+
   /// Local notification for a morning routine or task
   ///
   /// In pl, this message translates to:
