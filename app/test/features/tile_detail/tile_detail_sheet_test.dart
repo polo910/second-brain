@@ -343,6 +343,48 @@ void main() {
     );
   });
 
+  testWidgets('sliding a finger along the chart moves the picked point '
+      '(31.2: hard to hit a point with a fingertip)', (tester) async {
+    await pumpDashboard(tester);
+    await tester.tap(find.text('Siłownia'));
+    await settle(tester, frames: 40);
+    final chart = inSheet(find.byType(ChartLineBlock));
+    final data = tester.widget<ChartLineBlock>(chart).data;
+    expect(data.points.length, greaterThan(2));
+    final box = tester.getRect(
+      inSheet(find.descendant(of: chart, matching: find.byType(CustomPaint)))
+          .first,
+    );
+    String caption() =>
+        tester.widget<Text>(find.byKey(const Key('chart-point'))).data!;
+
+    final gesture = await tester.startGesture(
+      Offset(box.left + 2, box.center.dy),
+    );
+    await tester.pump();
+    final seen = <String>{};
+    for (var x = box.left + 2; x <= box.right - 2; x += 6) {
+      await gesture.moveTo(Offset(x, box.center.dy));
+      await tester.pump();
+      if (find.byKey(const Key('chart-point')).evaluate().isNotEmpty) {
+        seen.add(caption());
+      }
+    }
+    await gesture.up();
+    await tester.pump();
+    expect(
+      caption(),
+      startsWith(formatValue(data.points.last.value, data.unit)),
+    );
+    expect(
+      seen.length,
+      greaterThan(1),
+      reason: 'the pick follows the finger, not only the first touch',
+    );
+    // The panel did not move or close while sliding sideways.
+    expect(chart, findsOneWidget);
+  });
+
   testWidgets('signed in: "Usuń pomiar" deletes the point, "Cofnij" brings '
       'it back (31.3, 31.4)', (tester) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;

@@ -723,6 +723,14 @@ class _ChartLineBlockState extends State<ChartLineBlock> {
                     () => picked = _pointAt(d.localPosition.dx, box.maxWidth),
                   )
                 : null,
+            // With many points a fingertip covers several; sliding the
+            // finger moves the pick to the point under it (31.2).
+            onHorizontalDragUpdate: widget.pickPoints
+                ? (d) {
+                    final i = _pointAt(d.localPosition.dx, box.maxWidth);
+                    if (i != picked) setState(() => picked = i);
+                  }
+                : null,
             child: SizedBox(
               height: 56,
               width: double.infinity,
