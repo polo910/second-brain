@@ -44,7 +44,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
     try {
       await action();
-    } catch (e) {
+    } on Object catch (e) {
       // Logs carry no personal data (spec 12): only the error type.
       debugPrint('sign-in failed: ${e.runtimeType}');
       if (mounted) {

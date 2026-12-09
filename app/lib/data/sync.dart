@@ -122,7 +122,7 @@ class SyncService {
           default:
             await remote.patch(entry.target, entry.rowId, payload);
         }
-      } catch (e) {
+      } on Object catch (e) {
         debugPrint('sync push failed: ${e.runtimeType}');
         if (isRejection(e) && entry.attempts + 1 >= maxRejectedAttempts) {
           debugPrint('sync: dropped a refused change to ${entry.target}');
@@ -168,7 +168,7 @@ class SyncService {
     try {
       await push();
       await pull();
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('sync failed: ${e.runtimeType}');
     } finally {
       _running = null;

@@ -74,6 +74,18 @@ void main() {
       'close_sinks',
       'cancel_subscriptions',
       'avoid_dynamic_calls',
+      'unnecessary_parenthesis',
+      'avoid_catches_without_on_clauses',
+      'unnecessary_lambdas',
+      'prefer_final_in_for_each',
+      'no_literal_bool_comparisons',
+      'only_throw_errors',
+      'unnecessary_statements',
+      'throw_in_finally',
+      'avoid_slow_async_io',
+      'test_types_in_equals',
+      'literal_only_boolean_expressions',
+      'no_adjacent_strings_in_list',
     ]) {
       expect(rules, contains('- $rule'), reason: rule);
     }

@@ -621,6 +621,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 62.1 Test dostawców tylko z kontem: w trybie demo i po wylogowaniu `null`, po zalogowaniu obecne, zdjęcia do folderu użytkownika (`{user_id}/{uuid}.jpg`, za każdym razem inny), wylogowanie wyłącza je z powrotem.
 - [x] 62.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 63 — Ulepszenia (spójność, piąty przegląd)
+
+Źródło: spójność (piąty przegląd). Polskich napisów poza l10n i danymi demo brak, promienie z `Radii` (bez `Radius.circular(liczba)` poza `theme/`), odstępy ekranów — zwykłe liczby jak ustalono w etapie 28. Próba dalszych reguł analizatora: 10 reguł bez żadnego naruszenia, `avoid_catches_without_on_clauses` 3× (reszta kodu już pisze `on Object catch`), `unnecessary_parenthesis` 2× (testy); `unnecessary_await_in_return` i `use_if_null_to_convert_nulls_to_bools` są przestarzałe w tym SDK — pominięte. Ułożone 2026-12-09:
+
+- [x] 63.1 Włączone reguły: `avoid_catches_without_on_clauses`, `unnecessary_parenthesis`, `unnecessary_lambdas`, `prefer_final_in_for_each`, `no_literal_bool_comparisons`, `only_throw_errors`, `unnecessary_statements`, `throw_in_finally`, `avoid_slow_async_io`, `test_types_in_equals`, `literal_only_boolean_expressions`, `no_adjacent_strings_in_list`; 5 miejsc poprawionych (bez zmiany zachowania). Test: reguły w `structure_test.dart`, analizator czysty.
+- [x] 63.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -647,7 +654,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej); audyt 8.1–8.4 (etap 59: test polityk bucketu `photos`) i 9–9.1 (etap 60: wspólne id logu rutyny) ; 9.2 (etap 61: wspólne id metryki) ; 10.1–12 bez braków (2026-12-09); punkty „Na telefonie” bez braków; pokrycie (etap 62) — następny: spójność.
+Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej); audyt 8.1–8.4 (etap 59: test polityk bucketu `photos`) i 9–9.1 (etap 60: wspólne id logu rutyny) ; 9.2 (etap 61: wspólne id metryki) ; 10.1–12 bez braków (2026-12-09); punkty „Na telefonie” bez braków; pokrycie (etap 62); spójność (etap 63: 12 reguł analizatora) — następny: wydajność.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -984,3 +991,5 @@ Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd z
 - 2026-12-09 · 61.2: etap 61 (audyt 9.2, piąty przegląd) zamknięty. Na telefonie: jak w 61.1.
 - 2026-12-09 · 62.1: test dostawców tylko z kontem (`memoryApiProvider`, `photoUploaderProvider`, `pushTokenRegistrarProvider`, `accountApiProvider`, `syncServiceProvider`): demo i wylogowanie → wyłączone, zalogowanie → włączone, ścieżka zdjęcia `{user_id}/{uuid}.jpg`. Przeszedł od razu. Na telefonie: nic.
 - 2026-12-09 · 62.2: etap 62 (pokrycie, piąty przegląd) zamknięty. Na telefonie: nic.
+- 2026-12-09 · 63.1: 12 dodatkowych reguł analizatora (m.in. `avoid_catches_without_on_clauses`, `unnecessary_parenthesis`, `only_throw_errors`, `throw_in_finally`); poprawione 3× `catch` → `on Object catch` (synchronizacja, logowanie) i 2 nawiasy w testach — bez zmiany zachowania. Reguły pilnowane w `structure_test.dart`. Na telefonie: nic.
+- 2026-12-09 · 63.2: etap 63 (spójność, piąty przegląd) zamknięty. Na telefonie: nic.

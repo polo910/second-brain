@@ -42,9 +42,11 @@ void main() {
     addTearDown(fresh.dispose);
     final sub2 = fresh.listen(needsOnboardingProvider, (_, _) {});
     addTearDown(sub2.close);
-    await (db.update(
-      db.profiles,
-    )).write(ProfilesCompanion(onboardedAt: Value(DateTime.utc(2026, 11, 30))));
+    await db
+        .update(db.profiles)
+        .write(
+          ProfilesCompanion(onboardedAt: Value(DateTime.utc(2026, 11, 30))),
+        );
     await pumpEventQueue();
     expect(
       fresh.read(needsOnboardingProvider),
@@ -130,7 +132,7 @@ void main() {
         .controller!
         .text;
     expect(name.characters.length, 40);
-    expect(name, ('Ola👨‍👩‍👧' * 10));
+    expect(name, 'Ola👨‍👩‍👧' * 10);
     expect(tester.takeException(), isNull);
 
     final next = find.text('Dalej');
