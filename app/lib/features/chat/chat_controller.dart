@@ -27,6 +27,7 @@ class ChatEntry {
     this.reported = false,
     this.photo,
     this.savedToInbox = false,
+    this.toolSaved = false,
   });
 
   final String id;
@@ -60,6 +61,17 @@ class ChatEntry {
   /// The unsent text was saved to the inbox ("Zapisz do Skrzynki").
   final bool savedToInbox;
 
+  /// A tool finished for this answer, so the server kept the message.
+  final bool toolSaved;
+
+  /// Nothing is lost (spec 1 pkt 6): without network or when the AI does
+  /// not answer, and before any tool saved something, the text can go to
+  /// the inbox. After a saved tool a retry replays the kept answer instead.
+  bool get canSaveToInbox =>
+      (error == 'offline' || error == 'llm_unavailable') &&
+      !toolSaved &&
+      (request?.text?.isNotEmpty ?? false);
+
   ChatEntry copyWith({
     String? text,
     bool? streaming,
@@ -71,6 +83,7 @@ class ChatEntry {
     String? messageId,
     bool? reported,
     bool? savedToInbox,
+    bool? toolSaved,
   }) => ChatEntry(
     id: id,
     fromUser: fromUser,
@@ -85,6 +98,7 @@ class ChatEntry {
     messageId: messageId ?? this.messageId,
     reported: reported ?? this.reported,
     savedToInbox: savedToInbox ?? this.savedToInbox,
+    toolSaved: toolSaved ?? this.toolSaved,
   );
 }
 
@@ -200,7 +214,7 @@ class ChatController extends Notifier<List<ChatEntry>> {
   /// unanswered message becomes a local `inbox` item, sorted later.
   Future<void> saveToInbox(ChatEntry entry) async {
     final text = entry.request?.text;
-    if (text == null || entry.savedToInbox) return;
+    if (text == null || !entry.canSaveToInbox || entry.savedToInbox) return;
     final id = await ref.read(quickAddProvider).saveLocally(text);
     if (id != null) _replace(entry.id, (e) => e.copyWith(savedToInbox: true));
   }
@@ -255,6 +269,7 @@ class ChatController extends Notifier<List<ChatEntry>> {
                 toolsRunning: status == 'started'
                     ? e.toolsRunning + 1
                     : (e.toolsRunning - 1).clamp(0, 99),
+                toolSaved: e.toolSaved || status == 'done',
               ),
             );
           case ChatConfirm():

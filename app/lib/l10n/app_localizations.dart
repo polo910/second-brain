@@ -757,7 +757,7 @@ abstract class AppLocalizations {
   /// **'Tryb demo: tu odpowie asystent AI. Połącz apkę z Supabase, żeby rozmawiać naprawdę.'**
   String get chatDemoReply;
 
-  /// Chat offline: save the unsent message as an inbox item (spec 1 pkt 6)
+  /// Chat offline or AI not answering: save the message as an inbox item (spec 1 pkt 6)
   ///
   /// In pl, this message translates to:
   /// **'Zapisz do Skrzynki'**
@@ -768,6 +768,12 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Zapisane w Skrzynce — posortuję, gdy wróci internet'**
   String get chatSavedToInbox;
+
+  /// After saving a chat message the AI did not answer to the inbox (spec 1 pkt 6)
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisane w Skrzynce — posortuję później'**
+  String get chatSavedToInboxLater;
 
   /// Error rate_limited
   ///

@@ -649,6 +649,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 66.1 Migracja `20261209000100_source_tile_activity.sql`: wyzwalacz na `metric_entries` (kafelki z klockiem `metric` o tym kluczu) i `pantry_items` (kafelki z klockiem `pantry`) woła `mark_tiles_for_refresh`. Test SQL: trening budzi i odświeża tylko Siłownię tego konta (nie kafelek innej metryki, nie Lodówkę, nie cudzy), zmiana spiżarni — Lodówkę. Test najpierw nie przechodził.
 - [x] 66.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 67 — Ulepszenia (audyt specyfikacji 1–3, szósty przegląd)
+
+Źródło: audyt 1–3 (szósty przegląd). Scenariusze A–G, zakres funkcji 3 i zasady 1–5 są pod testami (etapy 23, 25). Niezgodne z zasadą 6 („każdy wpis jest zapisany od razu — także bez internetu i wtedy, gdy AI nie odpowiada”): gdy model nie odpowiada (`llm_unavailable`) i żadne narzędzie nie zdążyło zapisać, serwer usuwa wiadomość użytkownika, a apka dawała tylko „Spróbuj ponownie” — „Zapisz do Skrzynki” było tylko bez sieci. Ułożone 2026-12-09:
+
+- [x] 67.1 „Zapisz do Skrzynki” także przy `llm_unavailable`, o ile żadne narzędzie nie skończyło się zapisem (wtedy serwer trzyma odpowiedź i ponowienie ją odtwarza); po zapisie „Zapisane w Skrzynce — posortuję później”. Testy widgetu: AI nie odpowiada → wpis `inbox`; po zapisanym narzędziu tylko ponowienie; samo nieudane narzędzie → Skrzynka; `rate_limited` bez Skrzynki. Test najpierw nie przechodził.
+- [ ] 67.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -675,7 +682,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd zamknięty etapami 59–65): Blokery (2026-12-09, bez braków); audyt specyfikacji 4.1–4.4 (etap 66: aktywność kafelków z metryk i spiżarni) — następny: 1–3, potem 4.5 i dalej.
+Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd zamknięty etapami 59–65): Blokery (2026-12-09, bez braków); audyt specyfikacji 4.1–4.4 (etap 66: aktywność kafelków z metryk i spiżarni); audyt 1–3 (etap 67: Skrzynka, gdy AI nie odpowiada) — następny: 4.5 i dalej.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1021,3 +1028,4 @@ Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd z
 - 2026-12-09 · 66.1: wpis metryki i zmiana spiżarni liczą się jako aktywność kafelka (4.4, 10.4) — nowy wyzwalacz znajduje kafelki po `source` w klockach (`metric` + klucz, `pantry`), ustawia `refresh_after` i `last_activity_at` i budzi uśpiony. Wcześniej uśpiona Siłownia po treningu zostawała mała na końcu, a jej tekst („dziś odpoczynek”) czekał do planowego odświeżenia. Test najpierw nie przechodził. Na telefonie (z kontem): po „przysiad 80 kg” w czacie kafelek Siłownia aktualizuje tekst w ~30 s; uśpiony (mały, na końcu) wraca na swoje miejsce i rozmiar.
 - 2026-12-09 · 66.2: etap 66 (audyt 4.1–4.4, szósty przegląd) zamknięty. Na telefonie: jak w 66.1.
 - 2026-12-09 · Koniec sesji: zamknięty piąty przegląd źródeł (etapy 59–65) i zaczęty szósty (etap 66). Poprawki w zachowaniu: (1) log rutyny z czatu (`log_routine`) i metryka z czatu (`log_metric`) mają teraz to samo id co w apce (UUID v5) — wcześniej odhaczenie offline na telefonie i to samo przez AI tego samego dnia kolidowały na `unique` i blokowały kolejkę synchronizacji na 5 prób, a potem zmiana z telefonu przepadała; (2) wpis metryki i zmiana spiżarni liczą się jako aktywność kafelka (budzą uśpioną Siłownię/Lodówkę, odświeżają tekst). Nowe testy: polityki bucketu `photos` (shim `storage`), dostawcy tylko z kontem, suwak Energii z licznikami, zerwane pobieranie między stronami; 12 nowych reguł analizatora. Audyt 8–12 bez innych braków. Zablokowane: bez zmian (Firebase, Sentry, sklepy, zdjęcia do ewaluacji). Na telefonie (z kontem): odhaczenie rutyny w trybie samolotowym + „zrobiłem …” do AI na drugim urządzeniu → po powrocie sieci jedno odhaczenie i kolejne zmiany dochodzą; „przysiad 80 kg” w czacie → tekst Siłowni zmienia się w ~30 s, uśpiona wraca na miejsce. `flutter test` 785, analyze czysto, `supabase/tests/run.sh` zielone (funkcje 216).
+- 2026-12-09 · 67.1: „Zapisz do Skrzynki” w czacie także, gdy AI nie odpowiada (`llm_unavailable`) i nic jeszcze nie zapisano — wcześniej tylko bez sieci, a serwer przy błędzie modelu kasuje wiadomość, więc bez ponowienia tekst przepadał (zasada 6). Po zapisanym narzędziu dalej tylko „Spróbuj ponownie” (bez podwójnego wpisu). Test najpierw nie przechodził. Na telefonie (z kontem): trudne do wywołania ręcznie — przy awarii modelu pod komunikatem „AI chwilowo nie odpowiada” są dwa przyciski, po „Zapisz do Skrzynki” napis „posortuję później”, a wpis trafia do kafelka po sortowaniu.

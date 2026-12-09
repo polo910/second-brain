@@ -278,11 +278,15 @@
   },
   "chatSaveToInbox": "Zapisz do Skrzynki",
   "@chatSaveToInbox": {
-    "description": "Chat offline: save the unsent message as an inbox item (spec 1 pkt 6)"
+    "description": "Chat offline or AI not answering: save the message as an inbox item (spec 1 pkt 6)"
   },
   "chatSavedToInbox": "Zapisane w Skrzynce — posortuję, gdy wróci internet",
   "@chatSavedToInbox": {
     "description": "After saving an unsent chat message to the inbox"
+  },
+  "chatSavedToInboxLater": "Zapisane w Skrzynce — posortuję później",
+  "@chatSavedToInboxLater": {
+    "description": "After saving a chat message the AI did not answer to the inbox (spec 1 pkt 6)"
   },
   "chatRateLimited": "Za dużo wiadomości naraz. Spróbuj za chwilę.",
   "@chatRateLimited": {

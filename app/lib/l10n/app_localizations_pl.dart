@@ -399,6 +399,9 @@ class AppLocalizationsPl extends AppLocalizations {
       'Zapisane w Skrzynce — posortuję, gdy wróci internet';
 
   @override
+  String get chatSavedToInboxLater => 'Zapisane w Skrzynce — posortuję później';
+
+  @override
   String get chatRateLimited => 'Za dużo wiadomości naraz. Spróbuj za chwilę.';
 
   @override

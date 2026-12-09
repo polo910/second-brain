@@ -458,7 +458,9 @@ class _Bubble extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
-                            l10n.chatSavedToInbox,
+                            entry.error == 'offline'
+                                ? l10n.chatSavedToInbox
+                                : l10n.chatSavedToInboxLater,
                             style: text.bodySmall!.copyWith(
                               color: tokens.textMuted,
                             ),
@@ -473,8 +475,7 @@ class _Bubble extends ConsumerWidget {
                                 onPressed: () => controller.retry(entry),
                                 child: Text(l10n.chatRetry),
                               ),
-                            if (entry.error == 'offline' &&
-                                (entry.request?.text?.isNotEmpty ?? false) &&
+                            if (entry.canSaveToInbox &&
                                 ref.watch(localDbProvider) != null)
                               TextButton(
                                 onPressed: () => controller.saveToInbox(entry),

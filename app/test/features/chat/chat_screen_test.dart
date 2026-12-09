@@ -216,6 +216,88 @@ void main() {
     ]);
   });
 
+  Future<(LocalDb, FakeChatApi)> pumpWithDb(WidgetTester tester) async {
+    final db = LocalDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    final api = FakeChatApi();
+    await pumpThemed(
+      tester,
+      const ChatScreen(),
+      overrides: [
+        chatApiProvider.overrideWithValue(api),
+        reportApiProvider.overrideWithValue(reportApi),
+        localDbProvider.overrideWithValue(db),
+        authUserProvider.overrideWithValue(const AsyncData(AuthUser(id: 'u1'))),
+      ],
+    );
+    return (db, api);
+  }
+
+  testWidgets(
+    'AI not answering: "Zapisz do Skrzynki" keeps the text (spec 1)',
+    (tester) async {
+      final (db, api) = await pumpWithDb(tester);
+      await type(tester, 'pomysł: apka do roślin');
+      await api.emit(tester, [
+        const ChatDelta('Hm'),
+        const ChatFailure('llm_unavailable', retryable: true),
+      ]);
+      expect(find.text('Spróbuj ponownie'), findsOneWidget);
+      await tester.tap(find.text('Zapisz do Skrzynki'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+      expect(
+        find.text('Zapisane w Skrzynce — posortuję później'),
+        findsOneWidget,
+      );
+      expect(find.text('Zapisz do Skrzynki'), findsNothing);
+      final items = await tester.runAsync(() => db.select(db.items).get());
+      expect(items!.map((i) => (i.kind, i.title)), [
+        ('inbox', 'pomysł: apka do roślin'),
+      ]);
+    },
+  );
+
+  testWidgets('AI stopped after a saved tool: retry only, no inbox copy', (
+    tester,
+  ) async {
+    final (db, api) = await pumpWithDb(tester);
+    await type(tester, 'kupić wodę i baterie');
+    await api.emit(tester, [
+      const ChatTool('add_item', 'started'),
+      const ChatTool('add_item', 'done'),
+      const ChatDelta('Przerwałem w połowie — część rzeczy już zapisałem.'),
+      const ChatFailure('llm_unavailable', retryable: true),
+    ]);
+    expect(find.text('Spróbuj ponownie'), findsOneWidget);
+    expect(find.text('Zapisz do Skrzynki'), findsNothing);
+  });
+
+  testWidgets('a failed tool alone still offers the inbox', (tester) async {
+    final (_, api) = await pumpWithDb(tester);
+    await type(tester, 'hej');
+    await api.emit(tester, [
+      const ChatTool('add_item', 'started'),
+      const ChatTool('add_item', 'failed'),
+      const ChatFailure('llm_unavailable', retryable: true),
+    ]);
+    expect(find.text('Zapisz do Skrzynki'), findsOneWidget);
+  });
+
+  testWidgets('rate limit: no "Zapisz do Skrzynki" (the server answered)', (
+    tester,
+  ) async {
+    final (_, api) = await pumpWithDb(tester);
+    await type(tester, 'hej');
+    await api.emit(tester, [
+      const ChatFailure('rate_limited', retryable: true),
+    ]);
+    expect(find.text('Spróbuj ponownie'), findsOneWidget);
+    expect(find.text('Zapisz do Skrzynki'), findsNothing);
+  });
+
   testWidgets('no "Zapisz do Skrzynki" without a local database (demo)', (
     tester,
   ) async {
