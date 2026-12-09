@@ -154,6 +154,19 @@ void main() {
     expect(s.extra.last.at, DateTime.utc(2027, 3, 28, 6, 20));
   });
 
+  test('"Jutro" on a clock-change day comes at the same wall-clock time '
+      '(spec 11: rescheduling after a time change)', () async {
+    final db = await seeded();
+    final s = FakeScheduler();
+    // 30.10.2027 18:30 CEST → 31.10 18:30 CET (17:30 UTC, not 16:30).
+    await actions(
+      db,
+      s,
+      DateTime.utc(2027, 10, 30, 16, 30),
+    ).handle(actionTomorrow, ['r1'], title: 'Mycie włosów');
+    expect(s.extra.single.at, DateTime.utc(2027, 10, 31, 17, 30));
+  });
+
   test(
     '"Jutro" moves the task to tomorrow and reminds about the routine tomorrow',
     () async {

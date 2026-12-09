@@ -114,7 +114,13 @@ class NotificationActions {
         // Routines keep their schedule; only this reminder comes again.
         final routineRefs = refs.where(routines.containsKey).toList();
         if (routineRefs.isNotEmpty) {
-          final at = _outOfQuiet(now.add(const Duration(days: 1)), profile, tz);
+          // Same wall-clock time tomorrow, also across a clock change.
+          final m = localMinuteOfDay(now, tz);
+          final time =
+              '${(m ~/ 60).toString().padLeft(2, '0')}:'
+              '${(m % 60).toString().padLeft(2, '0')}';
+          final day = addDays(localDay(now, tz, rollover: '00:00'), 1);
+          final at = _outOfQuiet(zonedInstant(day, time, tz), profile, tz);
           await _snooze(at, routineRefs, title, body, tz);
         }
     }
