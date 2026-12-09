@@ -490,6 +490,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 44.1 RRULE jak w RFC 5545 w Dart i TS: `FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13` to piątek 13-go (BYDAY zawęża, a było „każdy 13-ty”); `FREQ=YEARLY` z `BYDAY` lub `BYMONTHDAY` bez `BYMONTH` obejmuje cały rok, nie tylko miesiąc startu. Nowe przypadki we wspólnym pliku wektorów, oba silniki przechodzą.
 - [x] 44.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 45 — Ulepszenia (audyt specyfikacji 9.2, trzeci przegląd)
+
+Źródło: audyt 9.2 (trzeci przegląd). Tabele, kolumny, `check`, kaskady do `auth.users`, wyzwalacze `updated_at`, konto z profilem i dwoma kafelkami, polityki RLS (`to authenticated`, `(select auth.uid())`, tylko odczyt `ai_usage`/`reminders`) i 29 lutego w wydarzeniach są pod testami. Brakowało testu indeksów. Ułożone 2026-12-09:
+
+- [x] 45.1 Test SQL indeksów z 9.2: każda tabela z `user_id` ma indeks zaczynający się od `user_id`, są indeksy częściowe (`items` otwarte z terminem, `routines` aktywne, `reminders` niewysłane, `tiles` do odświeżenia), `events (user_id, date)`, `metric_entries (metric_id, recorded_at)`, `messages (user_id, created_at desc)` i trigramowy GIN na `items.title`.
+- [x] 45.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -516,7 +523,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). 8.1–8.3 (2026-12-09, trzeci przegląd → etap 43), 8.4–8.6 (2026-12-09, trzeci przegląd, bez braków), 9–9.1 (2026-12-09, trzeci przegląd → etap 44). Następny: 9.2.
+Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). 8.1–8.3 (2026-12-09, trzeci przegląd → etap 43), 8.4–8.6 (2026-12-09, trzeci przegląd, bez braków), 9–9.1 (2026-12-09, trzeci przegląd → etap 44), 9.2 (2026-12-09, trzeci przegląd → etap 45). Następny: 10.1–10.2.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -811,3 +818,5 @@ Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kod
 - 2026-12-09 · 43.5: etap 43 (audyt 8.1–8.3, trzeci przegląd) zamknięty — harmonogram z 8.2 pkt 9 (`claim_digests`, partie po 20 w `daily_digest` i `refresh_tiles`, terminy w dowolnej strefie) jest pod testami; błędów w kodzie nie znaleziono. Na telefonie: nic nowego.
 - 2026-12-09 · 44.1: RRULE jak w RFC 5545 w Dart i TS — „piątek 13-go” (`MONTHLY;BYDAY=FR;BYMONTHDAY=13`) dawał każdy 13-ty, a `YEARLY` z `BYDAY`/`BYMONTHDAY` działał tylko w miesiącu startu. 6 nowych przypadków we wspólnych wektorach; najpierw 4 nie przechodziły, po poprawce oba silniki przechodzą. Decyzja w `docs/decisions.md`. Na telefonie: nic (takie reguły model tworzy rzadko).
 - 2026-12-09 · 44.2: etap 44 (audyt 9–9.1, trzeci przegląd) zamknięty; audyt 8.4–8.6 bez braków. Na telefonie: nic nowego.
+- 2026-12-09 · 45.1: test SQL `indexes_test.sql` — indeksy z 9.2 (po `user_id` na każdej tabeli, częściowe, serii, trigramowy). Przeszedł; sprawdzone, że bez `events (user_id, date)` nie przechodzi. Na telefonie: nic.
+- 2026-12-09 · 45.2: etap 45 (audyt 9.2, trzeci przegląd) zamknięty — schemat w całości pod testami. Na telefonie: nic nowego.
