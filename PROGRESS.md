@@ -386,6 +386,15 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 32.4 „Ogranicz ruch” (ustawienie apki): odhaczenie, 100%, zamknięcie chatu ze zmianą kafelka — żadna transformacja skali ≠ 1, przejścia ≤ 200 ms. Test zbiorczy. Spec 5.3
 - [x] 32.5 Podsumowanie etapu w Dzienniku.
 
+## Etap 33 — Ulepszenia (audyt specyfikacji 6, drugi przegląd)
+
+Źródło: audyt 6 (drugi przegląd). Tabela tokenów, kontrasty, brak czerwieni, `onAccent`/`accentStrong`, przejście ~400 ms (na próbce koloru), „według systemu” i zapis wyboru są pod testami. Braki:
+
+- [x] 33.1 Zmiana motywu na pulpicie: rysowane kafelki (odcień tła kafelka, tekst) przechodzą płynnie razem z motywem — w połowie przejścia kolor jest pośredni, bez skoku. Test. Spec 6
+- [ ] 33.2 Strażnik: kolory w `lib/` tylko z tokenów (poza `lib/theme/` brak `Color(0x…)` i `Colors.*` oprócz przezroczystego i białych odblasków kryształu/bąbelków), `positive`/`gentle` tylko jako wypełnienia, nie kolor tekstu. Test. Spec 6
+- [ ] 33.3 Odcień kafelka nie zmienia się przy przeciąganiu, przyciskach „Przesuń wyżej/niżej” ani zmianie rozmiaru. Test. Spec 6
+- [ ] 33.4 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -410,7 +419,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08).
+Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -663,3 +672,4 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-09 · 32.3: włączenie „Ogranicz ruch” w trakcie animacji — podskok po 100% liczył się dalej do końca (900 ms klatek), a kafelek drgający po dotknięciu/napełnieniu dalej miał ciało i Ticker fizyki (testy najpierw nie przechodziły). Teraz podskok kończy się od razu (`celebration.value = 1`), a pulpit przy ograniczonym ruchu zatrzymuje wszystkie ciała (`SoftBodySimulator.stopAll`) — kafelki wracają do zwykłych zaokrąglonych prostokątów. Na telefonie: dotknąć kafelek i od razu włączyć w systemie „Usuń animacje” (albo przełącznik w apce) — drganie znika, bez zawieszonego kształtu.
 - 2026-12-09 · 32.4: test zbiorczy przy „Ogranicz ruch” z ustawień apki: odhaczenie „Na dziś” do 5 z 5 na pulpicie, 1 s po 100%, otwarcie chatu i zamknięcie po zmianie kafelka przez AI — w każdej klatce żadna transformacja skali ≠ 1, żaden kafelek nie ma ciała, chat otwiera się i zamyka w ≤ 200 ms. Poprawka: trasa chatu brała tylko systemowe „Usuń animacje” (ustawienie apki działało pośrednio przez `MediaQuery` w `main.dart`) — teraz czyta też przełącznik apki wprost. Na telefonie: przełącznik „Ogranicz ruch” w apce → „Rozmowa” otwiera się zwykłym przenikaniem.
 - 2026-12-09 · 32.5: etap 32 (audyt 5.3–5.4, drugi przegląd) zamknięty — suwak na pulpicie jest osobną kontrolką dla czytnika ekranu (a liczba w etykiecie kafelka), „Ogranicz ruch” włączone w trakcie animacji przerywa podskok i drgania, trasa chatu czyta przełącznik apki wprost; pod testami akcje czytnika w panelu i zbiorczy przebieg bez skalowania. Na telefonie: TalkBack na kafelku Energia (pulpit), „Ogranicz ruch” w apce w trakcie drgania kafelka i przy otwieraniu „Rozmowy”.
+- 2026-12-09 · 33.1: test na pulpicie w pełnej apce: Pudrowy → Chłodny, po 200 ms tło kafelka Siłownia (odcień sky w `SoftTilePainter`) i kolor tytułu są pośrednie, po 450 ms docelowe. Poprawka niepotrzebna. Uwaga: przy przejściu jasny ↔ Ciemny cienie zamieniają się na poświatę w połowie przejścia (flaga `isDark` nie miesza się) — do obejrzenia. Na telefonie: zmiana motywu na Ciemny i z powrotem przy widocznym pulpicie — czy zamiana cienia na poświatę nie razi.
