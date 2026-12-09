@@ -23,6 +23,7 @@ ProviderContainer containerOf(WidgetTester tester, Type type) =>
     ProviderScope.containerOf(tester.element(find.byType(type)));
 
 void main() {
+  consentAt200Tests();
   testWidgets('consent screen explains what, to whom and why; unchecked', (
     tester,
   ) async {
@@ -145,5 +146,34 @@ void main() {
     addTearDown(sub.close);
     await pumpEventQueue();
     expect(container.read(aiConsentProvider), isNull);
+  });
+}
+
+/// Robustness (stage 73): the consent screen at 200% system text on a small
+/// phone — the whole text scrolls, the checkbox and "Dalej" are reachable.
+void consentAt200Tests() {
+  testWidgets('consent at 200% on a small phone: no overflow, all reachable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpThemed(tester, const AiConsentScreen(), textScale: 2);
+    expect(tester.takeException(), isNull);
+    final checkbox = find.byKey(const Key('consent-checkbox'));
+    await tester.scrollUntilVisible(checkbox, 200);
+    await tester.ensureVisible(checkbox);
+    await tester.pump();
+    await tester.tap(checkbox);
+    await tester.pump();
+    final accept = find.widgetWithText(FilledButton, 'Dalej');
+    await tester.scrollUntilVisible(accept, 200);
+    await tester.ensureVisible(accept);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(accept).onPressed, isNotNull);
+    expect(tester.takeException(), isNull);
+    final handle = tester.ensureSemantics();
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    handle.dispose();
   });
 }

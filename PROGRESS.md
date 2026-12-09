@@ -692,6 +692,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 72.1 `sameTile`: najpierw `identical` (klatki przeciągania), potem porównanie wartości (JSON kafelka); przy równym kafelku pamięć bierze nowy obiekt, więc kolejne klatki idą szybką ścieżką. Test z licznikiem: nowa lista po synchronizacji ze zmienionym statusem Siłowni przebudowuje tylko Siłownię, raz. Test najpierw nie przechodził.
 - [x] 72.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 73 — Ulepszenia (odporność, szósty przegląd)
+
+Źródło: odporność (szósty przegląd). Brak sieci, przerwana synchronizacja, uszkodzone i długie dane, emoji, skrajne strefy są pod testami (etapy 30, 41, 53, 58, 65). Bez testu przy tekście 200% były pierwsze ekrany każdego użytkownika: logowanie i zgoda na AI (ustawienia, pulpit, panel, czat, powitanie i „Co o mnie pamiętasz” już mają). Ułożone 2026-12-09:
+
+- [x] 73.1 Logowanie (z Apple, długi e-mail) i zgoda na AI przy tekście 200% na małym telefonie 360×640: bez błędów układu, „Wyślij kod”/„Zaloguj”, pole zgody i „Dalej” osiągalne przewijaniem, pola dotyku ≥ 48 pt. Testy przeszły od razu.
+- [x] 73.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -718,7 +725,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd zamknięty etapami 59–65): Blokery (2026-12-09, bez braków); audyt specyfikacji 4.1–4.4 (etap 66: aktywność kafelków z metryk i spiżarni); audyt 1–3 (etap 67: Skrzynka, gdy AI nie odpowiada); audyt 4.5–7 (etap 68: odcień nowego kafelka; 7 bez braków); audyt 8–11 (etap 69: uprzedzenie o ciszy nocnej; 8, 9–9.1, 10.6 bez braków) ; audyt 12 bez braków — audyt specyfikacji w szóstym przeglądzie zamknięty; punkty „Na telefonie” (etap 70: przyciski czatu przy 200%); pokrycie testami (bez braków, tylko nakładki); spójność (etap 71: 20 reguł analizatora); wydajność (etap 72: synchronizacja nie przebudowuje niezmienionych kafelków) — następny: odporność.
+Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd zamknięty etapami 59–65): Blokery (2026-12-09, bez braków); audyt specyfikacji 4.1–4.4 (etap 66: aktywność kafelków z metryk i spiżarni); audyt 1–3 (etap 67: Skrzynka, gdy AI nie odpowiada); audyt 4.5–7 (etap 68: odcień nowego kafelka; 7 bez braków); audyt 8–11 (etap 69: uprzedzenie o ciszy nocnej; 8, 9–9.1, 10.6 bez braków) ; audyt 12 bez braków — audyt specyfikacji w szóstym przeglądzie zamknięty; punkty „Na telefonie” (etap 70: przyciski czatu przy 200%); pokrycie testami (bez braków, tylko nakładki); spójność (etap 71: 20 reguł analizatora); wydajność (etap 72: synchronizacja nie przebudowuje niezmienionych kafelków); odporność (etap 73: logowanie i zgoda przy 200%) — szósty przegląd zamknięty; następny: siódmy przegląd od Blokerów.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1075,3 +1082,4 @@ Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd z
 - 2026-12-09 · 71.1–71.2: etap 71 (spójność, szósty przegląd) zamknięty — 20 nowych reguł analizatora, 4 poprawki w testach; pokrycie testami bez braków w logice. Na telefonie: nic.
 - 2026-12-09 · 72.1: synchronizacja i odświeżenie tekstów AI przebudowują tylko kafelki, które się zmieniły (wcześniej każda synchronizacja — przebudowywała wszystkie kafelki, bo nowe obiekty porównywano przez tożsamość). Test najpierw nie przechodził. Na telefonie (z kontem): przy przeciąganiu kafelka w trakcie synchronizacji brak przycięć; po zmianie z drugiego urządzenia zmienia się tylko ten kafelek (DevTools → „Highlight repaints”/„Track widget rebuilds”).
 - 2026-12-09 · 72.2: etap 72 (wydajność, szósty przegląd) zamknięty. Na telefonie: wpis 72.1.
+- 2026-12-09 · 73.1–73.2: etap 73 (odporność, szósty przegląd) zamknięty — testy logowania i zgody na AI przy tekście 200% na małym telefonie; przeszły od razu. Szósty przegląd źródeł zamknięty (etapy 66–73). Na telefonie: nic nowego.

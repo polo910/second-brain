@@ -77,6 +77,7 @@ Future<void> pumpGate(
 }
 
 void main() {
+  loginAt200Tests();
   test('AppConfig: backend only with url and key; publishable check', () {
     expect(
       const AppConfig(supabaseUrl: '', publishableKey: '').hasBackend,
@@ -177,5 +178,44 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(LoginScreen), findsOneWidget);
+  });
+}
+
+/// Robustness (stage 73): the first screens everyone sees, at 200% system
+/// text on a small phone, with a long e-mail address.
+void loginAt200Tests() {
+  testWidgets('login at 200% on a small phone: no overflow, all reachable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final auth = FakeAuth();
+    await pumpThemed(
+      tester,
+      const LoginScreen(showApple: true),
+      textScale: 2,
+      overrides: [
+        appConfigProvider.overrideWithValue(configured),
+        authServiceProvider.overrideWithValue(auth),
+        localDbProvider.overrideWithValue(null),
+      ],
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    const email =
+        'bardzo.dluga.nazwa.skrzynki.pocztowej@przyklad-domeny.example.com';
+    await tester.enterText(find.byKey(const Key('email')), email);
+    await tester.ensureVisible(find.text('Wyślij kod'));
+    await tester.pump();
+    await tester.tap(find.text('Wyślij kod'));
+    await tester.pump();
+    expect(auth.calls, ['code:$email']);
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('Zaloguj'));
+    await tester.pump();
+    final handle = tester.ensureSemantics();
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    handle.dispose();
   });
 }
