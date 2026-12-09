@@ -431,8 +431,8 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 - [x] 38.1 Zmiana motywu jasny ↔ Ciemny (wpis 33.1): cień kafelka zamieniał się na poświatę skokiem w połowie przejścia — tokeny dostają ciągłe `darkness`, malarz przenika cień i poświatę. Test widgetu klatka po klatce.
 - [x] 38.2 Wykres w panelu (wpis 31.2: „czy trafia się w punkt palcem”): przy wielu punktach (~4,5 pt na punkt) opuszek przykrywa kilka — przesuwanie palca w bok po wykresie przesuwa wybór na punkt pod palcem; test widgetu.
-- [ ] 38.3 Po przeciągnięciu kafelka (wpis 29.4): kafelek pokazuje aktualne dane (odhaczenie po upuszczeniu zmienia licznik), a zwykłe dotknięcie dalej otwiera panel; test widgetu.
-- [ ] 38.4 Podsumowanie etapu w Dzienniku.
+- [x] 38.3 Po przeciągnięciu kafelka (wpis 29.4): kafelek pokazuje aktualne dane (odhaczenie po upuszczeniu zmienia licznik), a zwykłe dotknięcie dalej otwiera panel; test widgetu.
+- [x] 38.4 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -730,3 +730,5 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-09 · 37.3: etap 37 (audyt 4.1–4.4, drugi przegląd) zamknięty — dodane pytanie o rzeczy 3 dni po terminie w podsumowaniu i pełny limit uwagi; 9–12 w drugim przeglądzie bez braków. Na telefonie: scenariusz z 37.1.
 - 2026-12-09 · 38.1: przy zmianie motywu jasny ↔ Ciemny cień kafelka przełączał się na poświatę w połowie przejścia (flaga `isDark` się nie miesza). Teraz `ThemeTokens.darkness` (0–1) jest mieszane razem z kolorami, a `SoftTilePainter` przenika oba: cień słabnie, poświata rośnie; na końcu jak dawniej (goldeny bez zmian). Test: co 50 ms zmiana krycia cienia i poświaty mała, w połowie oba widoczne. Na telefonie: Pudrowy → Ciemny i z powrotem przy widocznym pulpicie — płynne przejście cienia w poświatę.
 - 2026-12-09 · 38.2: w panelu Siłowni wybór punktu działał tylko na dotknięcie — przy 8 tygodniach pomiarów dziennych punkt ma ~4,5 pt szerokości, więc trudno trafić. Teraz przesunięcie palca w bok po wykresie przesuwa wybór (podpis i „Usuń pomiar” idą za palcem); panel się przy tym nie rusza. Test bez poprawki nie przechodzi. Na telefonie: panel Siłowni — położyć palec na wykresie i przesuwać w bok; podpis zmienia się płynnie, arkusz stoi.
+- 2026-12-09 · 38.3: test — po przeciągnięciu „Na dziś” pod Siłownię i upuszczeniu odhaczenie „Pranie” zmienia licznik 3 z 5 → 4 z 5 (kafelek nie jest starą kopią z czasu przeciągania), a zwykłe dotknięcie otwiera panel. Poprawka niepotrzebna. Na telefonie: nic nowego.
+- 2026-12-09 · 38.4: etap 38 (punkty „Na telefonie”, drugi przegląd) zamknięty — cień przechodzi w poświatę płynnie przy zmianie motywu, wybór punktu wykresu idzie za palcem; pod testem dane i dotknięcie po przeciągnięciu. Na telefonie: Pudrowy ↔ Ciemny przy pulpicie; panel Siłowni — przesuwanie palca po wykresie.

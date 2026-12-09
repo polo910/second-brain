@@ -6,6 +6,7 @@ import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/grid_layout.dart';
 import 'package:second_brain/features/dashboard/sample_tiles.dart';
+import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
 import 'package:second_brain/l10n/app_localizations_pl.dart';
 import 'package:second_brain/tiles/soft_tile.dart';
 import 'package:second_brain/tiles/tile_card.dart';
@@ -515,6 +516,42 @@ void main() {
         .firstWhere((t) => t.id == 'sample-gym');
     expect(gym.userPositioned, isTrue);
     expect(state.draggingId, isNull);
+  });
+
+  testWidgets('after a drag the tile shows fresh data and a tap opens its '
+      'panel (29.4)', (tester) async {
+    await pumpDashboard(tester);
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Na dziś')),
+    );
+    await tester.pump(dragDelay + const Duration(milliseconds: 50));
+    expect(state.draggingId, 'sample-today');
+    for (var i = 0; i < 14; i++) {
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(state.draggingId, isNull);
+    expect(order(tester).first, isNot('sample-today'), reason: 'moved');
+
+    // The dropped tile is the live one: checking an entry updates it.
+    expect(find.text('3 z 5'), findsOneWidget);
+    await tester.tap(find.text('Pranie'));
+    await tester.pump();
+    expect(find.text('4 z 5'), findsOneWidget);
+
+    // A plain tap still opens the panel.
+    await tester.tap(find.text('Na dziś'));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.byType(TileDetailSheet), findsOneWidget);
   });
 
   testWidgets('dragging near the bottom edge scrolls the list (autoscroll)', (
