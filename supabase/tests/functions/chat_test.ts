@@ -83,6 +83,34 @@ dbTest("tool loop: tool events, changes with undo ids, traces kept for the model
   assertMatch(JSON.stringify((next.provider.requests[0] as { messages: unknown }).messages), /\[add_items:/);
 });
 
+dbTest("flow 8.3: a routine via chat gets a tile, no server reminder, and the model sees next_due_on and time", async (sql) => {
+  const user = await consentingUser(sql);
+  const { events, provider, input, names } = await chat(sql, user, [
+    calls(call("create_routine", {
+      title: "Mycie włosów", schedule_kind: "interval", rrule: null, interval_days: 2, quota_count: null,
+      time_of_day: "evening", is_bare_minimum: false, tile_hint: "Rutyny",
+    })),
+    text("Gotowe, co drugi wieczór przypomnę o myciu włosów."),
+  ], { text: "przypominaj mi o myciu włosów co 2 dni" });
+  assertEquals(names, ["tool", "tool", "delta", "changes", "done"]);
+  // Step 6: the stream ends with the changed tables, so the app pulls them.
+  assertEquals(event(events, "changes")[0].tables, ["routines", "tiles"]);
+  // Step 4: routine saved, pinned to a new Rutyny tile, next_due_on set.
+  const [r] = await sql`select r.id, r.next_due_on::text as due, t.title from routines r join tiles t on t.id = r.tile_id
+                        where r.user_id = ${user}`;
+  assertEquals(r.title, "Rutyny");
+  assert(r.due != null);
+  // No server push for routines: they use local notifications (section 11).
+  const reminders = await sql`select 1 from reminders where user_id = ${user} and source_type <> 'digest'`;
+  assertEquals(reminders.length, 0);
+  // Step 5: the model answers from the tool result (date and time), not its own math.
+  const second = provider.requests[1] as { messages: { role: string; parts: Part[] }[] };
+  const result = JSON.parse((second.messages.at(-1)!.parts[0] as Extract<Part, { type: "tool_result" }>).content);
+  assertEquals([result.routine_id, result.next_due_on, result.time], [r.id, r.due, "19:30"]);
+  const [a] = await sql`select content from messages where client_msg_id = ${input.client_msg_id} and role = 'assistant'`;
+  assertStringIncludes(a.content, "co drugi wieczór");
+});
+
 dbTest("a retried request replays the saved answer without running tools", async (sql) => {
   const user = await consentingUser(sql);
   const first = await chat(sql, user, [

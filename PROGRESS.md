@@ -403,6 +403,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 34.2 Wykres liniowy: linia ma zaokrąglone łączenia (nie tylko końcówki), grubość 2,5–3 pt; test malarza. Spec 7
 - [x] 34.3 Podsumowanie etapu w Dzienniku.
 
+## Etap 35 — Ulepszenia (audyt specyfikacji 8.1–8.3, drugi przegląd)
+
+Źródło: audyt 8.1–8.3 (drugi przegląd). Stack, funkcje, `verify_jwt`, limit 8 s i 3 narzędzi w `quick_add` (z lokalnym `inbox` offline), ponowienie z tym samym `client_msg_id`, usuwanie nieważnych tokenów FCM, przeplanowanie powiadomień po zmianie danych i błędy bez treści są pod testami. Brakowało tylko testu całego przepływu 8.3 przez `chat`:
+
+- [x] 35.1 Przepływ 8.3 w `chat` (skryptowany model): `create_routine` „Mycie włosów” co 2 dni → kafelek Rutyny utworzony, brak wiersza w `reminders`, model dostaje `routine_id`, `next_due_on` i `time` w wyniku narzędzia, strumień kończy `changes` z `routines` i `tiles`. Test Deno. Spec 8.3
+- [x] 35.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -427,7 +434,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09).
+Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -688,3 +695,5 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-09 · 34.2: test malarza wykresu liniowego (zapis wywołań na płótnie): każda linia (pomiary i przerywana prognoza) ma 2,75 pt, zaokrąglone końcówki i łączenia. Poprawka niepotrzebna. Na telefonie: nic nowego.
 - 2026-12-09 · 34.3: etap 34 (audyt 7, drugi przegląd) zamknięty — dodane wyrastanie słupków tygodnia; pod testem grubość i zaokrąglenia linii. Na telefonie: animacja słupków Energii przy starcie i w panelu.
 - 2026-12-09 · Koniec sesji: zrobione 31.5–31.6 (tekst 200%: menu pozycji przewija się, liczba nad wykresem, „Usuń pomiar” pod podpisem — etap 31 zamknięty), etap 32 (audyt 5.3–5.4: suwak na pulpicie jako osobna kontrolka czytnika i liczba w etykiecie kafelka, „Ogranicz ruch” w trakcie animacji przerywa podskok i drgania, trasa chatu czyta przełącznik apki), etap 33 (audyt 6: wybrany segment rozmiaru `onAccent` na `accent`, strażnik kolorów z tokenów, płynna zmiana motywu na kafelkach, stały odcień), etap 34 (audyt 7: słupki tygodnia wyrastają sprężyną, test linii). Zablokowane: bez zmian (Firebase, Sentry, sklepy, zdjęcia do ewaluacji). Na telefonie: maks. tekst systemowy w panelu Siłowni i menu pozycji; TalkBack na kafelku Energia; „Ogranicz ruch” w trakcie drgania i przy „Rozmowie”; zmiana motywu jasny ↔ Ciemny przy pulpicie (cień → poświata w połowie); wybrany rozmiar w panelu; słupki Energii. Następna sesja: nowy etap — audyt 8.1–8.3 (drugi przegląd). `flutter test` 657, analyze czysto (backend nie ruszany).
+- 2026-12-09 · 35.1: test przepływu 8.3 w `chat` ze skryptowanym modelem — rutyna „Mycie włosów” co 2 dni trafia do nowego kafelka Rutyny, bez wiersza w `reminders` (powiadomienia lokalne), model dostaje `next_due_on` i `time: "19:30"` z wyniku narzędzia, `changes` = `routines`, `tiles`. Poprawka niepotrzebna. Na telefonie: nic nowego.
+- 2026-12-09 · 35.2: etap 35 (audyt 8.1–8.3, drugi przegląd) zamknięty — wszystko z 8.1–8.3 było już w kodzie i pod testami; dodany tylko test całego przepływu 8.3. Uwaga do decyzji właściciela: w przykładzie spec rutyna „co 2 dni” zaczyna się „jutro”, a backend ustawia pierwszy termin na dziś (zgodnie z wcześniejszą decyzją o rutynach interval) — do sprawdzenia, czy tak ma zostać. Na telefonie: nic nowego.
