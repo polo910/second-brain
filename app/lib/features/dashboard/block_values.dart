@@ -25,6 +25,18 @@ final computedBlockValuesProvider =
       }
     });
 
+/// Whether something the dashboard shows changed with the clock alone
+/// between [from] and [to]: a new user day (spec 4.2, `day_rollover`) or an
+/// AI text that expired (`status_valid_until`).
+bool timeBoundaryPassed(
+  DateTime from,
+  DateTime to,
+  String rollover,
+  Iterable<Tile> tiles,
+) =>
+    userDay(from, rollover) != userDay(to, rollover) ||
+    tiles.any((t) => t.aiTextVisibleAt(from) != t.aiTextVisibleAt(to));
+
 /// Block values by tile id: sample data in demo mode, computed otherwise.
 final blockDataProvider = Provider<Map<String, List<BlockData?>>>((ref) {
   if (ref.watch(localDbProvider) == null) {

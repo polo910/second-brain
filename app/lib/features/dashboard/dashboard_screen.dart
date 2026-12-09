@@ -175,7 +175,10 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   NotificationService? _notifications;
   StreamSubscription<void>? _notificationWatch;
   StreamSubscription<String>? _pushTokens;
-  Timer? _retryQueued;
+  Timer? _tick;
+
+  /// The time the dashboard last showed (set on every build).
+  DateTime? _shownAt;
 
   @override
   void initState() {
@@ -184,10 +187,12 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     _lifecycle = AppLifecycleListener(onResume: _sync);
     // What waits offline goes out once the connection is back, also while
     // the app stays open (spec 2 B, 3); a no-op when nothing waits.
-    _retryQueued = Timer.periodic(queueRetryInterval, (_) {
+    // Also catches up with the clock: a new day, an expired AI text (4.2).
+    _tick = Timer.periodic(queueRetryInterval, (_) {
       final state = WidgetsBinding.instance.lifecycleState;
       if (state != null && state != AppLifecycleState.resumed) return;
       unawaited(ref.read(quickAddProvider).retryQueued());
+      unawaited(_catchUpWithClock());
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _sync();
@@ -195,8 +200,25 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     });
   }
 
+  /// Recomputes what depends on the clock alone once a new user day
+  /// began or an AI text expired since the last build (spec 4.2) — nothing
+  /// changes in the database then, so nothing else would.
+  Future<void> _catchUpWithClock() async {
+    final from = _shownAt;
+    final db = ref.read(localDbProvider);
+    final profile = await db?.select(db.profiles).getSingleOrNull();
+    if (!mounted || from == null) return;
+    final now = ref.read(clockProvider)();
+    final tiles = ref.read(dashboardTilesProvider);
+    final rollover = profile?.dayRollover ?? '04:00';
+    if (!timeBoundaryPassed(from, now, rollover, tiles)) return;
+    if (db != null) ref.invalidate(computedBlockValuesProvider);
+    setState(() => _shownAt = now);
+  }
+
   void _sync() {
     if (!mounted) return;
+    unawaited(_catchUpWithClock());
     final db = ref.read(localDbProvider);
     final userId = ref.read(authUserProvider).value?.id;
     if (db != null && userId != null) {
@@ -255,7 +277,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     unawaited(_notificationWatch?.cancel());
     unawaited(_pushTokens?.cancel());
     _lifecycle.dispose();
-    _retryQueued?.cancel();
+    _tick?.cancel();
     _settle?.cancel();
     _autoScroll?.cancel();
     scroll.dispose();
@@ -708,6 +730,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final tiles = ref.watch(dashboardTilesProvider);
     _dropStaleDrag(tiles);
     final now = ref.watch(clockProvider)();
+    _shownAt = now;
     reduceMotion = reduceMotionOf(context, ref);
     // Turned on mid-wobble: no physics from now on (spec 5.3).
     if (reduceMotion) simulator.stopAll();

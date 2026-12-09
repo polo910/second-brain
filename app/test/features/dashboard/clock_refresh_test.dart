@@ -1,0 +1,135 @@
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:second_brain/data/local_db.dart';
+import 'package:second_brain/data/tile.dart';
+import 'package:second_brain/features/dashboard/block_values.dart';
+import 'package:second_brain/features/dashboard/dashboard_screen.dart';
+import 'package:second_brain/features/dashboard/sample_tiles.dart';
+import 'package:second_brain/tiles/block_data.dart';
+
+import '../../helpers/pump_app.dart';
+
+/// Spec 4.2: "today" starts at `day_rollover` (04:00) and AI texts hide
+/// after `status_valid_until` — also when the dashboard stays open (or the
+/// app waits in the background) across that moment, with nothing changing
+/// in the database.
+Tile expiring(Tile t, DateTime at) => Tile.fromJson(
+  t.toJson()..['status_valid_until'] = at.toUtc().toIso8601String(),
+);
+
+void main() {
+  test('time boundaries: new user day or an expired AI text', () {
+    final gym = expiring(sampleTiles[1], DateTime(2026, 11, 24, 12));
+    bool passed(DateTime a, DateTime b) =>
+        timeBoundaryPassed(a, b, '04:00', [gym]);
+    expect(
+      passed(DateTime(2026, 11, 24, 9), DateTime(2026, 11, 24, 11)),
+      false,
+    );
+    expect(
+      passed(DateTime(2026, 11, 24, 3, 59), DateTime(2026, 11, 24, 4)),
+      true,
+    );
+    expect(passed(DateTime(2026, 11, 24, 0), DateTime(2026, 11, 24, 3)), false);
+    expect(
+      passed(DateTime(2026, 11, 24, 11), DateTime(2026, 11, 24, 12)),
+      true,
+    );
+    expect(
+      timeBoundaryPassed(
+        DateTime(2026, 11, 24, 4, 10),
+        DateTime(2026, 11, 24, 4, 40),
+        '04:30',
+        const [],
+      ),
+      true,
+    );
+  });
+
+  testWidgets('the open dashboard moves to the new day and hides an expired '
+      'AI text', (tester) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = LocalDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    await tester.runAsync(
+      () => db
+          .into(db.items)
+          .insert(
+            ItemsCompanion.insert(
+              id: 'i1',
+              userId: 'u1',
+              kind: 'task',
+              title: 'Pranie',
+              dueDate: const Value('2026-11-24'),
+            ),
+          ),
+    );
+    await tester.runAsync(
+      () => db
+          .into(db.items)
+          .insert(
+            ItemsCompanion.insert(
+              id: 'i2',
+              userId: 'u1',
+              kind: 'task',
+              title: 'Zakupy',
+              dueDate: const Value('2026-11-25'),
+            ),
+          ),
+    );
+    var now = DateTime(2026, 11, 24, 3, 50);
+    final tiles = [
+      sampleTiles[0],
+      expiring(sampleTiles[1], DateTime(2026, 11, 24, 3, 55)),
+    ];
+    await pumpThemed(
+      tester,
+      const DashboardScreen(),
+      overrides: [
+        localDbProvider.overrideWithValue(db),
+        clockProvider.overrideWithValue(() => now),
+        dashboardTilesProvider.overrideWith(() => DashboardTiles(tiles)),
+      ],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardScreen)),
+    );
+    Future<List<String>> today() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      final blocks = container.read(blockDataProvider)['sample-today'];
+      final list = blocks?.whereType<EntriesData>().firstOrNull;
+      return [for (final e in list?.entries ?? const <ListEntry>[]) e.label];
+    }
+
+    // Still yesterday's user day: the task for the 24th is not listed yet.
+    expect(await today(), isEmpty);
+    expect(find.text('Dziś odpoczynek. Pamiętaj o kreatynie.'), findsOneWidget);
+
+    now = DateTime(2026, 11, 24, 4, 1);
+    await tester.pump(const Duration(seconds: 31));
+    expect(await today(), ['Pranie']);
+    expect(find.text('Dziś odpoczynek. Pamiętaj o kreatynie.'), findsNothing);
+
+    // Back from the background after a night: caught up on resume, not
+    // only on the next tick.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(seconds: 5));
+    now = DateTime(2026, 11, 25, 9);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(await today(), ['Pranie', 'Zakupy']);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+}
