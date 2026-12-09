@@ -317,44 +317,61 @@ class LocalDb extends _$LocalDb {
   ) async {
     final info = allTables.firstWhere((t) => t.actualTableName == table);
     final columns = {for (final c in info.$columns) c.name};
-    final hasUpdatedAt = columns.contains('updated_at');
     var applied = 0;
     await transaction(() async {
       for (final row in rows) {
-        final id = row['id'] as String;
-        if (hasUpdatedAt && row['updated_at'] != null) {
-          final local = await customSelect(
-            'SELECT updated_at FROM "$table" WHERE id = ?',
-            variables: [Variable.withString(id)],
-          ).getSingleOrNull();
-          final localAt = local?.read<String?>('updated_at');
-          if (localAt != null &&
-              DateTime.parse(localAt)
-                  .isAfter(DateTime.parse(row['updated_at'] as String))) {
-            continue;
-          }
+        try {
+          if (await _applyRemoteRow(table, info, columns, row)) applied++;
+        } on Object catch (e) {
+          // A row this app cannot store (e.g. a column it requires is
+          // missing) must not block the rest of the page or the cursor.
+          if (e is! Exception && e is! TypeError) rethrow;
+          debugPrint('Skipped pulled $table row: ${e.runtimeType}');
         }
-        final names = [
-          for (final k in row.keys)
-            if (columns.contains(k)) k,
-        ];
-        final values = [for (final k in names) _sqlValue(row[k])];
-        final quoted = names.map((n) => '"$n"').join(', ');
-        final marks = List.filled(names.length, '?').join(', ');
-        final sets = [
-          for (final n in names)
-            if (n != 'id') '"$n" = excluded."$n"',
-        ].join(', ');
-        await customInsert(
-          'INSERT INTO "$table" ($quoted) VALUES ($marks) '
-          'ON CONFLICT(id) DO UPDATE SET $sets',
-          variables: [for (final v in values) Variable(v)],
-          updates: {info},
-        );
-        applied++;
       }
     });
     return applied;
+  }
+
+  /// Stores one pulled row unless the local copy is newer; true if stored.
+  Future<bool> _applyRemoteRow(
+    String table,
+    TableInfo info,
+    Set<String> columns,
+    Map<String, dynamic> row,
+  ) async {
+    final hasUpdatedAt = columns.contains('updated_at');
+    final id = row['id'] as String;
+    if (hasUpdatedAt && row['updated_at'] != null) {
+      final local = await customSelect(
+        'SELECT updated_at FROM "$table" WHERE id = ?',
+        variables: [Variable.withString(id)],
+      ).getSingleOrNull();
+      final localAt = local?.read<String?>('updated_at');
+      if (localAt != null &&
+          DateTime.parse(localAt)
+              .isAfter(DateTime.parse(row['updated_at'] as String))) {
+        return false;
+      }
+    }
+    final names = [
+      for (final k in row.keys)
+        if (columns.contains(k)) k,
+    ];
+    final values = [for (final k in names) _sqlValue(row[k])];
+    final quoted = names.map((n) => '"$n"').join(', ');
+    final marks = List.filled(names.length, '?').join(', ');
+    final sets = [
+      for (final n in names)
+        if (n != 'id') '"$n" = excluded."$n"',
+    ].join(', ');
+    await customInsert(
+      'INSERT INTO "$table" ($quoted) VALUES ($marks) '
+      'ON CONFLICT(id) DO UPDATE SET $sets',
+      variables: [for (final v in values) Variable(v)],
+      updates: {info},
+    );
+    return true;
   }
 
   /// Updates [columns] of one row locally and queues the same patch.

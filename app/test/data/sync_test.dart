@@ -278,6 +278,50 @@ void main() {
     expect(remote.queries.where((q) => q.startsWith('tiles')).length, 2);
   });
 
+  test('pulled rows from a newer schema: extra columns ignored, missing '
+      'optional ones defaulted (41.2)', () async {
+    remote.tables['tiles'] = {
+      'a': {
+        ...tile('a').toJson(),
+        'future_column': {'x': 1},
+        'updated_at': '2026-11-24T12:00:00.000Z',
+      },
+      'b': {
+        'id': 'b',
+        'user_id': 'u1',
+        'key': 'b',
+        'title': 'Krótki',
+        'updated_at': '2026-11-24T12:00:01.000Z',
+      },
+    };
+    await sync.pull();
+    final tiles = {for (final t in await db.allTiles()) t.id: t};
+    expect(tiles.keys, unorderedEquals(['a', 'b']));
+    expect(tiles['b']!.size, TileSize.medium);
+    expect(await db.cursor('tiles'), '2026-11-24T12:00:01.000Z');
+  });
+
+  test('a pulled row that cannot be stored does not block the rest of the '
+      'page or the cursor (41.2)', () async {
+    remote.tables['tiles'] = {
+      'a': {...tile('a').toJson(), 'updated_at': '2026-11-24T12:00:00.000Z'},
+      // No title: NOT NULL locally, so this row cannot be stored.
+      'bad': {
+        'id': 'bad',
+        'user_id': 'u1',
+        'key': 'bad',
+        'updated_at': '2026-11-24T12:00:01.000Z',
+      },
+      'c': {...tile('c').toJson(), 'updated_at': '2026-11-24T12:00:02.000Z'},
+    };
+    await sync.pull();
+    expect(
+      [for (final t in await db.allTiles()) t.id],
+      unorderedEquals(['a', 'c']),
+    );
+    expect(await db.cursor('tiles'), '2026-11-24T12:00:02.000Z');
+  });
+
   test('a row the server keeps refusing does not block the outbox', () async {
     remote.rejected.add('bad');
     await db.saveTiles([tile('bad'), tile('good', position: 1)], previous: {});
