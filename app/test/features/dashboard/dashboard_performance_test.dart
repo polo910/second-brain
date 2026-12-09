@@ -1,5 +1,6 @@
 // Performance guards (stage 29): build counters while the dashboard scrolls,
-// a tile panel opens, a tile is pressed or dragged, a row is ticked.
+// a tile panel opens, a tile is pressed or dragged, a row is ticked, the
+// energy slider is dragged.
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -276,6 +277,41 @@ void main() {
     expect(state.buildCount, builds, reason: 'dashboard not rebuilt');
     expect(debugTileBuilds['sample-today'], 1, reason: 'ticked tile once');
     for (final other in ['sample-gym', 'sample-energy', 'sample-fridge']) {
+      expect(debugTileBuilds[other], isNull, reason: other);
+    }
+  });
+
+  testWidgets('dragging the energy slider rebuilds only its tile, once', (
+    tester,
+  ) async {
+    final state = await pumpDashboard(tester);
+    final tile = find.byKey(const ValueKey('sample-energy'));
+    final slider = find.descendant(of: tile, matching: find.byType(Slider));
+    await tester.ensureVisible(slider);
+    await tester.pump(const Duration(seconds: 1));
+    final before = tester.widget<Slider>(slider).value;
+    final builds = state.buildCount;
+    debugTileBuilds.clear();
+
+    final gesture = await tester.startGesture(tester.getCenter(slider));
+    for (var i = 0; i < 12; i++) {
+      await gesture.moveBy(const Offset(8, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    // While dragging only the slider itself moves: no tile rebuilds.
+    expect(debugTileBuilds, isEmpty, reason: 'no tile rebuilt mid-drag');
+    expect(tester.widget<Slider>(slider).value, isNot(before));
+    await gesture.up();
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(state.buildCount, builds, reason: 'dashboard not rebuilt');
+    expect(
+      debugTileBuilds['sample-energy'] ?? 0,
+      lessThanOrEqualTo(1),
+      reason: 'the saved value rebuilds the energy tile at most once',
+    );
+    for (final other in ['sample-today', 'sample-gym', 'sample-fridge']) {
       expect(debugTileBuilds[other], isNull, reason: other);
     }
   });

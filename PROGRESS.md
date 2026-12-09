@@ -628,6 +628,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 63.1 Włączone reguły: `avoid_catches_without_on_clauses`, `unnecessary_parenthesis`, `unnecessary_lambdas`, `prefer_final_in_for_each`, `no_literal_bool_comparisons`, `only_throw_errors`, `unnecessary_statements`, `throw_in_finally`, `avoid_slow_async_io`, `test_types_in_equals`, `literal_only_boolean_expressions`, `no_adjacent_strings_in_list`; 5 miejsc poprawionych (bez zmiany zachowania). Test: reguły w `structure_test.dart`, analizator czysty.
 - [x] 63.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 64 — Ulepszenia (wydajność, piąty przegląd)
+
+Źródło: wydajność (piąty przegląd). Przewijanie pulpitu, panel, dotyk, przeciąganie, układ siatki, fizyka w spoczynku (etap 29), czat (40) i odhaczanie (52) są pod licznikami. Bez licznika był suwak Energii na pulpicie (zapis dopiero przy puszczeniu — `onChangeEnd`). Ułożone 2026-12-09:
+
+- [x] 64.1 Przeciąganie suwaka Energii na pulpicie przez 12 klatek: w trakcie żaden kafelek się nie przebudowuje, po puszczeniu pulpit wcale, kafelek Energii najwyżej raz, inne wcale. Test z licznikami — przeszedł od razu.
+- [x] 64.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -654,7 +661,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej); audyt 8.1–8.4 (etap 59: test polityk bucketu `photos`) i 9–9.1 (etap 60: wspólne id logu rutyny) ; 9.2 (etap 61: wspólne id metryki) ; 10.1–12 bez braków (2026-12-09); punkty „Na telefonie” bez braków; pokrycie (etap 62); spójność (etap 63: 12 reguł analizatora) — następny: wydajność.
+Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej); audyt 8.1–8.4 (etap 59: test polityk bucketu `photos`) i 9–9.1 (etap 60: wspólne id logu rutyny) ; 9.2 (etap 61: wspólne id metryki) ; 10.1–12 bez braków (2026-12-09); punkty „Na telefonie” bez braków; pokrycie (etap 62); spójność (etap 63: 12 reguł analizatora) ; wydajność (etap 64: suwak) — następny: odporność.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -993,3 +1000,5 @@ Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd z
 - 2026-12-09 · 62.2: etap 62 (pokrycie, piąty przegląd) zamknięty. Na telefonie: nic.
 - 2026-12-09 · 63.1: 12 dodatkowych reguł analizatora (m.in. `avoid_catches_without_on_clauses`, `unnecessary_parenthesis`, `only_throw_errors`, `throw_in_finally`); poprawione 3× `catch` → `on Object catch` (synchronizacja, logowanie) i 2 nawiasy w testach — bez zmiany zachowania. Reguły pilnowane w `structure_test.dart`. Na telefonie: nic.
 - 2026-12-09 · 63.2: etap 63 (spójność, piąty przegląd) zamknięty. Na telefonie: nic.
+- 2026-12-09 · 64.1: test wydajności suwaka Energii na pulpicie — w trakcie przeciągania żadnych przebudów kafelków, po puszczeniu tylko kafelek Energii (≤ 1), pulpit wcale. Przeszedł od razu. Na telefonie: nic.
+- 2026-12-09 · 64.2: etap 64 (wydajność, piąty przegląd) zamknięty. Na telefonie: nic.
