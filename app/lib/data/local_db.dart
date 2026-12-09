@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -448,13 +449,10 @@ class LocalDb extends _$LocalDb {
   /// All tiles as models (the dashboard hides archived ones itself, so
   /// "Cofnij" after hiding still finds the tile).
   Stream<List<model.Tile>> watchTiles() =>
-      select(tiles)
-          .watch()
-          .map((rows) => [for (final r in rows) tileFromRow(r)]);
+      select(tiles).watch().map(_readableTiles);
 
-  Future<List<model.Tile>> allTiles() async => [
-    for (final r in await select(tiles).get()) tileFromRow(r),
-  ];
+  Future<List<model.Tile>> allTiles() async =>
+      _readableTiles(await select(tiles).get());
 
   /// Saves tiles locally and queues them for the server in one
   /// transaction. With [previous], only changed columns are sent (patch);
@@ -509,6 +507,22 @@ Map<String, dynamic> jsonPatch(
   for (final e in after.entries)
     if (jsonEncode(before[e.key]) != jsonEncode(e.value)) e.key: e.value,
 };
+
+/// Tiles that can be read; a corrupt row (unknown tint, broken JSON) is
+/// skipped so one bad tile does not take the whole dashboard down.
+List<model.Tile> _readableTiles(List<TileRow> rows) {
+  final out = <model.Tile>[];
+  for (final r in rows) {
+    try {
+      out.add(tileFromRow(r));
+    } on Object catch (e) {
+      if (e is! FormatException && e is! TypeError) rethrow;
+      // Only the error kind and id, never tile content (log privacy).
+      debugPrint('Skipped unreadable tile ${r.id}: ${e.runtimeType}');
+    }
+  }
+  return out;
+}
 
 model.Tile tileFromRow(TileRow r) => model.Tile.fromJson({
   'id': r.id,

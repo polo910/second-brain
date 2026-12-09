@@ -448,6 +448,19 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 40.1 Czat przy strumieniowaniu odpowiedzi przebudowywał co fragment wszystkie dymki historii (nowe instancje w `ListView`). Teraz niezmieniony wpis zachowuje tę samą instancję dymka, więc przebudowuje się tylko odpowiadany. Test z licznikiem budowania.
 - [x] 40.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 41 — Ulepszenia (odporność, drugi przegląd)
+
+Źródło: odporność (drugi przegląd). Etap 30 objął emoji przy cięciu, długie tytuły, 100 pozycji, puste klocki, strefy czasu i przerwaną wysyłkę kolejki. Ułożone 2026-12-09:
+
+- [x] 41.1 Uszkodzony kafelek w lokalnej bazie (nieznany `tint`/`size`, zepsuty JSON klocków, nieznane `source.kind`) nie wywraca całego pulpitu: `watchTiles`/`allTiles` pomijają nieczytelny kafelek, a klocek z nieznanym źródłem jest pomijany jak nieznany typ. Test na bazie w pamięci.
+- [ ] 41.2 Wiersze z serwera w `applyRemoteRows` z nadmiarowymi kolumnami (nowsza wersja schematu) i brakującymi opcjonalnymi — zapis bez wyjątku, kursor idzie dalej; wiersz nie do zapisania nie blokuje reszty paczki. Test na fałszywym serwerze.
+- [ ] 41.3 Wykres i liczba metryki przy skrajnych danych: 1 punkt, wszystkie wartości równe, wartości ujemne, bardzo duże (1e9) i ułamkowe, 365 punktów — bez wyjątku, bez „NaN”/„Infinity” na ekranie, w kafelku i panelu. Test widgetu.
+- [ ] 41.4 Czat: wiadomość z samych spacji nie jest wysyłana; bardzo długa wiadomość (5000 znaków, emoji, bez spacji) i taka sama odpowiedź — bez przepełnienia, przy tekście 100% i 200%. Test widgetu.
+- [ ] 41.5 „Wrzuć coś…”: same spacje i znaki nowej linii nie tworzą pozycji; tekst wielolinijkowy daje jeden tytuł bez znaków nowej linii. Test.
+- [ ] 41.6 Pulpit z 40 kafelkami różnych rozmiarów: przewija się do ostatniego, bez przepełnień, dotknięcie ostatniego otwiera panel. Test widgetu.
+- [ ] 41.7 Planer przypomnień przy 200 pozycjach z terminem i 50 rutynach: nie przekracza limitu powiadomień systemu, wybiera najbliższe. Test jednostkowy.
+- [ ] 41.8 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -474,7 +487,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09), 9–9.2 (2026-12-09, bez braków; sprzeczność wyzwalacza `updated_at` 9.2↔8.6 w Blokerach), 10–12 (2026-12-09, bez braków), 4.1–4.4 (2026-12-09), 1–3 (2026-12-09, bez braków); punkty „Na telefonie” z Dziennika (2026-12-09, drugi przegląd); pokrycie testami (2026-12-09, drugi przegląd); spójność (2026-12-09, drugi przegląd, bez braków); wydajność (2026-12-09, drugi przegląd).
+Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09), 9–9.2 (2026-12-09, bez braków; sprzeczność wyzwalacza `updated_at` 9.2↔8.6 w Blokerach), 10–12 (2026-12-09, bez braków), 4.1–4.4 (2026-12-09), 1–3 (2026-12-09, bez braków); punkty „Na telefonie” z Dziennika (2026-12-09, drugi przegląd); pokrycie testami (2026-12-09, drugi przegląd); spójność (2026-12-09, drugi przegląd, bez braków); wydajność (2026-12-09, drugi przegląd); odporność (2026-12-09, drugi przegląd).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -750,3 +763,4 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-09 · 39.2: etap 39 (pokrycie testami, drugi przegląd) zamknięty — reszta niskiego pokrycia to opakowania wtyczek i Supabase bez logiki. Na telefonie: scenariusz z 39.1.
 - 2026-12-09 · 40.1: przy strumieniowaniu odpowiedzi każdy fragment przebudowywał wszystkie dymki czatu (przy długiej historii dziesiątki na klatkę). Teraz `ChatScreen` trzyma instancję dymka na wpis i podaje tę samą, dopóki wpis się nie zmienił (jak kafelki na pulpicie w 29.4) — test: 4 wymiany w historii, 20 fragmentów nowej odpowiedzi, stare dymki 0 przebudów (bez poprawki test nie przechodzi). Na telefonie (z kontem): długa rozmowa, potem odpowiedź AI — płynne pisanie, przewijanie bez szarpnięć.
 - 2026-12-09 · 40.2: etap 40 (wydajność, drugi przegląd) zamknięty — dymki czatu nie przebudowują się przy strumieniowaniu. Na telefonie: scenariusz z 40.1.
+- 2026-12-09 · 41.1: jeden uszkodzony kafelek w lokalnej bazie (nieznany odcień lub rozmiar, zepsuty JSON klocków albo `next_up`) wywracał cały strumień kafelków — pulpit przestawał się odświeżać. Teraz `watchTiles`/`allTiles` pomijają nieczytelny wiersz (log tylko z id i rodzajem błędu), a klocek z nieznanym `source.kind` jest pomijany jak nieznany typ (model kafelka dalej ścisły). Test bez poprawki nie przechodził. Na telefonie: nic nowego do oglądania.

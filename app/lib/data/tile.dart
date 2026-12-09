@@ -2,7 +2,8 @@ import '../theme/tokens.dart';
 
 /// Tile model matching the tile contract (spec 4.2).
 /// Parsing is strict for tile fields (bad data throws [FormatException]);
-/// blocks of an unknown type are skipped so older apps survive new blocks.
+/// blocks of an unknown type or source kind are skipped so older apps
+/// survive new blocks.
 
 enum TileSize { small, medium, large }
 
@@ -140,11 +141,16 @@ class Block {
   final num? max;
   final num? step;
 
-  /// Returns null for an unknown block type.
+  /// Returns null for an unknown block type or source kind (a newer
+  /// server may send blocks this app cannot compute).
   static Block? tryFromJson(Map<String, dynamic> json) {
     final type = BlockType.tryParse(_req<String>(json, 'type'));
     if (type == null) return null;
     final source = json['source'];
+    if (source is Map &&
+        !SourceKind.values.any((k) => k.name == source['kind'])) {
+      return null;
+    }
     return Block(
       type: type,
       variant: json['variant'] as String?,
