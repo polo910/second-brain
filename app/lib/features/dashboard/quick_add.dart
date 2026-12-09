@@ -139,8 +139,14 @@ class QuickAdd {
   /// `client_msg_id`, so a retry does not save twice). After any server
   /// answer the local `inbox` row is soft-deleted: the server has the text,
   /// sorted or as its own `inbox` item. Stops at the first failure and keeps
-  /// the rest. Returns how many were sent.
-  Future<int> retryPending() async {
+  /// the rest. Returns how many were sent. Overlapping calls (the 30 s check,
+  /// a return to the app, a new entry) share one run, so on a slow network
+  /// nothing is sent twice and the waiting list is not written over.
+  Future<int> retryPending() =>
+      _retrying ??= _retryPending().whenComplete(() => _retrying = null);
+  Future<int>? _retrying;
+
+  Future<int> _retryPending() async {
     final prefs = ref.read(prefsProvider);
     final db = ref.read(localDbProvider);
     final api = ref.read(quickAddApiProvider);
@@ -170,7 +176,11 @@ class QuickAdd {
         sent++;
       }
       left.removeAt(0); // sent, undone or sorted elsewhere
-      await prefs.setStringList(pendingKey, left);
+      // Only this id: entries saved meanwhile stay on the list.
+      await prefs.setStringList(
+        pendingKey,
+        [...?prefs.getStringList(pendingKey)]..remove(id),
+      );
     }
     if (sent > 0) _sync();
     return sent;

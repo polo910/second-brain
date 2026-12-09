@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:second_brain/data/prefs.dart';
@@ -8,8 +10,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/sync_test.dart' show FakeRemote;
 import '../../helpers/pump_app.dart';
+
+import 'package:second_brain/data/quick_add_api.dart';
+
 import 'quick_add_test.dart'
-    show FakeQuickAdd, SwitchingQuickAddApi, container, memoryDb, signedIn;
+    show
+        FakeQuickAdd,
+        SwitchingQuickAddApi,
+        container,
+        memoryDb,
+        signedIn,
+        sorted;
 
 /// Spec 2 B and 3 ("synchronizacja po połączeniu"): what waits offline is
 /// sent once the connection is back, also while the app stays open — not
@@ -60,6 +71,59 @@ void main() {
     expect(api.calls, hasLength(1));
   });
 
+  test('overlapping retries on a slow network send each entry once '
+      'and keep the waiting list right', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = memoryDb();
+    final api = SlowQuickAddApi();
+    final c = container([
+      ...signedIn(db, api),
+      prefsProvider.overrideWithValue(prefs),
+    ]);
+    final quick = c.read(quickAddProvider);
+    await quick.submit('kupić wodę');
+    await quick.submit('pomysł: rośliny');
+    api.online = true;
+
+    // The 30 s check and a return to the app start while the first is slow.
+    final first = quick.retryPending();
+    final second = quick.retryPending();
+    await pumpEventQueue();
+    api.release();
+    await pumpEventQueue();
+    api.release();
+    await pumpEventQueue();
+    api.release();
+    await pumpEventQueue();
+    api.release();
+    await Future.wait([first, second]);
+    expect(api.texts, ['kupić wodę', 'pomysł: rośliny']);
+    expect(prefs.getStringList(QuickAdd.pendingKey), isEmpty);
+  });
+
+  test('an entry saved offline during a retry stays on the waiting '
+      'list', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = memoryDb();
+    final api = SlowQuickAddApi();
+    final c = container([
+      ...signedIn(db, api),
+      prefsProvider.overrideWithValue(prefs),
+    ]);
+    final quick = c.read(quickAddProvider);
+    await quick.submit('kupić wodę');
+    api.online = true;
+    final run = quick.retryPending();
+    await pumpEventQueue();
+    // Meanwhile the chat saves a text offline (it never calls the server).
+    final late = await quick.saveLocally('zadzwonić do mamy');
+    api.release();
+    await run;
+    expect(prefs.getStringList(QuickAdd.pendingKey), [late]);
+  });
+
   testWidgets('the open dashboard retries every 30 s, not while in the '
       'background', (tester) async {
     final quick = CountingQuickAdd();
@@ -103,5 +167,28 @@ class CountingQuickAdd extends FakeQuickAdd {
   Future<bool> retryQueued() async {
     retries++;
     return false;
+  }
+}
+
+/// Offline until [online]; once online each call waits for [release].
+class SlowQuickAddApi implements QuickAddApi {
+  bool online = false;
+  final texts = <String>[];
+  final _gates = <Completer<void>>[];
+
+  void release() {
+    for (final g in _gates) {
+      if (!g.isCompleted) g.complete();
+    }
+  }
+
+  @override
+  Future<QuickResult> add(String clientMsgId, String text) async {
+    if (!online) throw const QuickAddUnavailable();
+    texts.add(text);
+    final gate = Completer<void>();
+    _gates.add(gate);
+    await gate.future;
+    return sorted;
   }
 }

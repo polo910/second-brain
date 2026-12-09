@@ -727,6 +727,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 77.1 Test z licznikiem: 10 sprawdzeń zegara w tej samej porze dnia nie przebudowuje pulpitu ani kafelków; zmiana pory dnia — jedna przebudowa pulpitu. Test przeszedł od razu.
 - [x] 77.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 78 — Ulepszenia (odporność, siódmy przegląd)
+
+Źródło: odporność (siódmy przegląd). Odpowiedź serwera, błędy i długie dane przy wysyłce wpisów są pod testami. Niezgodne z zasadą 6 i 8.6 („powtórzenie jest bezpieczne”) przy wolnej sieci: od 74.1 ponawianie wpisów offline może ruszyć naraz z kilku miejsc (sprawdzenie co 30 s, powrót do apki, nowy wpis); dwa przebiegi wysyłały każdy wpis dwa razy (serwer nie dubluje dzięki `client_msg_id`, ale to zbędny ruch i wywołania modelu), a każdy przebieg zapisywał swoją kopię listy oczekujących — wpis zapisany w trakcie (np. czat bez sieci) wypadał z listy i nie był sortowany przez `quick_add`. Ułożone 2026-12-09:
+
+- [x] 78.1 `retryPending`: równoległe wywołania dzielą jeden przebieg; po wysłaniu usuwa z listy tylko to id. Testy: dwa ponowienia przy wolnym serwerze — każdy wpis raz, lista pusta; wpis zapisany w trakcie zostaje na liście. Oba testy najpierw nie przechodziły.
+- [x] 78.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -753,7 +760,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, siódmy przegląd, 2026-12-09; szósty przegląd zamknięty etapami 66–73): Blokery (2026-12-09, bez zmian — zostały konto, Firebase, Sentry, sklepy, zdjęcia do ewaluacji, strojenie fizyki i dwie decyzje o kontrakcie: `routine_logs.deleted_at`, historia zakupów) ; audyt 1–3 (2026-12-09, etap 74: ponawianie kolejki offline przy otwartej apce) ; audyt 4.1–4.4 (2026-12-09, etap 75: odświeżenie pulpitu o nowej dobie i po wygaśnięciu tekstu AI) ; audyt 4.5–7 (2026-12-09, etap 76: powitanie przy otwartej apce) ; audyt 8–12, punkty „Na telefonie”, pokrycie, spójność (2026-12-09, bez braków); wydajność (2026-12-09, etap 77: licznik dla sprawdzenia zegara) — następny: odporność.
+Przejrzane źródła (od nowa, siódmy przegląd, 2026-12-09; szósty przegląd zamknięty etapami 66–73): Blokery (2026-12-09, bez zmian — zostały konto, Firebase, Sentry, sklepy, zdjęcia do ewaluacji, strojenie fizyki i dwie decyzje o kontrakcie: `routine_logs.deleted_at`, historia zakupów) ; audyt 1–3 (2026-12-09, etap 74: ponawianie kolejki offline przy otwartej apce) ; audyt 4.1–4.4 (2026-12-09, etap 75: odświeżenie pulpitu o nowej dobie i po wygaśnięciu tekstu AI) ; audyt 4.5–7 (2026-12-09, etap 76: powitanie przy otwartej apce) ; audyt 8–12, punkty „Na telefonie”, pokrycie, spójność (2026-12-09, bez braków); wydajność (2026-12-09, etap 77: licznik dla sprawdzenia zegara) ; odporność (2026-12-09, etap 78: równoległe ponawianie wpisów offline). Siódmy przegląd zamknięty (etapy 74–78) — następny: od nowa, Blokery.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1117,3 +1124,4 @@ Przejrzane źródła (od nowa, siódmy przegląd, 2026-12-09; szósty przegląd 
 - 2026-12-09 · 75.1–75.2: etap 75 (audyt 4.1–4.4, siódmy przegląd) zamknięty — otwarty pulpit przechodzi na nowy dzień o 04:00 (lub o `day_rollover`) i chowa wygasłe teksty AI najpóźniej po 30 s, a po powrocie z tła od razu (wcześniej rano wisiał wczorajszy stan, aż coś się zmieniło w danych). Test widgetu najpierw nie przechodził. Na telefonie (z kontem): zostawić apkę w tle na noc, rano wrócić — „Na dziś” ma dzisiejsze rzeczy i rutyny nieodhaczone, status Siłowni bez wczorajszego „dziś odpoczynek”.
 - 2026-12-09 · 76.1–76.2: etap 76 (audyt 4.5–7, siódmy przegląd) zamknięty — powitanie zmienia się z porą dnia także przy otwartej apce i po powrocie z tła. Test najpierw nie przechodził. Na telefonie (tryb demo): zostawić apkę w tle rano, wrócić po 12:00 — od razu „Cześć”, nie „Dzień dobry”.
 - 2026-12-09 · 77.1–77.2: etap 77 (wydajność, siódmy przegląd) zamknięty — test z licznikiem: sprawdzenie zegara co 30 s nic nie przebudowuje, dopóki nie zmieni się pora dnia albo doba. Przeszedł od razu. Na telefonie: nic nowego.
+- 2026-12-09 · 78.1–78.2: etap 78 (odporność, siódmy przegląd) zamknięty — ponawianie wpisów offline z kilku miejsc naraz wysyła każdy wpis raz i nie gubi wpisów zapisanych w trakcie. Oba testy najpierw nie przechodziły. Na telefonie (z kontem): słaba sieć (np. winda) — kilka wpisów w „Wrzuć coś…”, wyjść i wrócić do apki — każdy wpis w kafelku raz.
