@@ -614,6 +614,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 61.1 `log_metric` tworzy metrykę z id apki (`metricId` = UUID v5 „metric:<użytkownik>:<klucz>”, wspólna funkcja `uuidV5` z `routineLogId`). Test: wspólny wektor w Dart i TS, metryka z narzędzia ma id apki.
 - [x] 61.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 62 — Ulepszenia (pokrycie testami, piąty przegląd)
+
+Źródło: pokrycie testami (piąty przegląd); audyt 10–12 bez braków (10.2 zmiana godziny podsumowania przelicza wyzwalacz `plan_digest`, 10.4 ważność statusu, 11 ton i cisza nocna, 12 podpisane linki eksportu — wszystko pod testami); punkty „Na telefonie” od czwartego przeglądu już pod testami. Najniższe pokrycie: `speech.dart` 11%, `memory_api.dart` 18%, `auth_service.dart` 24%, `photo.dart` 58%, `push_tokens.dart` 62% — to nakładki na Supabase i wtyczki; jedyna logika bez testu to bramka „tylko z kontem” w dostawcach (fakty, zdjęcia, tokeny push, konto, synchronizacja). Ułożone 2026-12-09:
+
+- [x] 62.1 Test dostawców tylko z kontem: w trybie demo i po wylogowaniu `null`, po zalogowaniu obecne, zdjęcia do folderu użytkownika (`{user_id}/{uuid}.jpg`, za każdym razem inny), wylogowanie wyłącza je z powrotem.
+- [x] 62.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -640,7 +647,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej); audyt 8.1–8.4 (etap 59: test polityk bucketu `photos`) i 9–9.1 (etap 60: wspólne id logu rutyny) ; 9.2 (etap 61: wspólne id metryki) — następny: 10.1–10.2.
+Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej); audyt 8.1–8.4 (etap 59: test polityk bucketu `photos`) i 9–9.1 (etap 60: wspólne id logu rutyny) ; 9.2 (etap 61: wspólne id metryki) ; 10.1–12 bez braków (2026-12-09); punkty „Na telefonie” bez braków; pokrycie (etap 62) — następny: spójność.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -975,3 +982,5 @@ Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd z
 - 2026-12-09 · 60.2: etap 60 (audyt 9–9.1, piąty przegląd) zamknięty. Na telefonie: jak w 60.1.
 - 2026-12-09 · 61.1: `log_metric` tworzy metrykę z tym samym id co suwak w apce (UUID v5 z użytkownika i klucza; wspólny wektor w testach Dart i TS) — wcześniej „energia” z suwaka offline i z AI tego samego klucza kolidowały na `unique (user_id, key)` i zmiana z telefonu przepadała po 5 próbach. Na telefonie (z kontem): nowy suwak Energii w trybie samolotowym + „energia 7” do AI na drugim urządzeniu → po powrocie sieci jedna metryka, wykres z obu wpisów.
 - 2026-12-09 · 61.2: etap 61 (audyt 9.2, piąty przegląd) zamknięty. Na telefonie: jak w 61.1.
+- 2026-12-09 · 62.1: test dostawców tylko z kontem (`memoryApiProvider`, `photoUploaderProvider`, `pushTokenRegistrarProvider`, `accountApiProvider`, `syncServiceProvider`): demo i wylogowanie → wyłączone, zalogowanie → włączone, ścieżka zdjęcia `{user_id}/{uuid}.jpg`. Przeszedł od razu. Na telefonie: nic.
+- 2026-12-09 · 62.2: etap 62 (pokrycie, piąty przegląd) zamknięty. Na telefonie: nic.
