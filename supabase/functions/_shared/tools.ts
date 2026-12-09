@@ -854,6 +854,7 @@ handlers.add_items = async (a, ctx) => {
       tile_id: tile?.id ?? null,
       tile_title: tile?.title ?? null,
       ...(tile?.created ? { tile_created: true } : {}),
+      ...quietHoursNote(items.map((it) => it.due_time), ctx.profile),
     },
     tables: tile ? ["items", "tiles"] : ["items"],
     undoIds: tile?.created ? [...created, tile.id] : created,
@@ -897,12 +898,35 @@ handlers.update_item = async (a, ctx) => {
   if (dueTime != null && dueDate == null) fail("due_time wymaga due_date.");
   if (Object.keys(patch).length === 0) fail("changes: nic do zmiany.");
   await ctx.db.update("items", patch, { eq: { id: item.id } });
-  return { result: { item_id: item.id, changed: Object.keys(patch) }, tables: ["items"], undoIds: [] };
+  return {
+    result: { item_id: item.id, changed: Object.keys(patch), ...quietHoursNote([patch.due_time], ctx.profile) },
+    tables: ["items"],
+    undoIds: [],
+  };
 };
 
 // --- routines ------------------------------------------------------------------
 
 const hhmm = (t: unknown) => String(t ?? "").slice(0, 5);
+
+/**
+ * Spec 11: a clock time given outright fires even in quiet hours, and the
+ * assistant says so ("to w Twojej ciszy nocnej, przypomnę mimo to").
+ * Returns a note for the tool result when one of [times] falls inside
+ * `quiet_from`–`quiet_to` (also across midnight); parts of the day are
+ * moved by the planner and need no note.
+ */
+export function quietHoursNote(times: unknown[], profile: Row): Row {
+  const from = hhmm(profile.quiet_from ?? "22:30");
+  const to = hhmm(profile.quiet_to ?? "07:30");
+  const inQuiet = (t: string) => from <= to ? t >= from && t < to : t >= from || t < to;
+  const hit = times.map(hhmm).find((t) => /^\d\d:\d\d$/.test(t) && inQuiet(t));
+  if (!hit) return {};
+  return {
+    quiet_hours_note:
+      `${hit} wypada w ciszy nocnej (${from}–${to}); przypomnę mimo to. Powiedz to użytkownikowi krótko.`,
+  };
+}
 
 /** Clock time for a routine's time_of_day (spec 11: parts of the day). */
 export function routineTime(timeOfDay: string | null, profile: Row): string | null {
@@ -994,6 +1018,7 @@ handlers.create_routine = async (a, ctx) => {
       tile_id: tile?.id ?? null,
       tile_title: tile?.title ?? null,
       ...(tile?.created ? { tile_created: true } : {}),
+      ...quietHoursNote([time], ctx.profile),
     },
     tables: tile ? ["routines", "tiles"] : ["routines"],
     undoIds: undo,
@@ -1028,7 +1053,12 @@ handlers.update_routine = async (a, ctx) => {
   }
   await ctx.db.update("routines", patch, { eq: { id: r.id } });
   return {
-    result: { routine_id: r.id, changed: Object.keys(patch), next_due_on: patch.next_due_on ?? r.next_due_on },
+    result: {
+      routine_id: r.id,
+      changed: Object.keys(patch),
+      next_due_on: patch.next_due_on ?? r.next_due_on,
+      ...quietHoursNote([patch.time_of_day], ctx.profile),
+    },
     tables: ["routines"],
     undoIds: [],
   };
