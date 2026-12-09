@@ -812,7 +812,8 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 Źródło: dziesiąty przegląd zamknięty (punkty „Na telefonie” — 86–88 pod testami; wydajność — 10 testów z licznikami przebudów, bez braków); jedenasty zaczęty od odporności zestawu testów. `flutter test --test-randomize-ordering-seed random` (seed 684302147): 1 test nie przechodził — `haptics_test.dart` „haptics on tap, pick up and drop by default”. Przyczyna w teście: testy „remembered after restart” i „Wibracje off” zostawiały w atrapie `SharedPreferences` zapisane `haptics = false`, a test uruchomiony po nich wczytywał je w trakcie przeciągania. Apka bez zmian. Ułożone 2026-12-09:
 
 - [x] 89.1 `haptics_test.dart`: czyste `SharedPreferences` przed każdym testem. Test: plik zielony w seedach 684302147, 1, 2, 3; cały zestaw zielony w trzech losowych kolejnościach.
-- [x] 89.2 Podsumowanie etapu w Dzienniku.
+- [x] 89.2 Testy backendu w losowej kolejności (`deno test --shuffle`): 3 z 3 przebiegów padały na „inbox: recent entries of consenting users are sorted” — testy dzielą jedną bazę, a sortowanie `inbox` bierze wpisy wszystkich użytkowników, więc niesortowane wpisy z testu „at most perRun” szły do modelu. Test na starcie odkłada cudze oczekujące wpisy (`done_at`). Po poprawce 3 z 3 przebiegów z `--shuffle` zielone; funkcje bez zmian.
+- [x] 89.3 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -1222,3 +1223,4 @@ Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty prze
 - 2026-12-09 · 87.1–87.2: etap 87 (odporność, dziesiąty przegląd) zamknięty — test: bardzo długie tytuły z emoji i 100 pozycji przy tekście 200% bez przepełnień, „+N więcej” liczy ukryte. Przeszedł od razu, apka bez zmian. Na telefonie (opcjonalnie): czcionka systemowa na maksimum — kafelek „Na dziś” pokazuje pełne wiersze i „+N więcej”, bez pasków przepełnienia.
 - 2026-12-09 · 88.1–88.2: etap 88 (spójność, dziesiąty przegląd) zamknięty — usunięty nieużywany napis z l10n, test pilnuje, że każdy klucz jest używany. Na telefonie: nic.
 - 2026-12-09 · 89.1–89.2: etap 89 zamknięty — testy apki przechodzą w dowolnej kolejności (jeden test haptyki zależał od zapisanych ustawień z poprzednich testów; apka bez zmian). Na telefonie: nic.
+- 2026-12-09 · 89.2–89.3: testy backendu też przechodzą w dowolnej kolejności (test sortowania `inbox` widział wpisy z innego testu; funkcje bez zmian). Na telefonie: nic.

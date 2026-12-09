@@ -58,6 +58,9 @@ async function inboxItem(sql: Sql, user: string, title: string, hoursAgo: number
 }
 
 dbTest("inbox: recent entries of consenting users are sorted, failures stay", async (sql) => {
+  // The tests share one database: entries left by other tests (e.g. the
+  // perRun one below) would also go to the model, so park them first.
+  await sql`update items set done_at = now() where kind = 'inbox' and deleted_at is null and done_at is null`;
   const user = await newUser(sql);
   await sql`update profiles set ai_consent_at = now(), ai_consent_version = ${aiConsentVersion} where id = ${user}`;
   const other = await newUser(sql); // no consent
