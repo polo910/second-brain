@@ -635,6 +635,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 64.1 Przeciąganie suwaka Energii na pulpicie przez 12 klatek: w trakcie żaden kafelek się nie przebudowuje, po puszczeniu pulpit wcale, kafelek Energii najwyżej raz, inne wcale. Test z licznikami — przeszedł od razu.
 - [x] 64.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 65 — Ulepszenia (odporność, piąty przegląd)
+
+Źródło: odporność (piąty przegląd). Brak sieci, przerwane wysyłanie kolejki, uszkodzone wiersze, długie i liczne dane, emoji i skrajne strefy są pod testami (etapy 30, 41, 53, 58). Bez testu było zerwanie połączenia w środku pobierania (między stronami). Ułożone 2026-12-09:
+
+- [x] 65.1 Zerwane połączenie między stronami pobierania: zapisane zostają wiersze z pobranej strony, następne pobranie rusza od kursora (nie od początku) i dociąga resztę bez braków. Test — przeszedł od razu.
+- [x] 65.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -661,7 +668,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej); audyt 8.1–8.4 (etap 59: test polityk bucketu `photos`) i 9–9.1 (etap 60: wspólne id logu rutyny) ; 9.2 (etap 61: wspólne id metryki) ; 10.1–12 bez braków (2026-12-09); punkty „Na telefonie” bez braków; pokrycie (etap 62); spójność (etap 63: 12 reguł analizatora) ; wydajność (etap 64: suwak) — następny: odporność.
+Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej); audyt 8.1–8.4 (etap 59: test polityk bucketu `photos`) i 9–9.1 (etap 60: wspólne id logu rutyny) ; 9.2 (etap 61: wspólne id metryki) ; 10.1–12 bez braków (2026-12-09); punkty „Na telefonie” bez braków; pokrycie (etap 62); spójność (etap 63: 12 reguł analizatora) ; wydajność (etap 64: suwak) ; odporność (etap 65: zerwane pobieranie) — piąty przegląd zamknięty, następny: od początku (Blokery).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1002,3 +1009,5 @@ Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd z
 - 2026-12-09 · 63.2: etap 63 (spójność, piąty przegląd) zamknięty. Na telefonie: nic.
 - 2026-12-09 · 64.1: test wydajności suwaka Energii na pulpicie — w trakcie przeciągania żadnych przebudów kafelków, po puszczeniu tylko kafelek Energii (≤ 1), pulpit wcale. Przeszedł od razu. Na telefonie: nic.
 - 2026-12-09 · 64.2: etap 64 (wydajność, piąty przegląd) zamknięty. Na telefonie: nic.
+- 2026-12-09 · 65.1: test zerwanego pobierania między stronami — pierwsza strona kafelków zapisana, kolejne pobranie od kursora dociąga resztę. Przeszedł od razu. Na telefonie: nic.
+- 2026-12-09 · 65.2: etap 65 (odporność, piąty przegląd) zamknięty; piąty przegląd źródeł zamknięty. Na telefonie: nic.

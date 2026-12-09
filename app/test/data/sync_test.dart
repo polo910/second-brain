@@ -265,6 +265,38 @@ void main() {
     expect(await db.allTiles(), hasLength(5));
   });
 
+  test('connection lost between pages: the next pull resumes from the '
+      'last stored page, nothing lost', () async {
+    sync = SyncService(db, remote, pageSize: 2);
+    for (final id in ['a', 'b', 'c', 'd', 'e']) {
+      await remote.upsert('tiles', tile(id).toJson());
+    }
+    remote.queries.clear();
+    // Tables before `tiles` answer with one empty page each; then the first
+    // page of tiles arrives and the second does not.
+    remote.dropAfter = syncedTables.keys.toList().indexOf('tiles') + 1;
+    await expectLater(sync.pull(), throwsException);
+    expect((await db.allTiles()).map((t) => t.id), ['a', 'b']);
+
+    remote
+      ..online = true
+      ..dropAfter = null
+      ..queries.clear();
+    await sync.pull();
+    expect((await db.allTiles()).map((t) => t.id).toList()..sort(), [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+    ]);
+    expect(
+      remote.queries.firstWhere((q) => q.startsWith('tiles')),
+      isNot('tiles>=null'),
+      reason: 'resumed from the cursor, not from the start',
+    );
+  });
+
   test('pull stops when a page does not move the cursor', () async {
     sync = SyncService(db, remote, pageSize: 2);
     // Three rows with the same timestamp: the cursor cannot advance.
@@ -315,10 +347,9 @@ void main() {
       'c': {...tile('c').toJson(), 'updated_at': '2026-11-24T12:00:02.000Z'},
     };
     await sync.pull();
-    expect(
-      [for (final t in await db.allTiles()) t.id],
-      unorderedEquals(['a', 'c']),
-    );
+    expect([
+      for (final t in await db.allTiles()) t.id,
+    ], unorderedEquals(['a', 'c']));
     expect(await db.cursor('tiles'), '2026-11-24T12:00:02.000Z');
   });
 
