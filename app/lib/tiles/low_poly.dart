@@ -116,7 +116,7 @@ class ProgressDropPainter extends CustomPainter {
     for (var i = 0; i < points.length; i++) {
       final a = points[i];
       final b = points[(i + 1) % points.length];
-      final shade = shades[i % 2 == 0 ? 0 : 1];
+      final shade = shades[i.isEven ? 0 : 1];
       canvas.drawPath(
         Path()..addPolygon([center, a, b], true),
         Paint()..color = shade,

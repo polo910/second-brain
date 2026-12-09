@@ -122,6 +122,10 @@ void main() {
       'avoid_escaping_inner_quotes',
       'avoid_redundant_argument_values',
       'directives_ordering',
+      'unnecessary_null_aware_operator_on_extension_on_nullable',
+      'unnecessary_nullable_for_final_variable_declarations',
+      'avoid_final_parameters',
+      'use_is_even_rather_than_modulo',
     ]) {
       expect(rules, contains('- $rule'), reason: rule);
     }

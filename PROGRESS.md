@@ -815,6 +815,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 89.2 Testy backendu w losowej kolejności (`deno test --shuffle`): 3 z 3 przebiegów padały na „inbox: recent entries of consenting users are sorted” — testy dzielą jedną bazę, a sortowanie `inbox` bierze wpisy wszystkich użytkowników, więc niesortowane wpisy z testu „at most perRun” szły do modelu. Test na starcie odkłada cudze oczekujące wpisy (`done_at`). Po poprawce 3 z 3 przebiegów z `--shuffle` zielone; funkcje bez zmian.
 - [x] 89.3 Podsumowanie etapu w Dzienniku.
 
+## Etap 90 — Ulepszenia (spójność: reguły analizatora, jedenasty przegląd)
+
+Źródło: spójność (jedenasty przegląd; Blokery bez zmian, audyty 1–12 zrobione dziś w dziesiątym przeglądzie). Próba 15 dalszych reguł: 3 bez naruszeń i nieprzestarzałe (`unnecessary_null_aware_operator_on_extension_on_nullable`, `unnecessary_nullable_for_final_variable_declarations`, `avoid_final_parameters`), `use_is_even_rather_than_modulo` 1×; przestarzałe w tej wersji Darta: `unnecessary_await_in_return`, `use_if_null_to_convert_nulls_to_bools`; pominięte jako sprzeczne z „prosto i czytelnie” albo z wieloma zmianami w działającym kodzie: `cascade_invocations` 30×, `prefer_if_elements_to_conditional_expressions` 11×, `avoid_multiple_declarations_per_line` 9×, `prefer_expression_function_bodies` 6×, `comment_references` 4×, `parameter_assignments` 3×, `matching_super_parameters` 1× (wymagałby nazwy `e` z Drifta), `unreachable_from_main` 2×, `prefer_foreach` 1×. Ułożone 2026-12-09:
+
+- [x] 90.1 Włączone 4 reguły, 1 poprawka (`i.isEven` w `low_poly.dart`, bez zmiany rysunku — goldeny zielone). Test: reguły w `structure_test.dart`, analizator czysty.
+- [x] 90.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -841,7 +848,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty przegląd zamknięty etapami 83–85): Blokery (2026-12-09, bez zmian); audyt 1–3 (2026-12-09, etap 86: ton danych demo pod testem); audyt 4–7 (2026-12-09, bez braków); pokrycie (2026-12-09, bez luk w logice); odporność (2026-12-09, etap 87: długie dane przy tekście 200%); audyt 8–12 (2026-12-09, bez braków); spójność (2026-12-09, etap 88: bez martwych kluczy l10n); punkty „Na telefonie” (2026-12-09, bez braków); wydajność (2026-12-09, bez braków) — dziesiąty przegląd zamknięty. Jedenasty przegląd: odporność — kolejność testów (2026-12-09, etap 89) — następny: Blokery, potem audyt 1–3.
+Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty przegląd zamknięty etapami 83–85): Blokery (2026-12-09, bez zmian); audyt 1–3 (2026-12-09, etap 86: ton danych demo pod testem); audyt 4–7 (2026-12-09, bez braków); pokrycie (2026-12-09, bez luk w logice); odporność (2026-12-09, etap 87: długie dane przy tekście 200%); audyt 8–12 (2026-12-09, bez braków); spójność (2026-12-09, etap 88: bez martwych kluczy l10n); punkty „Na telefonie” (2026-12-09, bez braków); wydajność (2026-12-09, bez braków) — dziesiąty przegląd zamknięty. Jedenasty przegląd: odporność — kolejność testów (2026-12-09, etap 89); Blokery (2026-12-09, bez zmian); spójność — reguły analizatora (2026-12-09, etap 90) — następny: audyt 1–3 (w jedenastym przeglądzie dopiero w kolejnej sesji, dziesiąty audyt był dziś).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1224,3 +1231,4 @@ Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty prze
 - 2026-12-09 · 88.1–88.2: etap 88 (spójność, dziesiąty przegląd) zamknięty — usunięty nieużywany napis z l10n, test pilnuje, że każdy klucz jest używany. Na telefonie: nic.
 - 2026-12-09 · 89.1–89.2: etap 89 zamknięty — testy apki przechodzą w dowolnej kolejności (jeden test haptyki zależał od zapisanych ustawień z poprzednich testów; apka bez zmian). Na telefonie: nic.
 - 2026-12-09 · 89.2–89.3: testy backendu też przechodzą w dowolnej kolejności (test sortowania `inbox` widział wpisy z innego testu; funkcje bez zmian). Na telefonie: nic.
+- 2026-12-09 · 90.1–90.2: etap 90 zamknięty — 4 nowe reguły analizatora, jedna kosmetyczna poprawka w rysowaniu kropli (obraz bez zmian, goldeny zielone). Na telefonie: nic.
