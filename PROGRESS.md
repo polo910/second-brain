@@ -555,6 +555,15 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 53.1 Wspólne wektory `local_day` i `zoned`: UTC+14 (Kiritimati) i UTC−11 (Pago Pago) na przełomie roku, Chatham (+13:45), Adelaide przy powtórzonej godzinie końca czasu letniego. Oba silniki (Dart i TS) przechodzą.
 - [x] 53.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 54 — Ulepszenia (pokrycie testami, czwarty przegląd)
+
+Źródło: pokrycie testami (czwarty przegląd). Najniższe pokrycie z istotną logiką: `notifications/scheduler.dart` (29%), `data/account_api.dart` (24%), `data/chat_api.dart` (tryb demo). `local_db.dart` (55%) to deklaracje tabel drift, `sync.dart`/`realtime.dart`/`auth_service.dart` to cienkie nakładki na klienta Supabase — pominięte. Ułożone 2026-12-09:
+
+- [x] 54.1 `LocalNotificationScheduler`: `replaceAll` zostawia odłożone („Za godzinę”, „Jutro”), kasuje resztę i planuje nowe; tryb dokładny tylko przy włączonym przełączniku i dokładnej godzinie; `scheduleOne` daje payload ze `snooze`. Test z podstawionym pluginem.
+- [ ] 54.2 `HttpAccountApi`: token przez funkcję (jak w `HttpChatApi`), test nagłówków i treści, status ≥ 300 i błąd sieci → `AccountFailure`, `exportLink` czyta `url`.
+- [ ] 54.3 `DemoChatApi`: odpowiedź słowo po słowie i `ChatDone`; `chatApiProvider` bez backendu daje tryb demo. Test.
+- [ ] 54.4 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -581,7 +590,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). 8.1–8.3 (2026-12-09, trzeci przegląd → etap 43), 8.4–8.6 (2026-12-09, trzeci przegląd, bez braków), 9–9.1 (2026-12-09, trzeci przegląd → etap 44), 9.2 (2026-12-09, trzeci przegląd → etap 45), 10.1–10.2 (2026-12-09, trzeci przegląd → etap 46), 10.3–10.4 (2026-12-09, trzeci przegląd → etap 47), 10.5–10.6 (2026-12-09, trzeci przegląd → etap 48), 11 (2026-12-09, trzeci przegląd → etap 49), 12 (2026-12-09, trzeci przegląd, bez braków), 1–3 (2026-12-09, trzeci przegląd, bez braków), 4.1–4.3 (2026-12-09, trzeci przegląd, bez braków) — audyt w trzecim przeglądzie skończony; punkty „Na telefonie” (2026-12-09, trzeci przegląd: wszystko od etapu 38 już pod testami); pokrycie testami (2026-12-09, trzeci przegląd → etap 50); spójność (2026-12-09, trzeci przegląd → etap 51); wydajność (2026-12-09, trzeci przegląd → etap 52); odporność (2026-12-09, trzeci przegląd → etap 53). Wszystkie źródła przejrzane — następna sesja zaczyna od nowa (wyczyścić tę linię).
+Przejrzane źródła (od nowa, czwarty przegląd, 2026-12-09): Blokery (2026-12-09, czwarty przegląd, nic w samym kodzie); audyt specyfikacji 1–3, 4.1–4.6 (2026-12-09, czwarty przegląd, bez braków — spec bez zmian od trzeciego przeglądu, pozycje sprawdzone wyrywkowo w kodzie i testach; następny: 5.1–5.4); pokrycie testami (2026-12-09, czwarty przegląd → etap 54).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -895,3 +904,4 @@ Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kod
 - 2026-12-09 · 53.1: wspólne wektory dnia użytkownika i godzin w strefie dla skrajnych stref (Kiritimati, Pago Pago na przełomie roku, Chatham, Adelaide przy końcu czasu letniego) — Dart i TS liczą to samo. Przeszły od razu. Na telefonie: nic.
 - 2026-12-09 · 53.2: etap 53 (odporność, trzeci przegląd) zamknięty. Na telefonie: nic nowego.
 - 2026-12-09 · Koniec sesji: zrobione etapy 43–53 (trzeci przegląd źródeł): testy harmonogramu serwera (`claim_digests`, partie po 20, terminy w strefach z :30/:45 i w dniu zmiany czasu), indeksów 9.2, szablonów kafelków 10.2, promptu 10.3, pokrycia (planer z odhaczeniami, przyciski powiadomień, błędy SSE), odhaczania z licznikiem buildów, skrajnych stref we wspólnych wektorach. Poprawki: RRULE jak w RFC 5545 (piątek 13-go, `YEARLY` z BYDAY/BYMONTHDAY w całym roku), wyjaśnienie przed systemowym oknem zgody na powiadomienia (10.6), cięcie tekstów z serwera bez łamania emoji (`clip`), ostrzejszy analizator (`discarded_futures`, `close_sinks`, `cancel_subscriptions`) i zamykanie strumienia Realtime. Zablokowane: bez zmian (Firebase, Sentry, sklepy, zdjęcia do ewaluacji). Na telefonie (z kontem, świeża instalacja): po pierwszej rutynie okienko „Żeby przypomnieć Ci „…”, potrzebuję zgody na powiadomienia.” → „Dalej” → okno systemowe, przy kolejnym starcie już nie wraca; synchronizacja na żywo z drugiego urządzenia po wyjściu i powrocie do apki. `flutter test` 762, analyze czysto, `supabase/tests/run.sh` zielone (funkcje 211).
+- 2026-12-09 · 54.1: test `LocalNotificationScheduler` z podstawionym pluginem — `replaceAll` zostawia odłożone, kasuje resztę (także z uszkodzonym payloadem), godzina w strefie użytkownika, tryb dokładny tylko przy przełączniku i dokładnej godzinie, `scheduleOne` ze `snooze`, jedno `initialize`. Pokrycie pliku 29% → większość logiki. Przeszły od razu. Na telefonie: nic.
