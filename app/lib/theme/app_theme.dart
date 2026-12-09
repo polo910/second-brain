@@ -193,6 +193,22 @@ ThemeData buildTheme(ThemeTokens t) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(foregroundColor: enabledStrong),
     ),
+    // Selected segment: an accent fill with onAccent text (spec 6);
+    // Material's default was surface-colored text on accentStrong.
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? t.accent : null,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled)
+              ? null
+              : s.contains(WidgetState.selected)
+              ? t.onAccent
+              : t.text,
+        ),
+      ),
+    ),
     // Inverse bar (text color behind surface-colored text). Material's
     // default action color was dark on the dark bar (D2); the accent is
     // used where it reaches 4.5:1, otherwise the content color.
