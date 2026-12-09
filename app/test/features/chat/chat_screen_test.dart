@@ -56,6 +56,37 @@ void main() {
     expect(field.bottom, lessThanOrEqualTo(844 - 48));
   });
 
+  testWidgets('a streamed answer rebuilds only its own bubble, not the '
+      'history (40.1)', (tester) async {
+    final api = await pumpChat(tester);
+    for (var i = 0; i < 4; i++) {
+      await type(tester, 'wiadomość $i');
+      await api.emit(tester, [ChatDelta('odpowiedź $i'), const ChatDone('m')]);
+    }
+    await tester.pump();
+    final before = Map.of(debugBubbleBuilds);
+    expect(before.length, greaterThanOrEqualTo(8));
+
+    await type(tester, 'nowa');
+    for (var i = 0; i < 20; i++) {
+      await api.emit(tester, [ChatDelta('słowo$i ')], close: false);
+    }
+    await api.emit(tester, [const ChatDone('m')]);
+
+    for (final id in before.keys) {
+      expect(
+        debugBubbleBuilds[id],
+        before[id],
+        reason: 'old bubble $id rebuilt while the answer streamed',
+      );
+    }
+    final streamed = debugBubbleBuilds.entries
+        .where((e) => !before.containsKey(e.key))
+        .map((e) => e.value);
+    expect(streamed, hasLength(2), reason: 'new question and answer');
+    expect(find.textContaining('słowo19'), findsOneWidget);
+  });
+
   testWidgets('labelled as AI; empty state', (tester) async {
     await pumpChat(tester);
     expect(find.text('Asystent AI'), findsOneWidget);

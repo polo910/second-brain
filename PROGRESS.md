@@ -441,6 +441,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 39.1 `HttpChatApi`: błąd HTTP bez JSON (401 → `unauthorized` bez ponowienia, 5xx → `llm_unavailable` z ponowieniem) i strumień zerwany w połowie (fragment zostaje, koniec `offline` z ponowieniem). Test znalazł błąd: `yield*` w `async*` nie oddaje błędu do `try/catch`, więc zerwanie dawało wyjątek i komunikat „AI nie odpowiada” zamiast „brak połączenia — spróbuj ponownie”.
 - [x] 39.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 40 — Ulepszenia (wydajność, drugi przegląd)
+
+Źródło: wydajność (drugi przegląd). Spójność w drugim przeglądzie bez braków (brak polskich literałów poza l10n i danymi demo, promienie i odstępy kafelków z tokenów). Pulpit (przewijanie, panel, dotyk, przeciąganie) jest pod licznikami z etapu 29. Brakowało czatu:
+
+- [x] 40.1 Czat przy strumieniowaniu odpowiedzi przebudowywał co fragment wszystkie dymki historii (nowe instancje w `ListView`). Teraz niezmieniony wpis zachowuje tę samą instancję dymka, więc przebudowuje się tylko odpowiadany. Test z licznikiem budowania.
+- [x] 40.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -467,7 +474,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09), 9–9.2 (2026-12-09, bez braków; sprzeczność wyzwalacza `updated_at` 9.2↔8.6 w Blokerach), 10–12 (2026-12-09, bez braków), 4.1–4.4 (2026-12-09), 1–3 (2026-12-09, bez braków); punkty „Na telefonie” z Dziennika (2026-12-09, drugi przegląd); pokrycie testami (2026-12-09, drugi przegląd).
+Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09), 9–9.2 (2026-12-09, bez braków; sprzeczność wyzwalacza `updated_at` 9.2↔8.6 w Blokerach), 10–12 (2026-12-09, bez braków), 4.1–4.4 (2026-12-09), 1–3 (2026-12-09, bez braków); punkty „Na telefonie” z Dziennika (2026-12-09, drugi przegląd); pokrycie testami (2026-12-09, drugi przegląd); spójność (2026-12-09, drugi przegląd, bez braków); wydajność (2026-12-09, drugi przegląd).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -741,3 +748,5 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-09 · 38.4: etap 38 (punkty „Na telefonie”, drugi przegląd) zamknięty — cień przechodzi w poświatę płynnie przy zmianie motywu, wybór punktu wykresu idzie za palcem; pod testem dane i dotknięcie po przeciągnięciu. Na telefonie: Pudrowy ↔ Ciemny przy pulpicie; panel Siłowni — przesuwanie palca po wykresie.
 - 2026-12-09 · 39.1: testy `HttpChatApi` (błędy bez JSON, zerwany strumień). Znaleziony błąd: przy zerwanym połączeniu w połowie odpowiedzi czat pokazywał „AI nie odpowiada” (wyjątek z `yield*` omijał `catch`) zamiast „brak połączenia” z „Spróbuj ponownie” — teraz `await for` w `try`, koniec `offline` (ponowienie z tym samym `client_msg_id`). Test bez poprawki nie przechodził. Na telefonie (z kontem): wysłać wiadomość i od razu włączyć tryb samolotowy — dymek z „Spróbuj ponownie”, po powrocie sieci odpowiedź bez dubli.
 - 2026-12-09 · 39.2: etap 39 (pokrycie testami, drugi przegląd) zamknięty — reszta niskiego pokrycia to opakowania wtyczek i Supabase bez logiki. Na telefonie: scenariusz z 39.1.
+- 2026-12-09 · 40.1: przy strumieniowaniu odpowiedzi każdy fragment przebudowywał wszystkie dymki czatu (przy długiej historii dziesiątki na klatkę). Teraz `ChatScreen` trzyma instancję dymka na wpis i podaje tę samą, dopóki wpis się nie zmienił (jak kafelki na pulpicie w 29.4) — test: 4 wymiany w historii, 20 fragmentów nowej odpowiedzi, stare dymki 0 przebudów (bez poprawki test nie przechodzi). Na telefonie (z kontem): długa rozmowa, potem odpowiedź AI — płynne pisanie, przewijanie bez szarpnięć.
+- 2026-12-09 · 40.2: etap 40 (wydajność, drugi przegląd) zamknięty — dymki czatu nie przebudowują się przy strumieniowaniu. Na telefonie: scenariusz z 40.1.

@@ -130,11 +130,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
+  /// The same bubble instance while its entry is unchanged: a streamed
+  /// answer replaces only its own entry, so only that bubble rebuilds on
+  /// each fragment, not the whole history (6. wydajność, 40.1).
+  final _bubbles = <String, _Bubble>{};
+
+  _Bubble _bubbleFor(ChatEntry e) {
+    final old = _bubbles[e.id];
+    if (old != null && identical(old.entry, e)) return old;
+    return _bubbles[e.id] = _Bubble(key: ValueKey(e.id), entry: e);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tokens = AppColors.of(context);
     final entries = ref.watch(chatControllerProvider);
+    if (_bubbles.length > entries.length) {
+      final ids = {for (final e in entries) e.id};
+      _bubbles.removeWhere((id, _) => !ids.contains(id));
+    }
     ref.listen(chatUndoOfferProvider, (_, offer) {
       if (offer == null) return;
       _messengerKey.currentState
@@ -179,7 +194,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         reverse: true,
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                         children: [
-                          for (final e in entries.reversed) _Bubble(entry: e),
+                          for (final e in entries.reversed) _bubbleFor(e),
                         ],
                       ),
               ),
@@ -246,8 +261,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 }
 
+/// Bubble builds per entry id, for the performance test (40.1).
+@visibleForTesting
+final debugBubbleBuilds = <String, int>{};
+
 class _Bubble extends ConsumerWidget {
-  const _Bubble({required this.entry});
+  const _Bubble({super.key, required this.entry});
 
   final ChatEntry entry;
 
@@ -284,6 +303,10 @@ class _Bubble extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    assert(() {
+      debugBubbleBuilds[entry.id] = (debugBubbleBuilds[entry.id] ?? 0) + 1;
+      return true;
+    }());
     final l10n = AppLocalizations.of(context);
     final tokens = AppColors.of(context);
     final text = Theme.of(context).textTheme;
