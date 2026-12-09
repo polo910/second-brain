@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -95,15 +94,7 @@ const chatTextMax = 2000;
 
 /// [text] cut to [chatTextMax] code units between characters as people
 /// see them (never inside an emoji).
-String fitChatText(String text) {
-  if (text.length <= chatTextMax) return text;
-  final out = StringBuffer();
-  for (final c in text.characters) {
-    if (out.length + c.length > chatTextMax) break;
-    out.write(c);
-  }
-  return out.toString();
-}
+String fitChatText(String text) => fitCodeUnits(text, chatTextMax);
 
 /// Chat of this app session. Messages live in memory; the server keeps the
 /// history the model sees (spec 10.3).

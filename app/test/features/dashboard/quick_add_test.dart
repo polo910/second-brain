@@ -197,6 +197,52 @@ void main() {
     expect(await demo.read(quickAddProvider).submit('mleko'), isNull);
   });
 
+  test('spaces and new lines only: nothing sent or saved (41.5)', () async {
+    final db = memoryDb();
+    final api = FakeQuickAddApi(sorted);
+    final c = container(signedIn(db, api));
+    expect(await c.read(quickAddProvider).submit(' \n\t \r\n  '), isNull);
+    expect(api.texts, isEmpty);
+    expect(await db.select(db.items).get(), isEmpty);
+  });
+
+  test('offline multi-line entry: one-line title, full text in details '
+      '(41.5)', () async {
+    final db = memoryDb();
+    final c = container(signedIn(db, FakeQuickAddApi(null)));
+    await c.read(quickAddProvider).submit('mleko\n\n  chleb\r\nmasło\t');
+    final item = await db.select(db.items).getSingle();
+    expect(item.title, 'mleko chleb masło');
+    expect(item.details, 'mleko\n\n  chleb\r\nmasło');
+  });
+
+  test('an entry longer than the server limit is cut to it between '
+      'characters, so a retry is never refused forever (41.5)', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = memoryDb();
+    final api = SwitchingQuickAddApi();
+    final c = container([
+      ...signedIn(db, api),
+      prefsProvider.overrideWithValue(prefs),
+    ]);
+    final quick = c.read(quickAddProvider);
+    final long = List.filled(1500, 'x😀').join(); // 4500 code units
+    await quick.submit(long);
+    api.online = true;
+    expect(await quick.retryPending(), 1);
+    final sent = api.calls.single.$2;
+    expect(sent.length, lessThanOrEqualTo(quickAddTextMax));
+    expect(long.startsWith(sent), isTrue);
+    expect(RegExp(r'[\uD800-\uDBFF]$').hasMatch(sent), isFalse);
+
+    final online = FakeQuickAddApi(sorted);
+    await container(signedIn(memoryDb(), online))
+        .read(quickAddProvider)
+        .submit(long);
+    expect(online.texts.single.length, lessThanOrEqualTo(quickAddTextMax));
+  });
+
   testWidgets('field sends on submit and shows the 6 s undo bar', (
     tester,
   ) async {

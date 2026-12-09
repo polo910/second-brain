@@ -29,6 +29,22 @@ class QuickOutcome {
   final Future<void> Function() undo;
 }
 
+/// Longest entry `quick_add` takes, in UTF-16 code units (quick_add.ts).
+const quickAddTextMax = 2000;
+
+/// [text] cut to [max] UTF-16 code units between characters as people
+/// see them (never inside an emoji). The server counts code units, the
+/// app's text fields count characters.
+String fitCodeUnits(String text, int max) {
+  if (text.length <= max) return text;
+  final out = StringBuffer();
+  for (final c in text.characters) {
+    if (out.length + c.length > max) break;
+    out.write(c);
+  }
+  return out.toString();
+}
+
 /// "Wrzuć coś…" (spec 8.2, 4.6): sends the entry to `quick_add`; without
 /// a usable server it is saved locally as `inbox` and queued (8.6), so
 /// the text is never lost.
@@ -40,7 +56,7 @@ class QuickAdd {
 
   /// Null for an empty entry or in demo mode without a database.
   Future<QuickOutcome?> submit(String text) async {
-    final t = text.trim();
+    final t = fitCodeUnits(text.trim(), quickAddTextMax);
     final db = ref.read(localDbProvider);
     final userId = ref.read(authUserProvider).value?.id;
     if (t.isEmpty || db == null || userId == null) return null;
@@ -77,21 +93,25 @@ class QuickAdd {
   /// [retryPending] (also used by the chat without network, spec 1 pkt 6).
   /// Returns its id, or null without a database or account.
   Future<String?> saveLocally(String text) async {
-    final t = text.trim();
+    final t = fitCodeUnits(text.trim(), quickAddTextMax);
     final db = ref.read(localDbProvider);
     final userId = ref.read(authUserProvider).value?.id;
     if (t.isEmpty || db == null || userId == null) return null;
     final id = _uuid.v4();
     final now = DateTime.now().toUtc().toIso8601String();
+    // One line for the title; the full text stays in details.
+    final line = t.replaceAll(RegExp(r'\s+'), ' ');
     // Counted as people see characters: an emoji is never cut in half.
-    final chars = t.characters;
-    final long = chars.length > 80;
+    final chars = line.characters;
+    final title = chars.length > 80
+        ? '${chars.take(79).toString().trimRight()}…'
+        : line;
     await db.insertRow('items', {
       'id': id,
       'user_id': userId,
       'kind': 'inbox',
-      'title': long ? '${chars.take(79).toString().trimRight()}…' : t,
-      'details': long ? t : null,
+      'title': title,
+      'details': title == t ? null : t,
       'priority': 2,
       'resurface_count': 0,
       'created_at': now,
@@ -137,8 +157,10 @@ class QuickAdd {
           )
           .getSingleOrNull();
       if (row != null) {
-        final text =
-            row.readNullable<String>('details') ?? row.read<String>('title');
+        final text = fitCodeUnits(
+          row.readNullable<String>('details') ?? row.read<String>('title'),
+          quickAddTextMax,
+        );
         try {
           await api.add(id, text);
         } on QuickAddUnavailable {
