@@ -84,7 +84,7 @@ void main() {
         item('i1', due: '2026-11-30'),
         item('done', due: '2026-11-30', doneAt: iso),
         item('gone', due: '2026-11-30', deletedAt: iso),
-        item('later', due: null),
+        item('later'),
       ]);
       final s = FakeScheduler();
       final service = NotificationService(db, s, l10n, () => now);

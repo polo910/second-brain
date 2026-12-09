@@ -65,3 +65,5 @@ linter:
     - leading_newlines_in_multiline_strings
     - no_runtimeType_toString
     - avoid_escaping_inner_quotes
+    - avoid_redundant_argument_values
+    - directives_ordering

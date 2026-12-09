@@ -2,18 +2,18 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/app_config.dart';
 import 'package:second_brain/data/auth_service.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/data/sync.dart';
 import 'package:second_brain/data/tile.dart';
-import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/onboarding/auth_gate.dart';
 import 'package:second_brain/features/onboarding/login_screen.dart';
+import 'package:second_brain/theme/tokens.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -103,7 +103,6 @@ void main() {
           tint: TileTint.sky,
           size: TileSize.medium,
           position: 0,
-          state: TileState.active,
           blocks: [Block(type: BlockType.status)],
         ),
       ]),

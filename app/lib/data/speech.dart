@@ -22,7 +22,6 @@ class DeviceSpeechInput implements SpeechInput {
       await _speech.listen(
         onResult: (r) => onText(r.recognizedWords, r.finalResult),
         listenOptions: SpeechListenOptions(
-          partialResults: true,
           cancelOnError: true,
           localeId: 'pl_PL',
         ),

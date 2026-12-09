@@ -4,12 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import '../data/tile.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import '../theme/radii.dart';
 import '../theme/tokens.dart';
 import 'block_data.dart';
 import 'fit_column.dart';
 import 'icons.dart';
 import 'low_poly.dart';
-import '../theme/radii.dart';
 
 /// Default `max_visible` per tile size (spec 4.1).
 int defaultMaxVisible(TileSize size) => switch (size) {

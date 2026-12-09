@@ -14,7 +14,7 @@ void expectValueEquality(Object a, Object same, List<Object> different) {
 }
 
 void main() {
-  final d1 = DateTime.utc(2026, 12, 1);
+  final d1 = DateTime.utc(2026, 12);
   final d2 = DateTime.utc(2026, 12, 8);
 
   test('ProgressData: value equality and a safe fraction', () {

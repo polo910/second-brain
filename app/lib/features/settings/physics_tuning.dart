@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/tile.dart';
 import '../../l10n/app_localizations.dart';
+import '../../theme/tokens.dart';
 import '../../tiles/soft_body.dart';
 import '../../tiles/soft_body_simulator.dart';
 import '../../tiles/soft_tile.dart';
-import '../../theme/tokens.dart';
 import '../../tiles/tile_card.dart';
 import 'motion.dart';
 

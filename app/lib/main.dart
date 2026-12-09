@@ -1,16 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 import 'data/app_config.dart';
 import 'data/prefs.dart';
 import 'features/dashboard/dashboard_screen.dart';
+import 'features/onboarding/auth_gate.dart';
 import 'features/settings/app_lock.dart';
 import 'features/settings/motion.dart';
-import 'features/onboarding/auth_gate.dart';
 import 'l10n/app_localizations.dart';
 import 'theme/app_theme.dart';
 

@@ -8,11 +8,11 @@ import '../../data/local_db.dart';
 import '../../data/sync.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/radii.dart';
 import '../../theme/tokens.dart';
 import '../chat/chat_screen.dart';
 import '../settings/settings_screen.dart' show themeName;
 import 'ai_consent.dart';
-import '../../theme/radii.dart';
 
 /// The signed-in user's profile row (null until the first sync).
 final profileProvider = StreamProvider<Profile?>((ref) {

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/features/dashboard/grid_layout.dart';
 import 'package:second_brain/theme/tokens.dart';
-import 'package:second_brain/data/tile.dart';
 
 Tile tile(
   String id, {
@@ -34,7 +34,7 @@ void main() {
   group('orderTiles', () {
     test('top → position → sleeping → bottom, archived hidden', () {
       final order = orderTiles([
-        tile('bottom', pinned: TilePinned.bottom, position: 0),
+        tile('bottom', pinned: TilePinned.bottom),
         tile('sleep', state: TileState.sleeping, position: 1),
         tile('b', position: 5),
         tile('arch', state: TileState.archived, position: 2),
@@ -56,7 +56,7 @@ void main() {
   group('layoutGrid', () {
     test('sizes: small, medium, large', () {
       final layout = layoutGrid([
-        tile('m', size: TileSize.medium, position: 0),
+        tile('m', size: TileSize.medium),
         tile('l', size: TileSize.large, position: 1),
       ], width);
       final m = layout.placements[0].rect;
@@ -92,10 +92,7 @@ void main() {
     });
 
     test('two smalls share a row', () {
-      final layout = layoutGrid([
-        tile('a', position: 0),
-        tile('b', position: 1),
-      ], width);
+      final layout = layoutGrid([tile('a'), tile('b', position: 1)], width);
       final a = layout.placements[0].rect;
       final b = layout.placements[1].rect;
       expect(a.top, b.top);
@@ -106,7 +103,7 @@ void main() {
 
     test('a lone small pairs with the nearest following small', () {
       final layout = layoutGrid([
-        tile('s1', position: 0),
+        tile('s1'),
         tile('m', size: TileSize.medium, position: 1),
         tile('s2', position: 2),
         tile('s3', position: 3),
@@ -124,7 +121,7 @@ void main() {
 
     test('a small without a partner stretches to 2 columns', () {
       final layout = layoutGrid([
-        tile('m', size: TileSize.medium, position: 0),
+        tile('m', size: TileSize.medium),
         tile('s', position: 1),
       ], width);
       final s = layout.placements[1];
@@ -135,12 +132,7 @@ void main() {
 
     test('sleeping tiles are drawn small at the end and pair together', () {
       final layout = layoutGrid([
-        tile(
-          'z1',
-          size: TileSize.large,
-          state: TileState.sleeping,
-          position: 0,
-        ),
+        tile('z1', size: TileSize.large, state: TileState.sleeping),
         tile('a', size: TileSize.medium, position: 5),
         tile(
           'z2',
@@ -161,7 +153,7 @@ void main() {
 
     test('smalls do not pair across pinned groups', () {
       final layout = layoutGrid([
-        tile('a', position: 0),
+        tile('a'),
         tile('bm', pinned: TilePinned.bottom),
       ], width);
       expect(layout.placements.every((p) => p.stretched), isTrue);
@@ -203,7 +195,7 @@ void main() {
 
   test('neighborsOf finds tiles across one gap only', () {
     final layout = layoutGrid([
-      tile('top', size: TileSize.medium, position: 0),
+      tile('top', size: TileSize.medium),
       tile('a', position: 1),
       tile('b', position: 2),
       tile('mid', size: TileSize.medium, position: 3),

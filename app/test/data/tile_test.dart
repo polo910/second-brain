@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/data/tile.dart';
+import 'package:second_brain/theme/tokens.dart';
 
 // Example from spec 4.2 (ids replaced by sample values).
 const exampleJson = '''

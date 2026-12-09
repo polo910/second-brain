@@ -9,12 +9,12 @@ import '../../data/photo.dart';
 import '../../data/sync.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/radii.dart';
 import '../../tiles/icons.dart';
 import '../tile_detail/tile_detail_sheet.dart' show undoDuration;
 import 'chat_controller.dart';
 import 'chat_undo.dart';
 import 'mic_button.dart';
-import '../../theme/radii.dart';
 
 /// Chat with the assistant (spec 5.3, 8.5, 12). The title says it is an AI.
 class ChatScreen extends ConsumerStatefulWidget {

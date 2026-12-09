@@ -1,3 +1,7 @@
+// The analyzer sees `String.fromEnvironment` as '' (the default) and would
+// drop the arguments, which would break `--dart-define` configuration.
+// ignore_for_file: avoid_redundant_argument_values
+
 /// Build-time configuration, passed with
 /// `flutter run --dart-define-from-file=../.env` (see `.env.example`).
 /// Only the publishable Supabase key belongs here, never a secret key.

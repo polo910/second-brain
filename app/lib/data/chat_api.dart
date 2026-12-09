@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../l10n/app_localizations.dart';

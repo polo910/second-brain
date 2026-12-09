@@ -134,7 +134,7 @@ void main() {
         .insert(
           ProfilesCompanion.insert(
             id: 'u1',
-            aiConsentAt: Value(DateTime.utc(2026, 1, 1)),
+            aiConsentAt: Value(DateTime.utc(2026)),
             aiConsentVersion: const Value('old'),
           ),
         );

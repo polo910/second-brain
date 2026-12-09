@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:second_brain/data/prefs.dart';
+import 'package:second_brain/data/quick_add_api.dart';
 import 'package:second_brain/data/sync.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/quick_add.dart';
@@ -10,9 +11,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/sync_test.dart' show FakeRemote;
 import '../../helpers/pump_app.dart';
-
-import 'package:second_brain/data/quick_add_api.dart';
-
 import 'quick_add_test.dart'
     show
         FakeQuickAdd,

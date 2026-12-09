@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/semantics.dart' show SemanticsNode;
+import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/l10n/app_localizations_pl.dart';

@@ -1,10 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:second_brain/data/auth_service.dart';
 import 'package:second_brain/data/chat_api.dart';
 import 'package:second_brain/data/local_db.dart';
@@ -291,9 +290,7 @@ void main() {
   ) async {
     final (db, api) = await pumpWithDb(tester);
     await type(tester, 'kupić wodę');
-    await api.emit(tester, [
-      const ChatFailure('consent_required', retryable: false),
-    ]);
+    await api.emit(tester, [const ChatFailure('consent_required')]);
     expect(find.text('Spróbuj ponownie'), findsNothing);
     await tester.tap(find.text('Zapisz do Skrzynki'));
     await tester.runAsync(

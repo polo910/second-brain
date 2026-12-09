@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:fake_async/fake_async.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:second_brain/data/auth_service.dart';
 import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/data/realtime.dart';

@@ -35,7 +35,7 @@ void main() {
       passed(DateTime(2026, 11, 24, 3, 59), DateTime(2026, 11, 24, 4)),
       true,
     );
-    expect(passed(DateTime(2026, 11, 24, 0), DateTime(2026, 11, 24, 3)), false);
+    expect(passed(DateTime(2026, 11, 24), DateTime(2026, 11, 24, 3)), false);
     expect(
       passed(DateTime(2026, 11, 24, 11), DateTime(2026, 11, 24, 12)),
       true,
@@ -215,7 +215,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Dzień dobry'), findsOneWidget);
-    now = DateTime(2026, 11, 24, 12, 0);
+    now = DateTime(2026, 11, 24, 12);
     await tester.pump(const Duration(seconds: 31));
     expect(find.text('Cześć'), findsOneWidget);
     expect(find.text('Dzień dobry'), findsNothing);

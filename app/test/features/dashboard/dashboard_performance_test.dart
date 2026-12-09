@@ -3,13 +3,13 @@
 // energy slider is dragged.
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:second_brain/data/tile.dart';
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/features/dashboard/grid_layout.dart';
 import 'package:second_brain/features/dashboard/sample_tiles.dart';
-import 'package:second_brain/data/tile.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:second_brain/features/tile_detail/tile_detail_sheet.dart';
 import 'package:second_brain/tiles/blocks.dart' show DropCheckbox;
 

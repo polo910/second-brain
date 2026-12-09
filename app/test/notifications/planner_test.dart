@@ -332,7 +332,6 @@ void main() {
         rrule: 'FREQ=WEEKLY;BYDAY=SA',
         startsOn: '2026-11-01',
         timeOfDay: 'morning',
-        doneDays: {},
       );
       expect(days(run(routines: [saturdays])), ['2026-12-05', '2026-12-12']);
     });

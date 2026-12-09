@@ -12,7 +12,7 @@ import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/block_data.dart';
 
-final created = DateTime.utc(2026, 11, 1);
+final created = DateTime.utc(2026, 11);
 
 Item item(
   String id,
@@ -136,11 +136,11 @@ void main() {
         DateTime(2026, 11, 23),
       );
       expect(
-        userDay(DateTime(2026, 11, 24, 4, 0), '04:00'),
+        userDay(DateTime(2026, 11, 24, 4), '04:00'),
         DateTime(2026, 11, 24),
       );
       expect(
-        userDay(DateTime(2026, 11, 24, 1, 0), '00:00'),
+        userDay(DateTime(2026, 11, 24, 1), '00:00'),
         DateTime(2026, 11, 24),
       );
       expect(
@@ -167,7 +167,7 @@ void main() {
         DateTime(2026, 10, 24),
       );
       expect(
-        userDay(DateTime(2026, 10, 25, 4, 0), '04:00'),
+        userDay(DateTime(2026, 10, 25, 4), '04:00'),
         DateTime(2026, 10, 25),
       );
       // Across a month and a year.
@@ -418,12 +418,12 @@ void main() {
 
     test('29 February: on the 29th in leap years, 28th otherwise', () {
       expect(
-        BlockSources(snap, DateTime(2028, 2, 1)).nextOccurrence(events[1]),
+        BlockSources(snap, DateTime(2028, 2)).nextOccurrence(events[1]),
         DateTime(2028, 2, 29),
       );
       // 2100 is not a leap year (divisible by 100).
       expect(
-        BlockSources(snap, DateTime(2100, 2, 1)).nextOccurrence(events[1]),
+        BlockSources(snap, DateTime(2100, 2)).nextOccurrence(events[1]),
         DateTime(2100, 2, 28),
       );
       // After 28 Feb in a non-leap year: next year's date.
@@ -435,7 +435,7 @@ void main() {
       expect(
         CountdownData(
           title: '',
-          date: DateTime(2028, 3, 1),
+          date: DateTime(2028, 3),
         ).daysFrom(DateTime(2028, 2, 28)),
         2,
       );
@@ -665,12 +665,12 @@ void main() {
         for (var i = 0; i < 40; i++)
           entry(DateTime(2026, 11, 24 - i, 12), 100 - i.toDouble()),
       ];
-      final avg = series(daily, chart(agg: 'avg', bucket: 'day', range: 56));
+      final avg = series(daily, chart(agg: 'avg', bucket: 'day'));
       expect(avg.points.length, inInclusiveRange(6, 12));
       // Runs of 4 days, the newest run ends today.
       expect(avg.points.last, SeriesPoint(DateTime(2026, 11, 24), 98.5));
       expect(avg.points.first.day, DateTime(2026, 10, 19));
-      final sum = series(daily, chart(agg: 'sum', bucket: 'day', range: 56));
+      final sum = series(daily, chart(agg: 'sum', bucket: 'day'));
       expect(
         sum.points.fold<double>(0, (a, p) => a + p.value),
         [for (var i = 0; i < 40; i++) 100 - i].reduce((a, b) => a + b),

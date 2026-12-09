@@ -1,7 +1,7 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:second_brain/features/dashboard/dashboard_screen.dart';
 import 'package:second_brain/main.dart';
 import 'package:second_brain/theme/app_theme.dart';
@@ -77,7 +77,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const SecondBrainApp(home: DashboardScreen()),
+        child: const SecondBrainApp(),
       ),
     );
     await tester.pump(const Duration(seconds: 1));
@@ -132,7 +132,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const SecondBrainApp(home: DashboardScreen()),
+        child: const SecondBrainApp(),
       ),
     );
     await tester.pump(const Duration(seconds: 1));

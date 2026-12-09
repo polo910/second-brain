@@ -5,9 +5,9 @@ import 'package:second_brain/features/dashboard/sample_tiles.dart';
 import 'package:second_brain/theme/tile_colors.dart';
 import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/icons.dart';
+import 'package:second_brain/tiles/soft_body.dart';
 import 'package:second_brain/tiles/soft_tile_painter.dart';
 import 'package:second_brain/tiles/tile_card.dart';
-import 'package:second_brain/tiles/soft_body.dart';
 
 import '../helpers/app_fonts.dart';
 import '../helpers/pump_app.dart';

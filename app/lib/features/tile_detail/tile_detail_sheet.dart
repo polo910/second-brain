@@ -6,15 +6,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/tile.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/radii.dart';
 import '../../theme/tokens.dart';
 import '../../tiles/block_data.dart';
 import '../../tiles/blocks.dart';
-import '../../tiles/tile_semantics.dart';
 import '../../tiles/icons.dart';
+import '../../tiles/tile_semantics.dart';
+import '../dashboard/block_values.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../dashboard/reorder.dart';
-import '../dashboard/block_values.dart';
-import '../../theme/radii.dart';
 
 /// How long the undo bar stays (spec 4.6).
 const undoDuration = Duration(seconds: 6);

@@ -120,8 +120,24 @@ void main() {
       'leading_newlines_in_multiline_strings',
       'no_runtimeType_toString',
       'avoid_escaping_inner_quotes',
+      'avoid_redundant_argument_values',
+      'directives_ordering',
     ]) {
       expect(rules, contains('- $rule'), reason: rule);
+    }
+  });
+
+  test('every config value is read from --dart-define (not dropped as a '
+      'redundant default by the analyzer fix)', () {
+    final config = File('lib/data/app_config.dart').readAsStringSync();
+    for (final key in [
+      'SUPABASE_URL',
+      'SUPABASE_PUBLISHABLE_KEY',
+      'GOOGLE_WEB_CLIENT_ID',
+      'GOOGLE_IOS_CLIENT_ID',
+      'PRIVACY_POLICY_URL',
+    ]) {
+      expect(config, contains("String.fromEnvironment('$key')"), reason: key);
     }
   });
 }

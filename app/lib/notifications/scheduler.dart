@@ -66,8 +66,6 @@ class LocalNotificationScheduler implements NotificationScheduler {
     android: AndroidNotificationDetails(
       'reminders',
       _l10n.notifChannel,
-      importance: Importance.defaultImportance,
-      priority: Priority.defaultPriority,
       actions: [
         AndroidNotificationAction(actionDone, _l10n.notifActionDone),
         AndroidNotificationAction(actionLater, _l10n.notifActionLater),

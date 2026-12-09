@@ -12,24 +12,25 @@ import '../../data/auth_service.dart';
 import '../../data/device_timezone.dart';
 import '../../data/last_seen.dart';
 import '../../data/local_db.dart';
+import '../../data/prefs.dart';
 import '../../data/realtime.dart';
-import '../../data/today_widget.dart';
 import '../../data/sync.dart';
 import '../../data/tile.dart';
+import '../../data/today_widget.dart';
 import '../../l10n/app_localizations.dart';
-import '../../data/prefs.dart';
 import '../../notifications/notification_service.dart';
 import '../../notifications/permission_explainer.dart';
 import '../../notifications/push_tokens.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/radii.dart';
 import '../../theme/tokens.dart';
 import '../../tiles/block_data.dart';
 import '../../tiles/blocks.dart';
 import '../../tiles/icons.dart';
 import '../../tiles/soft_body.dart';
 import '../../tiles/soft_body_simulator.dart';
-import '../../tiles/soft_tile_painter.dart' show SoftBodyHandle;
 import '../../tiles/soft_tile.dart';
+import '../../tiles/soft_tile_painter.dart' show SoftBodyHandle;
 import '../../tiles/tile_card.dart';
 import '../../tiles/tile_semantics.dart';
 import '../chat/chat_screen.dart';
@@ -44,7 +45,6 @@ import 'grid_layout.dart';
 import 'quick_add.dart';
 import 'reorder.dart';
 import 'sample_tiles.dart';
-import '../../theme/radii.dart';
 
 /// Tiles shown on the dashboard. Signed in: read from and written to the
 /// local database (spec 8.6). Demo mode: sample tiles in memory.
