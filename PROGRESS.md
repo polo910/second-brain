@@ -690,7 +690,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 Źródło: wydajność (szósty przegląd). Przewijanie, panel, dotyk, przeciąganie, układ, spoczynek, czat, odhaczanie i suwak są pod licznikami. Bez licznika była zmiana danych jednego kafelka z synchronizacji albo odświeżenia AI: pulpit dostaje nową listę z nowymi obiektami `Tile`, a pamięć widżetów kafelków (`_tileCache`, 29.4) porównywała je przez `identical` — każda synchronizacja przebudowywała wszystkie kafelki. Ułożone 2026-12-09:
 
 - [x] 72.1 `sameTile`: najpierw `identical` (klatki przeciągania), potem porównanie wartości (JSON kafelka); przy równym kafelku pamięć bierze nowy obiekt, więc kolejne klatki idą szybką ścieżką. Test z licznikiem: nowa lista po synchronizacji ze zmienionym statusem Siłowni przebudowuje tylko Siłownię, raz. Test najpierw nie przechodził.
-- [ ] 72.2 Podsumowanie etapu w Dzienniku.
+- [x] 72.2 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -1073,4 +1073,5 @@ Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd z
 - 2026-12-09 · 69.2: etap 69 (audyt 8–12, szósty przegląd) zamknięty; 12 bez braków (zgoda, „Asystent AI”, filtr zdrowia, eksport i usunięcie, „Zgłoś”, logi bez treści, limity; zdjęcia pobiera serwer, więc nie ma podpisanych linków do zdjęć). Na telefonie: wpis 69.1.
 - 2026-12-09 · 70.1–70.2: etap 70 (punkty „Na telefonie”, szósty przegląd) zamknięty — test czatu przy tekście 200% dla nowych przycisków Skrzynki (gdy AI nie odpowiada i bez zgody); przeszedł od razu. Na telefonie: nic nowego.
 - 2026-12-09 · 71.1–71.2: etap 71 (spójność, szósty przegląd) zamknięty — 20 nowych reguł analizatora, 4 poprawki w testach; pokrycie testami bez braków w logice. Na telefonie: nic.
-- 2026-12-09 · 72.1: synchronizacja i odświeżenie tekstów AI przebudowują tylko kafelki, które się zmieniły (wcześniej każda synchronizacja — także co ~30 s po zmianach z drugiego urządzenia — przebudowywała wszystkie kafelki, bo nowe obiekty porównywano przez tożsamość). Test najpierw nie przechodził. Na telefonie (z kontem): przy przeciąganiu kafelka w trakcie synchronizacji brak przycięć; po zmianie z drugiego urządzenia zmienia się tylko ten kafelek (DevTools → „Highlight repaints”/„Track widget rebuilds”).
+- 2026-12-09 · 72.1: synchronizacja i odświeżenie tekstów AI przebudowują tylko kafelki, które się zmieniły (wcześniej każda synchronizacja — przebudowywała wszystkie kafelki, bo nowe obiekty porównywano przez tożsamość). Test najpierw nie przechodził. Na telefonie (z kontem): przy przeciąganiu kafelka w trakcie synchronizacji brak przycięć; po zmianie z drugiego urządzenia zmienia się tylko ten kafelek (DevTools → „Highlight repaints”/„Track widget rebuilds”).
+- 2026-12-09 · 72.2: etap 72 (wydajność, szósty przegląd) zamknięty. Na telefonie: wpis 72.1.
