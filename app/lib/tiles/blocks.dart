@@ -849,13 +849,30 @@ class StatNumberBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    return LayoutBuilder(
+      builder: (context, constraints) => _row(textTheme, constraints.maxWidth),
+    );
+  }
+
+  Widget _row(TextTheme textTheme, double maxWidth) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        Text(
-          formatValue(data.value!, data.unit),
-          style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+        // A very long number shrinks to fit instead of overflowing (41.3);
+        // digits are never cut off.
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              formatValue(data.value!, data.unit),
+              style: textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         ),
         if (data.label != null) ...[
           const SizedBox(width: 8),
