@@ -64,11 +64,16 @@ class ChatEntry {
   /// A tool finished for this answer, so the server kept the message.
   final bool toolSaved;
 
-  /// Nothing is lost (spec 1 pkt 6): without network or when the AI does
-  /// not answer, and before any tool saved something, the text can go to
-  /// the inbox. After a saved tool a retry replays the kept answer instead.
+  /// Nothing is lost (spec 1 pkt 6): without network, when the AI does
+  /// not answer or may not be used (no consent, like quick add), and before
+  /// any tool saved something, the text can go to the inbox. After a saved
+  /// tool a retry replays the kept answer instead.
   bool get canSaveToInbox =>
-      (error == 'offline' || error == 'llm_unavailable') &&
+      const {
+        'offline',
+        'llm_unavailable',
+        'consent_required',
+      }.contains(error) &&
       !toolSaved &&
       (request?.text?.isNotEmpty ?? false);
 

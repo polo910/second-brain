@@ -286,6 +286,28 @@ void main() {
     expect(find.text('Zapisz do Skrzynki'), findsOneWidget);
   });
 
+  testWidgets('no AI consent: the text can still go to the inbox', (
+    tester,
+  ) async {
+    final (db, api) = await pumpWithDb(tester);
+    await type(tester, 'kupić wodę');
+    await api.emit(tester, [
+      const ChatFailure('consent_required', retryable: false),
+    ]);
+    expect(find.text('Spróbuj ponownie'), findsNothing);
+    await tester.tap(find.text('Zapisz do Skrzynki'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+    expect(
+      find.text('Zapisane w Skrzynce — posortuję później'),
+      findsOneWidget,
+    );
+    final items = await tester.runAsync(() => db.select(db.items).get());
+    expect(items!.map((i) => (i.kind, i.title)), [('inbox', 'kupić wodę')]);
+  });
+
   testWidgets('rate limit: no "Zapisz do Skrzynki" (the server answered)', (
     tester,
   ) async {
