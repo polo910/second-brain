@@ -662,7 +662,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 Źródło: audyt 4.5–7 (szósty przegląd). 4.5–4.6 (siatka, kolejność, `suggested_rank` tylko dla nieprzypiętych i nieustawionych ręcznie, „Przesuń wyżej/niżej”, „Cofnij” po każdym usunięciu) i 5.1–5.4 (połysk, przesunięcie treści do 2 px, ✓, „Wibracje”) bez braków. Niezgodne z 6: nowy kafelek miał nie dostać odcienia „ostatniego kafelka na pulpicie”, a `pickTint` porównywał z kafelkiem o najwyższej `position` — zwykle uśpionym albo przypiętym na dole, który stoi za nowym — więc nowy kafelek mógł mieć ten sam odcień co kafelek tuż przed nim. Ułożone 2026-12-09:
 
 - [x] 68.1 `pickTint` porównuje z obydwoma sąsiadami w kolejności pulpitu (ostatni przed nowym kafelkiem w jego grupie i pierwszy po nim); przypięcie z `create_tile` wybiera grupę. Test Deno na bazie: obok „Bare minimum” bez mięty, uśpiony z najwyższą `position` nie jest „ostatni”, przypięty na dole za uśpionym nie jest sąsiadem. Test najpierw nie przechodził.
-- [ ] 68.2 Audyt 7 (wizualizacje low-poly) i podsumowanie etapu w Dzienniku.
+- [x] 68.2 Audyt 7 (wizualizacje low-poly) i podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -690,7 +690,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd zamknięty etapami 59–65): Blokery (2026-12-09, bez braków); audyt specyfikacji 4.1–4.4 (etap 66: aktywność kafelków z metryk i spiżarni); audyt 1–3 (etap 67: Skrzynka, gdy AI nie odpowiada); audyt 4.5–6 (etap 68: odcień nowego kafelka) — następny: 7, potem 8 i dalej.
+Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd zamknięty etapami 59–65): Blokery (2026-12-09, bez braków); audyt specyfikacji 4.1–4.4 (etap 66: aktywność kafelków z metryk i spiżarni); audyt 1–3 (etap 67: Skrzynka, gdy AI nie odpowiada); audyt 4.5–7 (etap 68: odcień nowego kafelka; 7 bez braków) — następny: 8 i dalej.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1040,3 +1040,4 @@ Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd z
 - 2026-12-09 · 67.2: bez zgody na AI czat proponuje „Zapisz do Skrzynki” (jak szybkie wrzucanie bez zgody), zamiast zostawić sam komunikat. Decyzja w `docs/decisions.md`. Na telefonie (z kontem, zgoda wycofana w Ustawieniach): napisz w czacie → pod komunikatem o zgodzie przycisk „Zapisz do Skrzynki”, wpis trafia do Skrzynki.
 - 2026-12-09 · 67.3: etap 67 (audyt 1–3, szósty przegląd) zamknięty — czat nie gubi tekstu, gdy AI nie odpowiada albo nie ma zgody. Na telefonie: wpisy 67.1 i 67.2.
 - 2026-12-09 · 68.1: odcień nowego kafelka różni się od obu sąsiadów, przy których staje (wcześniej porównanie z kafelkiem o najwyższej `position`, zwykle uśpionym na końcu pulpitu, więc dwa sąsiednie kafelki mogły mieć ten sam kolor). Decyzja w `docs/decisions.md`. Test najpierw nie przechodził. Na telefonie (z kontem): po utworzeniu kilku kafelków w czacie sąsiednie kafelki mają różne odcienie, także nowy tuż nad „Bare minimum” (nie miętowy).
+- 2026-12-09 · 68.2: etap 68 (audyt 4.5–7, szósty przegląd) zamknięty; audyt 7 bez braków (seria bez zera i z „5 z ostatnich 7 dni”, 0/1 pomiar, najwyżej 3 podpisy, wyrastanie 500 ms, kulka suwaka z 8 ścian, `LowPolyPalette` 6/12/18%). Na telefonie: wpis 68.1.
