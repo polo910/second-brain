@@ -434,6 +434,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 38.3 Po przeciągnięciu kafelka (wpis 29.4): kafelek pokazuje aktualne dane (odhaczenie po upuszczeniu zmienia licznik), a zwykłe dotknięcie dalej otwiera panel; test widgetu.
 - [x] 38.4 Podsumowanie etapu w Dzienniku.
 
+## Etap 39 — Ulepszenia (pokrycie testami, drugi przegląd)
+
+Źródło: `flutter test --coverage` (2026-12-09, całość 61%). Najniższe pokrycie: `auth_service`, `account_api`, `scheduler`, `main`, `photo`, `push_tokens`, `realtime` i część `sync`/`local_db` — tam niepokryte są opakowania Supabase/wtyczek i definicje tabel Drift, bez własnej logiki. Logika bez testu była w `HttpChatApi`:
+
+- [x] 39.1 `HttpChatApi`: błąd HTTP bez JSON (401 → `unauthorized` bez ponowienia, 5xx → `llm_unavailable` z ponowieniem) i strumień zerwany w połowie (fragment zostaje, koniec `offline` z ponowieniem). Test znalazł błąd: `yield*` w `async*` nie oddaje błędu do `try/catch`, więc zerwanie dawało wyjątek i komunikat „AI nie odpowiada” zamiast „brak połączenia — spróbuj ponownie”.
+- [x] 39.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -460,7 +467,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09), 9–9.2 (2026-12-09, bez braków; sprzeczność wyzwalacza `updated_at` 9.2↔8.6 w Blokerach), 10–12 (2026-12-09, bez braków), 4.1–4.4 (2026-12-09), 1–3 (2026-12-09, bez braków); punkty „Na telefonie” z Dziennika — drugi przegląd od 2026-12-09.
+Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09), 9–9.2 (2026-12-09, bez braków; sprzeczność wyzwalacza `updated_at` 9.2↔8.6 w Blokerach), 10–12 (2026-12-09, bez braków), 4.1–4.4 (2026-12-09), 1–3 (2026-12-09, bez braków); punkty „Na telefonie” z Dziennika (2026-12-09, drugi przegląd); pokrycie testami (2026-12-09, drugi przegląd).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -732,3 +739,5 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-09 · 38.2: w panelu Siłowni wybór punktu działał tylko na dotknięcie — przy 8 tygodniach pomiarów dziennych punkt ma ~4,5 pt szerokości, więc trudno trafić. Teraz przesunięcie palca w bok po wykresie przesuwa wybór (podpis i „Usuń pomiar” idą za palcem); panel się przy tym nie rusza. Test bez poprawki nie przechodzi. Na telefonie: panel Siłowni — położyć palec na wykresie i przesuwać w bok; podpis zmienia się płynnie, arkusz stoi.
 - 2026-12-09 · 38.3: test — po przeciągnięciu „Na dziś” pod Siłownię i upuszczeniu odhaczenie „Pranie” zmienia licznik 3 z 5 → 4 z 5 (kafelek nie jest starą kopią z czasu przeciągania), a zwykłe dotknięcie otwiera panel. Poprawka niepotrzebna. Na telefonie: nic nowego.
 - 2026-12-09 · 38.4: etap 38 (punkty „Na telefonie”, drugi przegląd) zamknięty — cień przechodzi w poświatę płynnie przy zmianie motywu, wybór punktu wykresu idzie za palcem; pod testem dane i dotknięcie po przeciągnięciu. Na telefonie: Pudrowy ↔ Ciemny przy pulpicie; panel Siłowni — przesuwanie palca po wykresie.
+- 2026-12-09 · 39.1: testy `HttpChatApi` (błędy bez JSON, zerwany strumień). Znaleziony błąd: przy zerwanym połączeniu w połowie odpowiedzi czat pokazywał „AI nie odpowiada” (wyjątek z `yield*` omijał `catch`) zamiast „brak połączenia” z „Spróbuj ponownie” — teraz `await for` w `try`, koniec `offline` (ponowienie z tym samym `client_msg_id`). Test bez poprawki nie przechodził. Na telefonie (z kontem): wysłać wiadomość i od razu włączyć tryb samolotowy — dymek z „Spróbuj ponownie”, po powrocie sieci odpowiedź bez dubli.
+- 2026-12-09 · 39.2: etap 39 (pokrycie testami, drugi przegląd) zamknięty — reszta niskiego pokrycia to opakowania wtyczek i Supabase bez logiki. Na telefonie: scenariusz z 39.1.

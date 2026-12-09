@@ -127,4 +127,47 @@ void main() {
       expect(off.code, 'offline');
     },
   );
+
+  test('HTTP errors without a JSON body: 401 → unauthorized (no retry), '
+      '5xx → llm_unavailable (retry)', () async {
+    Future<ChatFailure> failWith(int status, String body) async =>
+        (await HttpChatApi(
+              config,
+              () => null,
+              client: MockClient((_) async => http.Response(body, status)),
+            ).send(const ChatRequest(clientMsgId: 'c', text: 'x')).single)
+            as ChatFailure;
+
+    final unauthorized = await failWith(401, 'Invalid JWT');
+    expect(
+      [unauthorized.code, unauthorized.retryable],
+      ['unauthorized', false],
+    );
+    final down = await failWith(503, '<html>Bad gateway</html>');
+    expect([down.code, down.retryable], ['llm_unavailable', true]);
+    final odd = await failWith(400, '{"error":"nope"}');
+    expect([odd.code, odd.retryable], ['llm_unavailable', false]);
+  });
+
+  test('a stream cut off halfway keeps what came and ends with offline '
+      '(retry with the same client_msg_id, 8.5)', () async {
+    final api = HttpChatApi(
+      config,
+      () => 'jwt',
+      client: MockClient.streaming((req, body) async {
+        Stream<List<int>> broken() async* {
+          yield utf8.encode('event: delta\ndata: {"text":"Zapisuję"}\n\n');
+          throw http.ClientException('connection reset');
+        }
+
+        return http.StreamedResponse(broken(), 200);
+      }),
+    );
+    final events = await api
+        .send(const ChatRequest(clientMsgId: 'c', text: 'x'))
+        .toList();
+    expect((events.first as ChatDelta).text, 'Zapisuję');
+    final last = events.last as ChatFailure;
+    expect([last.code, last.retryable], ['offline', true]);
+  });
 }

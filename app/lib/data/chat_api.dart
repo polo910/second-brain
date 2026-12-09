@@ -205,8 +205,13 @@ class HttpChatApi implements ChatApi {
       yield await _errorOf(res);
       return;
     }
+    // `await for`, not `yield*`: errors of a `yield*` stream are forwarded
+    // to the listener and never reach this catch, so a connection cut
+    // mid-answer surfaced as an exception instead of "offline" (39.1).
     try {
-      yield* parseChatSse(res.stream);
+      await for (final event in parseChatSse(res.stream)) {
+        yield event;
+      }
     } on Object {
       yield const ChatFailure('offline', retryable: true);
     }
