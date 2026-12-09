@@ -1,7 +1,7 @@
 // log_metric (spec 10.2, 10.5) on a real database as role `authenticated`.
 
 import { assertEquals, assertMatch } from "@std/assert";
-import { forecastByDefault, runTool } from "../../functions/_shared/tools.ts";
+import { forecastByDefault, metricId, runTool } from "../../functions/_shared/tools.ts";
 import { ctxFor, dbTest, err, newUser, ok } from "./pg_db.ts";
 
 const metric = (extra: Record<string, unknown> = {}) => ({
@@ -42,6 +42,22 @@ dbTest("log_metric creates the metric once, adds entries and a metric tile", asy
   const [e2] = await sql`select value, meta, recorded_at from metric_entries where id = ${second.result.metric_entry_id as string}`;
   assertEquals([Number(e2.value), e2.meta], [82.5, null]);
   assertEquals(e2.recorded_at.toISOString(), "2026-11-28T11:00:00.000Z"); // noon in Warsaw
+});
+
+// Same id as a metric made by the app's slider (`metricIdFor`, UUID v5 of
+// user and key): both sides creating "energy" offline are one row, not a
+// unique (user_id, key) violation that blocks the outbox.
+Deno.test("metricId matches the app's UUID v5", async () => {
+  assertEquals(
+    await metricId("11111111-1111-1111-1111-111111111111", "energy"),
+    "a0b14248-d439-52db-9501-599889d15bf9",
+  );
+});
+
+dbTest("log_metric creates the metric with the app's id", async (sql) => {
+  const ctx = ctxFor(sql, await newUser(sql));
+  const out = ok(await runTool("log_metric", metric({ key: "energy", label: "Energia", unit: null, meta: null }), ctx));
+  assertEquals(out.result.metric_id, await metricId(ctx.userId, "energy"));
 });
 
 dbTest("log_metric: body weight without forecast; no tile without a hint", async (sql) => {

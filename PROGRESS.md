@@ -607,6 +607,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 60.1 `log_routine` nadaje logowi to samo id co apka (`routineLogId`, UUID v5); jedna funkcja w apce (`local_db.dart`) zamiast dwóch kopii (pulpit i akcja „Zrobione” z powiadomienia). Test: wspólny wektor w Dart i TS, log z narzędzia ma id apki, upsert apki z tym id nie tworzy drugiego wiersza.
 - [x] 60.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 61 — Ulepszenia (audyt specyfikacji 9.2, piąty przegląd)
+
+Źródło: audyt 9.2 (piąty przegląd), pod kątem ograniczeń `unique`, które apka i serwer mogą naruszyć, tworząc ten sam wiersz niezależnie (jak w 60.1). `metrics unique (user_id, key)`: suwak w apce tworzy metrykę z id UUID v5 (użytkownik, klucz), a `log_metric` z losowym — „energia” z suwaka offline i z AI dawały odrzuconą zmianę w outbox. `tiles unique (user_id, key)` — apka nie tworzy kafelków z kluczem; `messages` — `client_msg_id` już idempotentne; `reminders` tylko serwer. Ułożone 2026-12-09:
+
+- [x] 61.1 `log_metric` tworzy metrykę z id apki (`metricId` = UUID v5 „metric:<użytkownik>:<klucz>”, wspólna funkcja `uuidV5` z `routineLogId`). Test: wspólny wektor w Dart i TS, metryka z narzędzia ma id apki.
+- [x] 61.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -633,7 +640,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej); audyt 8.1–8.4 (etap 59: test polityk bucketu `photos`) i 9–9.1 (etap 60: wspólne id logu rutyny) — następny: 9.2.
+Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej); audyt 8.1–8.4 (etap 59: test polityk bucketu `photos`) i 9–9.1 (etap 60: wspólne id logu rutyny) ; 9.2 (etap 61: wspólne id metryki) — następny: 10.1–10.2.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -966,3 +973,5 @@ Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd z
 - 2026-12-09 · 59.2: etap 59 (audyt 8.1–8.4, piąty przegląd) zamknięty — tylko testy i shim, bez zmian w apce. Na telefonie: nic.
 - 2026-12-09 · 60.1: `log_routine` (chat) zapisuje log rutyny z tym samym id co apka (UUID v5 z rutyny i doby, `routineLogId` w `tools.ts` i `local_db.dart`, wspólny wektor w testach) — wcześniej losowe id kolidowało z odhaczeniem offline tego samego dnia (`unique (routine_id, done_on)`), blokowało outbox na 5 prób i zmiana przepadała. Test najpierw nie przechodził. Na telefonie (z kontem): w trybie samolotowym odhaczyć rutynę, w tym czasie na drugim urządzeniu napisać AI „zrobiłem <rutyna>”, wyłączyć tryb samolotowy — rutyna odhaczona raz, kolejne zmiany (np. odhaczenie zadania) dochodzą od razu.
 - 2026-12-09 · 60.2: etap 60 (audyt 9–9.1, piąty przegląd) zamknięty. Na telefonie: jak w 60.1.
+- 2026-12-09 · 61.1: `log_metric` tworzy metrykę z tym samym id co suwak w apce (UUID v5 z użytkownika i klucza; wspólny wektor w testach Dart i TS) — wcześniej „energia” z suwaka offline i z AI tego samego klucza kolidowały na `unique (user_id, key)` i zmiana z telefonu przepadała po 5 próbach. Na telefonie (z kontem): nowy suwak Energii w trybie samolotowym + „energia 7” do AI na drugim urządzeniu → po powrocie sieci jedna metryka, wykres z obu wpisów.
+- 2026-12-09 · 61.2: etap 61 (audyt 9.2, piąty przegląd) zamknięty. Na telefonie: jak w 61.1.

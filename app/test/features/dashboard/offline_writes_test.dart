@@ -310,6 +310,11 @@ void main() {
       expect(m1.id, m2.id);
       expect(m1.id, metricIdFor('u1', 'energy'));
       expect(metricIdFor('u1', 'sleep'), isNot(m1.id));
+      // Shared vector with the server (`metricId` in tools.ts).
+      expect(
+        metricIdFor('11111111-1111-1111-1111-111111111111', 'energy'),
+        'a0b14248-d439-52db-9501-599889d15bf9',
+      );
       final e2 = await db2.select(db2.metricEntries).getSingle();
       expect(e2.metricId, m1.id, reason: 'the entry points at the shared one');
 

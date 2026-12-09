@@ -1019,19 +1019,25 @@ handlers.update_routine = async (a, ctx) => {
   };
 };
 
-/// Id of a routine log, the same as in the app (`routineLogId`, UUID v5 in
-/// the URL namespace of "routine-log:<routine>:<day>"): an offline check-off
-/// on the phone and a log written here on the same day are one row (8.6, 9).
-export async function routineLogId(routineId: string, day: string): Promise<string> {
+/// UUID v5 in the URL namespace, the same as `Uuid().v5(Namespace.url, …)`
+/// in the app: rows that both sides may create offline get one id (8.6).
+export async function uuidV5(name: string): Promise<string> {
   const ns = "6ba7b8119dad11d180b400c04fd430c8".match(/../g)!.map((h) => parseInt(h, 16));
-  const name = new TextEncoder().encode(`routine-log:${routineId}:${day}`);
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-1", new Uint8Array([...ns, ...name])));
-  const b = hash.slice(0, 16);
+  const bytes = new Uint8Array([...ns, ...new TextEncoder().encode(name)]);
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-1", bytes)).slice(0, 16);
   b[6] = (b[6] & 0x0f) | 0x50;
   b[8] = (b[8] & 0x3f) | 0x80;
   const hex = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+
+/// Id of a routine log (`routineLogId` in the app): one row per routine and
+/// day (`unique (routine_id, done_on)`) wherever it was checked off.
+export const routineLogId = (routineId: string, day: string) => uuidV5(`routine-log:${routineId}:${day}`);
+
+/// Id of a metric (`metricIdFor` in the app): one row per user and key
+/// (`unique (user_id, key)`) whether the slider or the AI created it.
+export const metricId = (userId: string, key: string) => uuidV5(`metric:${userId}:${key}`);
 
 handlers.log_routine = async (a, ctx) => {
   const [r] = await owned(ctx, "routines", [id(a.routine_id, "routine_id")]);
@@ -1177,7 +1183,7 @@ handlers.log_metric = async (a, ctx) => {
   }
   const weight = forecastByDefault(key, label, unit ?? (existing?.unit as string | null) ?? null);
   const metric = existing ?? (await ctx.db.insert("metrics", [{
-    user_id: ctx.userId, key, label, unit, show_forecast: weight,
+    id: await metricId(ctx.userId, key), user_id: ctx.userId, key, label, unit, show_forecast: weight,
   }]))[0];
   const [entry] = await ctx.db.insert("metric_entries", [{
     user_id: ctx.userId, metric_id: metric.id, value, meta, recorded_at: recordedAt,
