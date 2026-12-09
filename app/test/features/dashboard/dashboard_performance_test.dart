@@ -351,6 +351,36 @@ void main() {
       expect(debugTileBuilds[other], isNull, reason: other);
     }
   });
+
+  testWidgets('the 30 s clock check rebuilds nothing until the part of the '
+      'day changes, then the dashboard once (75.1, 76.1)', (tester) async {
+    tester.view.physicalSize = const Size(390, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var now = DateTime(2026, 11, 24, 9);
+    await pumpThemed(
+      tester,
+      const DashboardScreen(),
+      overrides: [clockProvider.overrideWithValue(() => now)],
+    );
+    await tester.pump(const Duration(seconds: 2));
+    final state = tester.state<DashboardScreenState>(
+      find.byType(DashboardScreen),
+    );
+    final builds = state.buildCount;
+    debugTileBuilds.clear();
+    for (var i = 0; i < 10; i++) {
+      now = now.add(const Duration(minutes: 7));
+      await tester.pump(const Duration(seconds: 30));
+    }
+    expect(state.buildCount, builds, reason: 'same day, same greeting');
+    expect(debugTileBuilds, isEmpty);
+
+    now = DateTime(2026, 11, 24, 12);
+    await tester.pump(const Duration(seconds: 30));
+    expect(state.buildCount, builds + 1);
+    await tester.pumpWidget(const SizedBox());
+  });
 }
 
 /// Demo tiles with a way to add one (a tile the AI just created).
