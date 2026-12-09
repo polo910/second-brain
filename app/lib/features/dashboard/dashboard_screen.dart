@@ -148,14 +148,24 @@ const reorderDuration = Duration(milliseconds: 420);
 /// Current time; overridden in tests.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// Parts of the day the greeting follows (spec 4.5).
+enum DayPart { morning, afternoon, evening, night }
+
+DayPart dayPartOf(DateTime now) => switch (now.hour) {
+  >= 4 && < 12 => DayPart.morning,
+  >= 12 && < 18 => DayPart.afternoon,
+  >= 18 && < 22 => DayPart.evening,
+  _ => DayPart.night,
+};
+
 /// Greeting by time of day.
-String greetingFor(DateTime now, AppLocalizations l10n) {
-  final h = now.hour;
-  if (h >= 4 && h < 12) return l10n.greetingMorning;
-  if (h >= 12 && h < 18) return l10n.greetingAfternoon;
-  if (h >= 18 && h < 22) return l10n.greetingEvening;
-  return l10n.greetingNight;
-}
+String greetingFor(DateTime now, AppLocalizations l10n) =>
+    switch (dayPartOf(now)) {
+      DayPart.morning => l10n.greetingMorning,
+      DayPart.afternoon => l10n.greetingAfternoon,
+      DayPart.evening => l10n.greetingEvening,
+      DayPart.night => l10n.greetingNight,
+    };
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -201,7 +211,8 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   /// Recomputes what depends on the clock alone once a new user day
-  /// began or an AI text expired since the last build (spec 4.2) — nothing
+  /// began or an AI text expired since the last build (spec 4.2), and
+  /// rebuilds for a new part of the day (greeting, 4.5) — nothing
   /// changes in the database then, so nothing else would.
   Future<void> _catchUpWithClock() async {
     final from = _shownAt;
@@ -211,8 +222,9 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final now = ref.read(clockProvider)();
     final tiles = ref.read(dashboardTilesProvider);
     final rollover = profile?.dayRollover ?? '04:00';
-    if (!timeBoundaryPassed(from, now, rollover, tiles)) return;
-    if (db != null) ref.invalidate(computedBlockValuesProvider);
+    final stale = timeBoundaryPassed(from, now, rollover, tiles);
+    if (!stale && dayPartOf(from) == dayPartOf(now)) return;
+    if (stale && db != null) ref.invalidate(computedBlockValuesProvider);
     setState(() => _shownAt = now);
   }
 

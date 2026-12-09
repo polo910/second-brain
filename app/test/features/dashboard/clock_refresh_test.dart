@@ -132,4 +132,21 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('the greeting follows the time of day while the dashboard '
+      'stays open (4.5)', (tester) async {
+    var now = DateTime(2026, 11, 24, 11, 59);
+    await pumpThemed(
+      tester,
+      const DashboardScreen(),
+      overrides: [clockProvider.overrideWithValue(() => now)],
+    );
+    await tester.pump();
+    expect(find.text('Dzień dobry'), findsOneWidget);
+    now = DateTime(2026, 11, 24, 12, 0);
+    await tester.pump(const Duration(seconds: 31));
+    expect(find.text('Cześć'), findsOneWidget);
+    expect(find.text('Dzień dobry'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
 }
