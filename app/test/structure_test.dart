@@ -140,4 +140,16 @@ void main() {
       expect(config, contains("String.fromEnvironment('$key')"), reason: key);
     }
   });
+
+  test('calendar days are never counted as 24 h in lib/ (a clock change '
+      'would skip or repeat a day): shiftDays / addDays instead', () {
+    final offenders = [
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File &&
+            f.path.endsWith('.dart') &&
+            f.readAsStringSync().contains('Duration(days'))
+          f.path,
+    ];
+    expect(offenders, isEmpty);
+  });
 }

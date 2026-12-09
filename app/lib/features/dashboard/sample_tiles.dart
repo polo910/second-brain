@@ -238,7 +238,7 @@ class SampleBlockData extends Notifier<Map<String, List<BlockData?>>> {
         ]),
       ],
       'sample-birthdays': [
-        CountdownData(title: 'Bartek', date: now.add(const Duration(days: 4))),
+        CountdownData(title: 'Bartek', date: shiftDays(now, 4)),
         null,
       ],
       'sample-bare-minimum': [const ProgressData(done: 2, total: 3)],
