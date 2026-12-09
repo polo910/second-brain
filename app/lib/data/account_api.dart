@@ -30,11 +30,21 @@ class AccountFailure implements Exception {
 }
 
 class HttpAccountApi implements AccountApi {
-  HttpAccountApi(this.config, this.userId, {http.Client? client})
-    : _client = client ?? http.Client();
+  HttpAccountApi(
+    this.config,
+    this.userId, {
+    String? Function()? accessToken,
+    http.Client? client,
+  }) : accessToken =
+           accessToken ??
+           (() => sb.Supabase.instance.client.auth.currentSession?.accessToken),
+       _client = client ?? http.Client();
 
   final AppConfig config;
   final String userId;
+
+  /// The user's JWT; a function, so a refreshed token is used (as in chat).
+  final String? Function() accessToken;
   final http.Client _client;
 
   sb.SupabaseClient get _sb => sb.Supabase.instance.client;
@@ -45,7 +55,7 @@ class HttpAccountApi implements AccountApi {
           .post(
             Uri.parse('${config.supabaseUrl}/functions/v1/account'),
             headers: {
-              'Authorization': 'Bearer ${_sb.auth.currentSession?.accessToken}',
+              'Authorization': 'Bearer ${accessToken() ?? ''}',
               'apikey': config.publishableKey,
               'Content-Type': 'application/json',
             },
