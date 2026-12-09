@@ -66,13 +66,14 @@ void main() {
   });
 
   test('stricter analyzer rules stay on (no silently dropped futures, '
-      'streams closed)', () {
+      'streams closed, no calls on dynamic)', () {
     final rules = File('analysis_options.yaml').readAsStringSync();
     for (final rule in [
       'unawaited_futures',
       'discarded_futures',
       'close_sinks',
       'cancel_subscriptions',
+      'avoid_dynamic_calls',
     ]) {
       expect(rules, contains('- $rule'), reason: rule);
     }

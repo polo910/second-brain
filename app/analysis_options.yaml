@@ -18,3 +18,4 @@ linter:
     - discarded_futures
     - close_sinks
     - cancel_subscriptions
+    - avoid_dynamic_calls

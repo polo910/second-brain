@@ -103,7 +103,7 @@ void main() {
         'routine_logs:upsert:${log.id}',
         'items:patch:i1',
       ]);
-      expect(jsonDecode(queued[1].payload)['id'], log.id);
+      expect((jsonDecode(queued[1].payload) as Map<String, dynamic>)['id'], log.id);
       expect(remote.tables['routine_logs'], isNull, reason: 'still offline');
 
       // Back online. The first answer is lost: the server got the changes,
