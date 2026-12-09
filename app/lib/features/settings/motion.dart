@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,7 +22,7 @@ abstract class SavedSwitch extends Notifier<bool> {
     if (ref.read(prefsProvider) case final prefs?) {
       return prefs.getBool(key) ?? fallback;
     }
-    _load();
+    unawaited(_load());
     return fallback;
   }
 

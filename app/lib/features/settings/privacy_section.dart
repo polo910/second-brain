@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -56,7 +58,12 @@ class PrivacySection extends ConsumerWidget {
             ),
             FilledButton(
               onPressed: () {
-                launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                unawaited(
+                  launchUrl(
+                    Uri.parse(url),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                );
                 Navigator.pop(context);
               },
               child: Text(l10n.settingsExportOpen),

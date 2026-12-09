@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,7 +52,7 @@ class ThemeChoiceNotifier extends Notifier<ThemeChoice> {
     if (ref.read(prefsProvider) case final prefs?) {
       return parse(prefs.getString(prefKey));
     }
-    _load();
+    unawaited(_load());
     return const FixedTheme(AppThemeId.powder);
   }
 

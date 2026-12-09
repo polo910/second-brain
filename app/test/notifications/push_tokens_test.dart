@@ -7,6 +7,7 @@ class FakeSource implements PushTokenSource {
   FakeSource(this.token);
   String? token;
   var broken = false;
+  // ignore: close_sinks, the fake lives as long as the test.
   final refresh = StreamController<String>();
 
   @override

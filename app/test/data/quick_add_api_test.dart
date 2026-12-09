@@ -121,10 +121,12 @@ void main() {
         client: MockClient((_) => Completer<http.Response>().future),
       );
       Object? error;
-      api.add('id', 'x').catchError((Object e) {
-        error = e;
-        return const QuickResult(saved: [], undoIds: [], fallback: false);
-      });
+      unawaited(
+        api.add('id', 'x').catchError((Object e) {
+          error = e;
+          return const QuickResult(saved: [], undoIds: [], fallback: false);
+        }),
+      );
       async.elapse(const Duration(seconds: 14));
       expect(error, isNull);
       async.elapse(const Duration(seconds: 2));

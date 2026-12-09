@@ -15,3 +15,6 @@ linter:
     - prefer_const_declarations
     - avoid_print
     - prefer_single_quotes
+    - discarded_futures
+    - close_sinks
+    - cancel_subscriptions

@@ -431,14 +431,17 @@ class _MoveButtons extends ConsumerWidget {
             final messenger = dashboardMessenger;
             Navigator.pop(context);
             // Undo bar on the dashboard, below the closed sheet.
-            Future.microtask(
-              () => messenger?.showSnackBar(
-                SnackBar(
-                  duration: undoDuration,
-                  content: Text(l10n.tileHidden(tile.title)),
-                  action: SnackBarAction(
-                    label: l10n.undo,
-                    onPressed: () => notifier.setTileState(tile.id, tile.state),
+            unawaited(
+              Future.microtask(
+                () => messenger?.showSnackBar(
+                  SnackBar(
+                    duration: undoDuration,
+                    content: Text(l10n.tileHidden(tile.title)),
+                    action: SnackBarAction(
+                      label: l10n.undo,
+                      onPressed: () =>
+                          notifier.setTileState(tile.id, tile.state),
+                    ),
                   ),
                 ),
               ),

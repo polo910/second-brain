@@ -72,9 +72,11 @@ class DashboardTiles extends Notifier<List<Tile>> {
     ];
     final db = _db;
     if (changed.isEmpty || db == null) return;
-    db
-        .saveTiles(changed, previous: before)
-        .then((_) => ref.read(syncServiceProvider)?.syncNow());
+    unawaited(
+      db
+          .saveTiles(changed, previous: before)
+          .then((_) => ref.read(syncServiceProvider)?.syncNow()),
+    );
   }
 
   /// New order of draggable tiles after a drop or "Przesuń wyżej/niżej".
@@ -88,9 +90,11 @@ class DashboardTiles extends Notifier<List<Tile>> {
       for (final t in state)
         if (!identical(before[t.id], t)) t,
     ];
-    db
-        .saveReorder(changed, ids)
-        .then((_) => ref.read(syncServiceProvider)?.syncNow());
+    unawaited(
+      db
+          .saveReorder(changed, ids)
+          .then((_) => ref.read(syncServiceProvider)?.syncNow()),
+    );
   }
 
   void _update(String id, Tile Function(Tile) f) =>
@@ -195,7 +199,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
         }),
       );
     }
-    ref.read(syncServiceProvider)?.syncNow();
+    unawaited(ref.read(syncServiceProvider)?.syncNow());
     // Entries saved offline get sorted once the server answers (spec 2 B).
     unawaited(ref.read(quickAddProvider).retryPending());
     unawaited(_notifications?.refresh());
@@ -222,19 +226,22 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     _notificationWatch = service.watch();
     unawaited(service.refresh());
     // Server pushes (events, digest) need the device token (spec 11).
-    ref.read(pushTokenRegistrarProvider)?.start().then((sub) {
-      if (mounted) {
-        _pushTokens = sub;
-      } else {
-        sub.cancel();
-      }
-    });
+    final tokens = ref.read(pushTokenRegistrarProvider)?.start();
+    unawaited(
+      tokens?.then((sub) {
+        if (mounted) {
+          _pushTokens = sub;
+        } else {
+          unawaited(sub.cancel());
+        }
+      }),
+    );
   }
 
   @override
   void dispose() {
-    _notificationWatch?.cancel();
-    _pushTokens?.cancel();
+    unawaited(_notificationWatch?.cancel());
+    unawaited(_pushTokens?.cancel());
     _lifecycle.dispose();
     _settle?.cancel();
     _autoScroll?.cancel();
@@ -346,7 +353,9 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   void startDrag(TilePlacement p, Offset finger) {
-    if (ref.read(hapticsSettingProvider)) HapticFeedback.selectionClick();
+    if (ref.read(hapticsSettingProvider)) {
+      unawaited(HapticFeedback.selectionClick());
+    }
     final order = draggableOrder(ref.read(dashboardTilesProvider));
     setState(() {
       draggingId = p.tile.id;
@@ -420,7 +429,9 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final order = dragOrder;
     if (id == null || order == null) return;
     // Haptics on drop too, like picking up (7.15).
-    if (ref.read(hapticsSettingProvider)) HapticFeedback.lightImpact();
+    if (ref.read(hapticsSettingProvider)) {
+      unawaited(HapticFeedback.lightImpact());
+    }
     _autoScroll?.cancel();
     _autoScroll = null;
     simulator.handleFor(id).body?.drag(Offset.zero);

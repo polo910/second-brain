@@ -46,7 +46,10 @@ class SupabaseChangeFeed implements ChangeFeed {
         );
         channel.subscribe();
       },
-      onCancel: () => client.removeChannel(channel),
+      onCancel: () async {
+        await client.removeChannel(channel);
+        await out.close();
+      },
     );
     return out.stream;
   }
@@ -77,7 +80,7 @@ class RealtimeSync {
 
   void stop() {
     _timer?.cancel();
-    _sub?.cancel();
+    unawaited(_sub?.cancel());
     _sub = null;
   }
 }

@@ -13,6 +13,7 @@ import 'package:second_brain/data/sync.dart';
 import 'sync_test.dart' show FakeRemote;
 
 class FakeFeed implements ChangeFeed {
+  // ignore: close_sinks, the fake lives as long as the test.
   final controller = StreamController<String>.broadcast(sync: true);
   String? subscribedFor;
 

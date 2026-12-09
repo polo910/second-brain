@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -250,7 +252,7 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) {
-            if (widget.haptics) HapticFeedback.lightImpact();
+            if (widget.haptics) unawaited(HapticFeedback.lightImpact());
           },
           onTap: widget.onTap,
           child: AnimatedBuilder(

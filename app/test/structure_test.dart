@@ -64,4 +64,17 @@ void main() {
     ];
     expect(missing, isEmpty);
   });
+
+  test('stricter analyzer rules stay on (no silently dropped futures, '
+      'streams closed)', () {
+    final rules = File('analysis_options.yaml').readAsStringSync();
+    for (final rule in [
+      'unawaited_futures',
+      'discarded_futures',
+      'close_sinks',
+      'cancel_subscriptions',
+    ]) {
+      expect(rules, contains('- $rule'), reason: rule);
+    }
+  });
 }
