@@ -807,6 +807,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 88.1 Usunięty martwy klucz `chatPhotoSignIn`; nowy test `unused_keys_test.dart`: każdy klucz z `app_pl.arb` jest użyty w `lib/`. Test najpierw nie przechodził.
 - [x] 88.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 89 — Ulepszenia (odporność: kolejność testów, jedenasty przegląd)
+
+Źródło: dziesiąty przegląd zamknięty (punkty „Na telefonie” — 86–88 pod testami; wydajność — 10 testów z licznikami przebudów, bez braków); jedenasty zaczęty od odporności zestawu testów. `flutter test --test-randomize-ordering-seed random` (seed 684302147): 1 test nie przechodził — `haptics_test.dart` „haptics on tap, pick up and drop by default”. Przyczyna w teście: testy „remembered after restart” i „Wibracje off” zostawiały w atrapie `SharedPreferences` zapisane `haptics = false`, a test uruchomiony po nich wczytywał je w trakcie przeciągania. Apka bez zmian. Ułożone 2026-12-09:
+
+- [x] 89.1 `haptics_test.dart`: czyste `SharedPreferences` przed każdym testem. Test: plik zielony w seedach 684302147, 1, 2, 3; cały zestaw zielony w trzech losowych kolejnościach.
+- [x] 89.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -833,7 +840,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty przegląd zamknięty etapami 83–85): Blokery (2026-12-09, bez zmian); audyt 1–3 (2026-12-09, etap 86: ton danych demo pod testem); audyt 4–7 (2026-12-09, bez braków); pokrycie (2026-12-09, bez luk w logice); odporność (2026-12-09, etap 87: długie dane przy tekście 200%); audyt 8–12 (2026-12-09, bez braków); spójność (2026-12-09, etap 88: bez martwych kluczy l10n) — następny: punkty „Na telefonie” i wydajność.
+Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty przegląd zamknięty etapami 83–85): Blokery (2026-12-09, bez zmian); audyt 1–3 (2026-12-09, etap 86: ton danych demo pod testem); audyt 4–7 (2026-12-09, bez braków); pokrycie (2026-12-09, bez luk w logice); odporność (2026-12-09, etap 87: długie dane przy tekście 200%); audyt 8–12 (2026-12-09, bez braków); spójność (2026-12-09, etap 88: bez martwych kluczy l10n); punkty „Na telefonie” (2026-12-09, bez braków); wydajność (2026-12-09, bez braków) — dziesiąty przegląd zamknięty. Jedenasty przegląd: odporność — kolejność testów (2026-12-09, etap 89) — następny: Blokery, potem audyt 1–3.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1214,3 +1221,4 @@ Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty prze
 - 2026-12-09 · 86.1–86.2: etap 86 (audyt 1–3, dziesiąty przegląd) zamknięty — test tonu („zero poczucia winy”, bez wykrzykników) obejmuje też napisy w danych demo; dane demo już były w porządku, apka bez zmian. Na telefonie: nic.
 - 2026-12-09 · 87.1–87.2: etap 87 (odporność, dziesiąty przegląd) zamknięty — test: bardzo długie tytuły z emoji i 100 pozycji przy tekście 200% bez przepełnień, „+N więcej” liczy ukryte. Przeszedł od razu, apka bez zmian. Na telefonie (opcjonalnie): czcionka systemowa na maksimum — kafelek „Na dziś” pokazuje pełne wiersze i „+N więcej”, bez pasków przepełnienia.
 - 2026-12-09 · 88.1–88.2: etap 88 (spójność, dziesiąty przegląd) zamknięty — usunięty nieużywany napis z l10n, test pilnuje, że każdy klucz jest używany. Na telefonie: nic.
+- 2026-12-09 · 89.1–89.2: etap 89 zamknięty — testy apki przechodzą w dowolnej kolejności (jeden test haptyki zależał od zapisanych ustawień z poprzednich testów; apka bez zmian). Na telefonie: nic.

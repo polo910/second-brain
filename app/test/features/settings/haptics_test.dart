@@ -63,6 +63,9 @@ Future<void> tapAndDrag(WidgetTester tester) async {
 }
 
 void main() {
+  // Saved settings must not leak between tests (any order passes).
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('haptics on tap, pick up and drop by default', (tester) async {
     final calls = recordHaptics(tester);
     await pumpDashboard(tester);
