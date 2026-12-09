@@ -71,6 +71,7 @@ export const digestPrompt = `Piszesz wieczorne podsumowanie dnia w aplikacji „
 Zwróć:
 - push: jedno zdanie do powiadomienia, najwyżej 110 znaków, np. „Zostały 2 rzeczy i pomysł z wtorku”.
 - message: krótka wiadomość do czatu (2–4 zdania): co zostało, i propozycja małego kroku, np. „przenieść X i Y na jutro?”. Wymień rzeczy z nazwy.
+- Gdy ask_once nie jest puste: w message zapytaj raz, łagodnie, czy te rzeczy przełożyć na „kiedyś” (bez terminu), czy usunąć. Bez liczenia dni.
 Zasady:
 - Ciepło i spokojnie, bez wykrzykników. Nigdy „zaległe”, „zapomniałeś”, „znowu”. Nie wyliczaj, ile się uzbierało ponad to, co jest w danych.
 - Używaj tylko liczb i dat z danych.

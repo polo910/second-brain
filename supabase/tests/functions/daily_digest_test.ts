@@ -6,6 +6,9 @@ import { digestAt, digestTexts, runDigest } from "../../functions/daily_digest/d
 import { aiConsentVersion } from "../../functions/_shared/consent.ts";
 import type { SendResult } from "../../functions/_shared/fcm.ts";
 import { ScriptedProvider } from "../../functions/_shared/llm_provider.ts";
+import { userToday } from "../../functions/_shared/context.ts";
+import { digestPrompt } from "../../functions/_shared/prompts.ts";
+import { addDays } from "../../functions/_shared/schedule.ts";
 import { dbTest, newUser, pgDb, type Sql } from "./pg_db.ts";
 
 class FakeSender {
@@ -63,6 +66,25 @@ dbTest("open tasks: strong model writes push and chat message with ids; next dig
   assert(next[0].fire_at > new Date(Date.now() + 3600_000));
   const [u] = await sql`select requests from ai_usage where user_id = ${user} and purpose = 'digest'`;
   assertEquals(u.requests, 1);
+});
+
+dbTest("3 days after the due date the digest asks once: move to 'kiedyś' or delete (spec 4.2)", async (sql) => {
+  const user = await userWithDigestDue(sql);
+  const today = userToday({ timezone: "Europe/Warsaw", day_rollover: "04:00" }, new Date());
+  const [old] = await sql`insert into items (user_id, kind, title, due_date)
+    values (${user}, 'task', 'Rachunki', ${addDays(today, -3)}::date) returning id`;
+  await sql`insert into items (user_id, kind, title, due_date) values
+    (${user}, 'task', 'Pranie', ${addDays(today, -2)}::date),
+    (${user}, 'task', 'Paczka', ${addDays(today, -4)}::date)`;
+  const provider = new ScriptedProvider([], [{ push: "Zostały 3 rzeczy", message: "Rachunki: przełożyć na kiedyś czy usunąć?" }]);
+  await run(sql, provider);
+  const input = JSON.parse((provider.requests[0] as { input: string }).input);
+  // Only the task exactly 3 days past its date: the day before and after it is not asked about.
+  assertEquals(input.ask_once, [{ id: old.id, title: "Rachunki" }]);
+  assertEquals(input.open_count, 3);
+  const [m] = await sql`select meta from messages where user_id = ${user}`;
+  assertEquals(m.meta.ask_ids, [old.id]);
+  assert(digestPrompt.includes("ask_once"));
 });
 
 dbTest("everything done: short confirmation without the model", async (sql) => {

@@ -417,6 +417,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 36.1 „Wygrywa nowszy `updated_at`” także na serwerze: wyzwalacz `moddatetime` dawał każdej wysłanej zmianie `now()`, więc spóźniona zmiana z telefonu offline nadpisywała nowszą z drugiego urządzenia. Łatki z apki niosą czas edycji, serwer pomija starszą; test SQL i Dart. Spec 8.6
 - [x] 36.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 37 — Ulepszenia (audyt specyfikacji 4.1–4.4, drugi przegląd)
+
+Źródło: audyt 4.1–4.4 (drugi przegląd); przy okazji 9–12 bez braków (prompt 10.3 zgodny linia po linii, limity, walidacja dat, szablony kafelków, odbiornik restartu Androida). Klocki, ograniczenia, schemat, źródła, doba od `day_rollover` i cykl życia są pod testami. Brakowało:
+
+- [x] 37.1 „Gdy od terminu miną 3 dni, AI pyta raz, łagodnie, czy przełożyć je na »kiedyś« albo usunąć” — podsumowanie wieczorne dostaje `ask_once` (niezrobione rzeczy z terminem dokładnie 3 dni temu, więc każda tylko jednego wieczoru), prompt każe zapytać, ids w `meta.ask_ids` (odpowiedź „tak” trafia w te rzeczy). Test Deno. Spec 4.2
+- [x] 37.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -443,7 +450,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09), 9–9.2 (2026-12-09, bez braków; sprzeczność wyzwalacza `updated_at` 9.2↔8.6 w Blokerach).
+Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09), 9–9.2 (2026-12-09, bez braków; sprzeczność wyzwalacza `updated_at` 9.2↔8.6 w Blokerach), 10–12 (2026-12-09, bez braków), 4.1–4.4 (2026-12-09).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -708,3 +715,5 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-09 · 35.2: etap 35 (audyt 8.1–8.3, drugi przegląd) zamknięty — wszystko z 8.1–8.3 było już w kodzie i pod testami; dodany tylko test całego przepływu 8.3. Uwaga do decyzji właściciela: w przykładzie spec rutyna „co 2 dni” zaczyna się „jutro”, a backend ustawia pierwszy termin na dziś (zgodnie z wcześniejszą decyzją o rutynach interval) — do sprawdzenia, czy tak ma zostać. Na telefonie: nic nowego.
 - 2026-12-09 · 36.1: konflikty na serwerze (8.6) — wyzwalacz `moddatetime` stemplował każdą zmianę `now()`, więc zmiana zrobiona offline o 10:00 i wysłana o 11:00 nadpisywała zmianę z drugiego urządzenia z 10:05. Teraz łatki w outboxie niosą czas edycji (`updated_at`), a nowy wyzwalacz `set_updated_at` pomija zmianę starszą od wiersza na serwerze; przyjęte dalej dostają `now()` (kursor pobierania bez zmian), zmiany z funkcji bez `updated_at` jak dotąd. Testy SQL i Dart najpierw nie przechodziły. Na telefonie (z kontem, dwa urządzenia): A w trybie samolotowym odhacza zadanie, B zmienia jego tytuł, A wraca do sieci — zostaje zmiana z B, A dociąga ją po synchronizacji. Uwaga: przy mocno cofniętym zegarze telefonu jego zmiany mogą być pomijane.
 - 2026-12-09 · 36.2: etap 36 (audyt 8.4–8.6, drugi przegląd) zamknięty — naprawione rozstrzyganie konfliktów na serwerze (nowszy `updated_at` wygrywa, nie ostatnia wysłana zmiana); reszta 8.4–8.6 była już pod testami. Na telefonie: scenariusz dwóch urządzeń z 36.1.
+- 2026-12-09 · 37.1: brakowało pytania z 4.2 o rzeczy 3 dni po terminie — `daily_digest` przekazuje modelowi `ask_once` (do 3 rzeczy z terminem dokładnie 3 dni temu; dzień wcześniej i później nie), prompt: „zapytaj raz, łagodnie, czy przełożyć na »kiedyś«, czy usunąć”, ids w `meta.ask_ids`. Test najpierw nie przechodził. Na telefonie (z kontem): zadanie z terminem sprzed 3 dni → wieczorne podsumowanie w chacie pyta o nie; odpowiedź „na kiedyś” zdejmuje termin.
+- 2026-12-09 · 37.2: etap 37 (audyt 4.1–4.4, drugi przegląd) zamknięty — dodane pytanie o rzeczy 3 dni po terminie w podsumowaniu; 9–12 w drugim przeglądzie bez braków. Na telefonie: scenariusz z 37.1.

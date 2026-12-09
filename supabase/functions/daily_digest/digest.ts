@@ -56,6 +56,10 @@ export async function digestData(admin: Db, userId: string, profile: Row, now: D
   const ideas = items.filter((i) =>
     i.kind === "idea" && i.resurface_at != null && Date.parse(i.resurface_at as string) <= now.getTime()
   );
+  // 4.2: three days after the due date the AI asks once, gently, whether to
+  // move it to "kiedyś" or delete it. A task is exactly 3 days past its date
+  // on one evening only, so it is asked about once, with no extra column.
+  const askOnce = openToday.filter((i) => i.due_date === addDays(today, -3));
   const quota = routines.filter((r) => r.schedule_kind === "quota").map((r) => ({
     title: r.title,
     done: logs.filter((l) => l.routine_id === r.id).length,
@@ -75,6 +79,7 @@ export async function digestData(admin: Db, userId: string, profile: Row, now: D
     today,
     open_today: openToday.slice(0, 10).map((i) => ({ id: i.id, title: i.title })),
     open_count: openToday.length,
+    ask_once: askOnce.slice(0, 3).map((i) => ({ id: i.id, title: i.title })),
     ideas: ideas.slice(0, 3).map((i) => ({ id: i.id, title: i.title })),
     quota,
     tomorrow_routines: tomorrowRoutines.slice(0, 5).map((r) => ({ id: r.id, title: r.title })),
@@ -147,6 +152,7 @@ async function digestFor(deps: DigestDeps, userId: string, now: Date): Promise<b
     meta = {
       item_ids: (data.open_today as Row[]).map((i) => i.id),
       idea_ids: (data.ideas as Row[]).map((i) => i.id),
+      ask_ids: (data.ask_once as Row[]).map((i) => i.id),
     };
     if (data.open_count === 0 && (data.ideas as Row[]).length === 0) {
       push = digestTexts.allDone; // no strong model needed
