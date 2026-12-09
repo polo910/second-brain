@@ -51,3 +51,17 @@ linter:
     - sort_unnamed_constructors_first
     - unnecessary_raw_strings
     - unnecessary_null_checks
+    - prefer_const_literals_to_create_immutables
+    - avoid_unused_constructor_parameters
+    - avoid_bool_literals_in_conditional_expressions
+    - use_colored_box
+    - use_decorated_box
+    - sized_box_shrink_expand
+    - noop_primitive_operations
+    - unnecessary_to_list_in_spreads
+    - tighten_type_of_initializing_formals
+    - unnecessary_late
+    - avoid_field_initializers_in_const_classes
+    - leading_newlines_in_multiline_strings
+    - no_runtimeType_toString
+    - avoid_escaping_inner_quotes

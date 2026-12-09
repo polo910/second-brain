@@ -77,7 +77,7 @@ void main() {
     expect(await db.allTiles(), isEmpty);
   });
 
-  test('keepOnlyUser: own data stays, another account\'s data goes '
+  test("keepOnlyUser: own data stays, another account's data goes "
       '(session ended without signing out, spec 12)', () async {
     await db.saveTiles([tile('a', 0)], previous: const {});
     expect(await db.keepOnlyUser('u1'), false);

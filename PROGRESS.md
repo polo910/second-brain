@@ -749,6 +749,14 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 80.2 Prywatność (12) po sesji zakończonej bez „Wyloguj” (wygasła, wylogowanie na innym urządzeniu): lokalna baza zostawała z danymi poprzedniego konta, a następna osoba po zalogowaniu widziała jego kafelki (i jego niewysłane zmiany szły z jej sesją). `LocalDb.keepOnlyUser` czyści bazę, gdy są w niej wiersze innego konta; `AuthGate` nic nie pokazuje, dopóki to nie skończy. Testy: jednostkowy (własne dane zostają, cudze i kolejka znikają) i widgetu (konto B nie widzi kafelka konta A, baza pusta). Test widgetu najpierw nie przechodził.
 - [x] 80.3 Podsumowanie etapu w Dzienniku.
 
+## Etap 81 — Ulepszenia (spójność, ósmy przegląd)
+
+Źródło: spójność (ósmy przegląd). Punkty „Na telefonie” z ósmego przeglądu (79.1, 80.1, 80.2) mają testy widgetu; pozostałe wymagają konta. Polskich napisów poza l10n i danymi demo brak. Próba dalszych reguł analizatora: 13 bez naruszeń (m.in. `use_colored_box`, `use_decorated_box`, `sized_box_shrink_expand`, `unnecessary_late`, `noop_primitive_operations`), `avoid_escaping_inner_quotes` 2×, `join_return_with_assignment` 1×, `avoid_redundant_argument_values` 34×, `directives_ordering` 34×. Ułożone 2026-12-09:
+
+- [x] 81.1 Włączone 14 reguł (13 bez naruszeń i `avoid_escaping_inner_quotes`, 2 miejsca w testach poprawione bez zmiany zachowania); `join_return_with_assignment` pominięta — jedyne naruszenie to `late final` z odwołaniem do siebie w `notification_service.dart`, którego nie da się wpisać w `return`. Test: reguły w `structure_test.dart`, analizator czysty.
+- [ ] 81.2 `avoid_redundant_argument_values` i `directives_ordering` (poprawki `dart fix`, bez zmiany zachowania). Test: reguły w `structure_test.dart`, analizator czysty, wszystkie testy zielone.
+- [ ] 81.3 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -775,7 +783,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, ósmy przegląd, 2026-12-09; siódmy przegląd zamknięty etapami 74–78): Blokery (2026-12-09, bez zmian); audyt 5.2–5.4 i 3 (2026-12-09, etap 79: widget „Na dziś” o nowej dobie) ; audyt 4.1–4.4 (2026-12-09, bez braków: limit `attention` pilnuje `refresh_tiles`, jedyne miejsce, które go ustawia) ; audyt 1–2 i 4.5–7 (2026-12-09, bez braków); pokrycie (2026-12-09, bez luk w logice); odporność (2026-12-09, etap 80: przebudowa po 04:00 nie zasłania nowej doby; dane poprzedniego konta czyszczone przy logowaniu innego) — następny: punkty „Na telefonie”, potem spójność.
+Przejrzane źródła (od nowa, ósmy przegląd, 2026-12-09; siódmy przegląd zamknięty etapami 74–78): Blokery (2026-12-09, bez zmian); audyt 5.2–5.4 i 3 (2026-12-09, etap 79: widget „Na dziś” o nowej dobie) ; audyt 4.1–4.4 (2026-12-09, bez braków: limit `attention` pilnuje `refresh_tiles`, jedyne miejsce, które go ustawia) ; audyt 1–2 i 4.5–7 (2026-12-09, bez braków); pokrycie (2026-12-09, bez luk w logice); odporność (2026-12-09, etap 80: przebudowa po 04:00 nie zasłania nowej doby; dane poprzedniego konta czyszczone przy logowaniu innego); punkty „Na telefonie” (2026-12-09, bez braków: 79.1–80.2 pod testami, reszta z kontem); spójność (2026-12-09, etap 81: dalsze reguły analizatora) — następny: wydajność.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1145,3 +1153,4 @@ Przejrzane źródła (od nowa, ósmy przegląd, 2026-12-09; siódmy przegląd za
 - 2026-12-09 · 80.1: przebudowa pulpitu tuż po 04:00 (np. nocne odświeżenie kafelków) nie zasłania już nowej doby przed sprawdzeniem zegara; widget „Na dziś” przechodzi na nowy dzień. Test najpierw nie przechodził. Na telefonie (z kontem): apka otwarta albo w tle przez 04:00 — rano widget na ekranie głównym pokazuje dzisiejsze „0 z N”.
 - 2026-12-09 · 80.2–80.3: etap 80 (odporność, ósmy przegląd) zamknięty — po sesji zakończonej bez „Wyloguj” inne konto zalogowane na tym samym telefonie nie widzi już kafelków poprzedniego (lokalna baza czyszczona przed pokazaniem pulpitu). Na telefonie (z dwoma kontami): zalogować A, wylogować A na innym urządzeniu albo poczekać na wygaśnięcie sesji, zalogować B — pulpit B bez kafelków A, chwilę pusty ekran przy starcie.
 - 2026-12-09 · Koniec sesji: etap 80 (odporność, ósmy przegląd): (1) pulpit otwarty przez 04:00 nie zostaje z wczorajszym widgetem „Na dziś”, gdy tuż po 04:00 przebuduje się z innego powodu (80.1); (2) dane poprzedniego konta czyszczone, gdy na tym samym telefonie loguje się inne konto po sesji zakończonej bez „Wyloguj” (80.2). Audyt 1–2 i 4.5–7 oraz pokrycie bez braków. Zablokowane: bez zmian. Na telefonie: wpisy 80.1 i 80.2 (z kontem). `flutter test` 805, analyze czysto (backend nie ruszany).
+- 2026-12-09 · 81.1: 14 nowych reguł analizatora (lista w `structure_test.dart`), 2 poprawki cudzysłowów w testach; `join_return_with_assignment` pominięta (fałszywy alarm przy `late final`). Na telefonie: nic.

@@ -86,7 +86,7 @@ void main() {
   loginAt200Tests();
 
   testWidgets('another account signing in on the same phone does not see '
-      'the previous account\'s tiles (session ended without signing out)', (
+      "the previous account's tiles (session ended without signing out)", (
     tester,
   ) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
