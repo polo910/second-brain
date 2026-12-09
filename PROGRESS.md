@@ -461,6 +461,18 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 41.7 Planer przypomnień przy 200 pozycjach z terminem i 50 rutynach: nie przekracza limitu powiadomień systemu, wybiera najbliższe. Test jednostkowy.
 - [x] 41.8 Podsumowanie etapu w Dzienniku.
 
+## Etap 42 — Ulepszenia (audyt specyfikacji 4.4–4.6, trzeci przegląd)
+
+Źródło: lista źródeł od nowa. Blokery: nic w samym kodzie (Firebase, Sentry, sklepy, zdjęcia, zmiany kontraktu, strojenie na telefonie). Audyt 4.4–4.6 (trzeci przegląd): zachowania są, brakuje testów na uśpione, przypięte i przychodzące z synchronizacji kafelki. Ułożone 2026-12-09:
+
+- [x] 42.1 Uśpiony kafelek (4.4 pkt 3) nie daje się przeciągnąć — długie przytrzymanie go nie podnosi — a dotknięcie dalej otwiera panel. Test widgetu.
+- [x] 42.2 Obudzenie uśpionego kafelka (synchronizacja zmienia `state` na `active`) przywraca jego rozmiar i miejsce w siatce (4.4 pkt 3: `size` i `position` nienadpisane). Test widgetu.
+- [x] 42.3 Kafelek, który przychodzi z synchronizacji w trakcie pracy, wyrasta z kropli (4.4 pkt 1) — tylko nowy, pozostałe się nie animują. Test widgetu.
+- [x] 42.4 Przypięty kafelek w panelu: „Przesuń wyżej/niżej” nie zmienia kolejności przypiętych (spójnie z zakazem przeciągania) — sprawdzić, poprawić, test.
+- [x] 42.5 Uśpiony kafelek w panelu: „Przesuń wyżej/niżej” spójne z przeciąganiem (decyzja w `docs/decisions.md`) — test.
+- [ ] 42.6 Panel (4.6 „Lista”): ukończone zwinięte na dole także dla rutyn i spiżarni, nie tylko zadań. Test.
+- [ ] 42.7 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -487,7 +499,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09), 9–9.2 (2026-12-09, bez braków; sprzeczność wyzwalacza `updated_at` 9.2↔8.6 w Blokerach), 10–12 (2026-12-09, bez braków), 4.1–4.4 (2026-12-09), 1–3 (2026-12-09, bez braków); punkty „Na telefonie” z Dziennika (2026-12-09, drugi przegląd); pokrycie testami (2026-12-09, drugi przegląd); spójność (2026-12-09, drugi przegląd, bez braków); wydajność (2026-12-09, drugi przegląd); odporność (2026-12-09, drugi przegląd).
+Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -771,3 +783,4 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-09 · 41.6: test pulpitu z 40 kafelkami różnych rozmiarów — przewija się do ostatniego, bez przepełnień, dotknięcie ostatniego otwiera jego panel. Przeszedł od razu (braków nie znaleziono). Na telefonie: nic nowego.
 - 2026-12-09 · 41.7: test planera przy 200 zadaniach (z emoji, różne godziny i pory dnia) i 50 rutynach: najwyżej 48 powiadomień, najwyżej 4 dziennie, rosnąco bez dubli i bez przeszłych, najbliższe pierwsze, połączone powiadomienie wymienia wszystkie pozycje. Przeszedł od razu. Na telefonie: nic nowego.
 - 2026-12-09 · 41.8: etap 41 (odporność, drugi przegląd) zamknięty — uszkodzony kafelek lub wiersz z serwera nie zatrzymuje już pulpitu ani synchronizacji, czat i „Wrzuć coś…” mieszczą się w limicie serwera przy emoji, duża liczba metryki się mieści. Na telefonie (z kontem): długi tekst z emoji w czacie i w „Wrzuć coś…”, wpis wielolinijkowy w trybie samolotowym.
+- 2026-12-09 · 42.1–42.5: testy widgetu `tile_states_test.dart` — uśpiony kafelek się nie przeciąga, a dotknięcie otwiera panel; po obudzeniu wraca na swoje miejsce i do swojego rozmiaru; kafelek z synchronizacji wyrasta z kropli tylko on; przypięty i uśpiony nie mają aktywnych „Przesuń wyżej/niżej”. Wszystko przeszło od razu (braków nie znaleziono, kod już tak działał). Na telefonie: nic nowego.
