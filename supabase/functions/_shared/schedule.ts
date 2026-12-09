@@ -110,6 +110,10 @@ export function occursOn(rule: RRule, startsOn: string, date: string): boolean {
     const dim = daysInMonth(y, m);
     return days.some((n) => (n > 0 ? n : dim + 1 + n) === d);
   };
+  // BYMONTHDAY picks the days; BYDAY then narrows them (Friday the 13th).
+  const byDays = () =>
+    (!rule.byMonthDay.length || dayMatches(rule.byMonthDay)) &&
+    (!rule.byDay.length || rule.byDay.includes(weekday(date)));
   switch (rule.freq) {
     case "DAILY": {
       if (rule.byDay.length && !rule.byDay.includes(weekday(date))) return false;
@@ -125,16 +129,14 @@ export function occursOn(rule: RRule, startsOn: string, date: string): boolean {
     case "MONTHLY": {
       const months = (y - sy) * 12 + (m - sm);
       if (months % rule.interval !== 0) return false;
-      if (rule.byMonthDay.length) return dayMatches(rule.byMonthDay);
-      if (rule.byDay.length) return rule.byDay.includes(weekday(date));
+      if (rule.byMonthDay.length || rule.byDay.length) return byDays();
       return d === sd; // 31st: months without it are skipped (RFC 5545)
     }
     case "YEARLY": {
       if ((y - sy) % rule.interval !== 0) return false;
-      if (m !== sm) return false;
-      if (rule.byMonthDay.length) return dayMatches(rule.byMonthDay);
-      if (rule.byDay.length) return rule.byDay.includes(weekday(date));
-      return d === sd; // 29 Feb: only in leap years (RFC 5545)
+      // Without BYMONTH, BYMONTHDAY and BYDAY cover the whole year (RFC 5545).
+      if (rule.byMonthDay.length || rule.byDay.length) return byDays();
+      return m === sm && d === sd; // 29 Feb: only in leap years (RFC 5545)
     }
   }
 }

@@ -483,6 +483,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 43.4 Terminy w dowolnej strefie (8.2 pkt 9): `digestAt` i `nextRefreshAt` w dniu zmiany czasu (wiosna i jesień, Warszawa) oraz w strefach z przesunięciem 30 i 45 minut (Adelaide, Kathmandu, Chatham) dają właściwą godzinę lokalną. Test Deno (jednostkowy).
 - [x] 43.5 Podsumowanie etapu w Dzienniku.
 
+## Etap 44 — Ulepszenia (audyt specyfikacji 9–9.1, trzeci przegląd)
+
+Źródło: audyt 9–9.1 (trzeci przegląd); audyt 8.4–8.6 (trzeci przegląd) bez braków — struktura katalogów, kontrakt `chat`/`quick_add`/`account` (kody błędów, 204, link 15 min), limity wejścia, outbox, „nowszy wygrywa” i strefa przy starcie są pod testami. W 9.1 tabele, trzy typy rutyn, podzbiór RRULE z odrzucaniem `COUNT`/`UNTIL`/`BYSETPOS`, przypomnienia `interval` (3 dni, potem cisza) i wspólne wektory (zmiana czasu, 29 lutego, przełom roku) są pod testami. Niezgodne z RFC 5545 (9.1 „podzbiór RRULE”, decyzja z 2026-11-24 „trzymamy się standardu”). Ułożone 2026-12-09:
+
+- [x] 44.1 RRULE jak w RFC 5545 w Dart i TS: `FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13` to piątek 13-go (BYDAY zawęża, a było „każdy 13-ty”); `FREQ=YEARLY` z `BYDAY` lub `BYMONTHDAY` bez `BYMONTH` obejmuje cały rok, nie tylko miesiąc startu. Nowe przypadki we wspólnym pliku wektorów, oba silniki przechodzą.
+- [x] 44.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -509,7 +516,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). 8.1–8.3 (2026-12-09, trzeci przegląd → etap 43). Następny: 8.4–8.6.
+Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). 8.1–8.3 (2026-12-09, trzeci przegląd → etap 43), 8.4–8.6 (2026-12-09, trzeci przegląd, bez braków), 9–9.1 (2026-12-09, trzeci przegląd → etap 44). Następny: 9.2.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -802,3 +809,5 @@ Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kod
 - 2026-12-09 · 43.3: test Deno — `refresh_tiles` przy 25 użytkownikach woła model dla 20, reszta w następnym przebiegu. Przeszedł. Na telefonie: nic.
 - 2026-12-09 · 43.4: testy Deno — `digestAt` i `nextRefreshAt` w dniu zmiany czasu (Warszawa: luka wiosną, powtórzona godzina jesienią) oraz w Adelaide (+10:30/+9:30), Kathmandu (+5:45) i Chatham (+13:45/+12:45) dają właściwą godzinę lokalną. Przeszły od razu. Na telefonie: nic.
 - 2026-12-09 · 43.5: etap 43 (audyt 8.1–8.3, trzeci przegląd) zamknięty — harmonogram z 8.2 pkt 9 (`claim_digests`, partie po 20 w `daily_digest` i `refresh_tiles`, terminy w dowolnej strefie) jest pod testami; błędów w kodzie nie znaleziono. Na telefonie: nic nowego.
+- 2026-12-09 · 44.1: RRULE jak w RFC 5545 w Dart i TS — „piątek 13-go” (`MONTHLY;BYDAY=FR;BYMONTHDAY=13`) dawał każdy 13-ty, a `YEARLY` z `BYDAY`/`BYMONTHDAY` działał tylko w miesiącu startu. 6 nowych przypadków we wspólnych wektorach; najpierw 4 nie przechodziły, po poprawce oba silniki przechodzą. Decyzja w `docs/decisions.md`. Na telefonie: nic (takie reguły model tworzy rzadko).
+- 2026-12-09 · 44.2: etap 44 (audyt 9–9.1, trzeci przegląd) zamknięty; audyt 8.4–8.6 bez braków. Na telefonie: nic nowego.

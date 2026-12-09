@@ -144,6 +144,11 @@ bool occursOn(RRule rule, String startsOn, String date) {
     return days.any((n) => (n > 0 ? n : dim + 1 + n) == d);
   }
 
+  // BYMONTHDAY picks the days; BYDAY then narrows them (Friday the 13th).
+  bool byDays() =>
+      (rule.byMonthDay.isEmpty || dayMatches(rule.byMonthDay)) &&
+      (rule.byDay.isEmpty || rule.byDay.contains(weekday(date)));
+
   switch (rule.freq) {
     case Freq.daily:
       if (rule.byDay.isNotEmpty && !rule.byDay.contains(weekday(date))) {
@@ -159,15 +164,13 @@ bool occursOn(RRule rule, String startsOn, String date) {
     case Freq.monthly:
       final months = (y - s[0]) * 12 + (m - s[1]);
       if (months % rule.interval != 0) return false;
-      if (rule.byMonthDay.isNotEmpty) return dayMatches(rule.byMonthDay);
-      if (rule.byDay.isNotEmpty) return rule.byDay.contains(weekday(date));
+      if (rule.byMonthDay.isNotEmpty || rule.byDay.isNotEmpty) return byDays();
       return d == s[2]; // 31st: months without it are skipped (RFC 5545)
     case Freq.yearly:
       if ((y - s[0]) % rule.interval != 0) return false;
-      if (m != s[1]) return false;
-      if (rule.byMonthDay.isNotEmpty) return dayMatches(rule.byMonthDay);
-      if (rule.byDay.isNotEmpty) return rule.byDay.contains(weekday(date));
-      return d == s[2]; // 29 Feb: only in leap years (RFC 5545)
+      // Without BYMONTH, BYMONTHDAY and BYDAY cover the whole year (RFC 5545).
+      if (rule.byMonthDay.isNotEmpty || rule.byDay.isNotEmpty) return byDays();
+      return m == s[1] && d == s[2]; // 29 Feb: only in leap years (RFC 5545)
   }
 }
 
