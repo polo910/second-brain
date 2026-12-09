@@ -593,6 +593,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 58.2 Ekran powitalny: bardzo długie imię z emoji przy tekście 200% — bez błędów układu, przycisk dalej osiągalny, imię zapisane bez obcięcia w środku emoji. Test widgetu.
 - [x] 58.3 Podsumowanie etapu w Dzienniku.
 
+## Etap 59 — Ulepszenia (audyt specyfikacji 8.1–8.4, piąty przegląd)
+
+Źródło: audyt 8.1–8.4 (piąty przegląd). Stack, funkcje, `verify_jwt`, harmonogram, partie, przepływ 8.3 i struktura katalogów są pod testami. Brakowało testu polityk bucketu `photos` (8.2 pkt 10): zwykły Postgres w `run.sh` nie ma schematu `storage`, więc migracja `20261206000000_photo_storage.sql` pomijała polityki i nikt ich nie sprawdzał. Ułożone 2026-12-09:
+
+- [x] 59.1 Shim `storage` w testach (`storage.objects`, `storage.foldername` jak w Supabase) + test SQL na dwóch kontach: wstawianie, odczyt i usuwanie tylko we własnym folderze `{user_id}/…`, cudzy folder i inny bucket odrzucone, `anon` nic nie widzi. Test najpierw nie przechodzi (polityki pominięte).
+- [ ] 59.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -948,3 +955,4 @@ Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd z
 - 2026-12-09 · 58.2: test ekranu powitalnego — 120-znakowe imię z emoji rodziny przy tekście 200% na małym ekranie: pole przycina do 40 znaków bez rozcinania emoji, „Dalej” osiągalne, bez błędów układu. Przeszedł od razu. Na telefonie: nic.
 - 2026-12-09 · 58.3: etap 58 (odporność, czwarty przegląd) zamknięty — bez zmian w kodzie apki, tylko testy. Na telefonie: nic.
 - 2026-12-09 · Koniec sesji: zamknięty czwarty przegląd źródeł — etap 56 (audyt 10.3–10.6: test treści promptów planu dnia, zdjęcia lodówki i onboardingu), etap 57 (spójność: reguła `avoid_dynamic_calls`), etap 58 (odporność: „Co o mnie pamiętasz” z 60 długimi faktami i ekran powitalny z długim imieniem przy tekście 200%); audyt 12 i punkty „Na telefonie” bez braków. Zaczęty piąty przegląd: Blokery i audyt 1–8.6 bez braków (zapisane w „Przejrzane źródła”). Wszystkie nowe testy przeszły od razu — bez zmian w zachowaniu apki. Zablokowane: bez zmian (Firebase, Sentry, sklepy, zdjęcia do ewaluacji). Na telefonie: nic nowego (z kluczem API: „ułóż mi plan dnia” — czasy z „~”, jedna propozycja ulepszenia). `flutter test` 779, analyze czysto, `supabase/tests/run.sh` zielone (funkcje 212).
+- 2026-12-09 · 59.1: polityki bucketu `photos` pod testem — shim `storage` w `supabase/tests/setup/supabase_shim.sql` (`storage.objects` z RLS, `storage.foldername`), test `photo_storage_test.sql` na dwóch kontach: tylko własny folder `{user_id}/…` (wstawianie, odczyt, usuwanie), cudzy folder, plik bez folderu i inny bucket odrzucone, `anon` nic nie widzi. Przed shimem test nie przechodził (polityki pomijane); polityki okazały się poprawne, migracja bez zmian. Na telefonie: nic (z kontem: zdjęcie lodówki w czacie nadal się wysyła).

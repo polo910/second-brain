@@ -80,3 +80,38 @@ begin
     'record', to_jsonb(new), 'old_record', to_jsonb(old)), true);
 end;
 $$;
+
+-- Storage: a stand-in for storage.buckets, storage.objects (RLS on, as on
+-- Supabase) and storage.foldername with the same behaviour, so the policies
+-- of the `photos` bucket are created and tested.
+create schema if not exists storage;
+grant usage on schema storage to anon, authenticated, service_role;
+
+create table storage.buckets (
+  id text primary key,
+  name text not null,
+  public boolean default false
+);
+
+create table storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text references storage.buckets (id),
+  name text,
+  owner uuid,
+  created_at timestamptz default now()
+);
+alter table storage.objects enable row level security;
+grant all on storage.objects to anon, authenticated, service_role;
+grant select on storage.buckets to anon, authenticated, service_role;
+
+-- 'a/b/c.jpg' → {a,b} (all segments but the file name).
+create function storage.foldername(name text) returns text[]
+language plpgsql immutable as $$
+declare
+  _parts text[];
+begin
+  select string_to_array(name, '/') into _parts;
+  return _parts[1:array_length(_parts, 1) - 1];
+end
+$$;
+grant execute on function storage.foldername(text) to anon, authenticated, service_role;
