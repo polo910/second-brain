@@ -2,7 +2,7 @@
 // with RLS. Runs under supabase/tests/run.sh, which sets PG_TEST_URL.
 
 import { assert, assertEquals, assertMatch } from "@std/assert";
-import { runTool, type ToolCtx } from "../../functions/_shared/tools.ts";
+import { runTool, type ToolCtx, validateBlocks } from "../../functions/_shared/tools.ts";
 import { ctxFor, dbTest, err, newUser, ok, profile, today } from "./pg_db.ts";
 
 const block = (type: string, extra: Record<string, unknown> = {}) => ({
@@ -235,4 +235,34 @@ Deno.test("runTool rejects unknown tools and non-object arguments", async () => 
   const ctx = { db: {} as ToolCtx["db"], admin: {} as ToolCtx["db"], userId: "u", today, now: new Date(), profile };
   assertMatch(err(await runTool("drop_table", {}, ctx)), /Nieznane narzędzie/);
   assertMatch(err(await runTool("add_items", "mleko", ctx)), /obiektem/);
+});
+
+dbTest("new tiles from tile_hint get the 10.2 template for their data", async (sql) => {
+  const ctx = ctxFor(sql, await newUser(sql));
+  const tileOf = async (id: unknown) =>
+    (await sql`select size, blocks from tiles where id = ${id as string}`)[0] as { size: string; blocks: { type: string; source?: Record<string, unknown> }[] };
+  const shape = (blocks: { type: string; source?: Record<string, unknown> }[]) =>
+    blocks.map((b) => [b.type, b.source?.kind ?? null, b.source?.scope ?? null]);
+
+  const tasks = ok(await runTool("add_items", { items: [item()], tile_id: null, tile_hint: "Dom" }, ctx));
+  const ideas = ok(await runTool("add_items", { items: [item({ kind: "idea", title: "Rower" })], tile_id: null, tile_hint: "Pomysły" }, ctx));
+  const notes = ok(await runTool("add_items", { items: [item({ kind: "note", title: "Kod do bramy" })], tile_id: null, tile_hint: "Notatki" }, ctx));
+  const events = ok(await runTool("create_event", {
+    title: "Urodziny mamy", date: today, time: null, yearly: true, remind_days_before: null, tile_hint: "Urodziny",
+  }, ctx));
+
+  const expected: [Record<string, unknown>, unknown[]][] = [
+    [tasks, [["progress", "items", "tile"], ["checklist", "items", "tile"]]],
+    [ideas, [["checklist", "items", "tile"]]],
+    [notes, [["checklist", "items", "tile"]]],
+    [events, [["countdown", "events", "tile"], ["checklist", "events", "tile"]]],
+  ];
+  for (const [out, blocks] of expected) {
+    const result = out.result as Record<string, unknown>;
+    assertEquals(result.tile_created, true);
+    const t = await tileOf(result.tile_id);
+    assertEquals(shape(t.blocks), blocks);
+    // The template is valid for the tile's size, like blocks from the model.
+    assertEquals(validateBlocks(t.blocks, t.size), t.blocks);
+  }
 });

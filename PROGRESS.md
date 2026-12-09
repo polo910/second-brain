@@ -497,6 +497,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 45.1 Test SQL indeksów z 9.2: każda tabela z `user_id` ma indeks zaczynający się od `user_id`, są indeksy częściowe (`items` otwarte z terminem, `routines` aktywne, `reminders` niewysłane, `tiles` do odświeżenia), `events (user_id, date)`, `metric_entries (metric_id, recorded_at)`, `messages (user_id, created_at desc)` i trigramowy GIN na `items.title`.
 - [x] 45.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 46 — Ulepszenia (audyt specyfikacji 10.1–10.2, trzeci przegląd)
+
+Źródło: audyt 10.1–10.2 (trzeci przegląd). `LlmProvider` z dwoma poziomami i jawną regułą wyboru (w tym `get_day_overview` → mocny), adaptery (`input_schema`/`parameters`, `strict`), wspólny podzbiór JSON Schema, walidacja (RRULE, enumy, 80 znaków, rok wstecz / 5 lat naprzód, cudze id), limity pętli 6/12 z raportem niewykonanych, potwierdzenia jednorazowym tokenem i dopasowanie `tile_hint` są pod testami. Brakowało testu szablonów nowych kafelków. Ułożone 2026-12-09:
+
+- [x] 46.1 Szablony z tabeli 10.2 dla nowych kafelków z `tile_hint`: zadania → `progress` + `checklist`, pomysły i notatki → `checklist`, wydarzenia → `countdown` + `checklist` (źródła `items`/`events`, scope tile), każdy przechodzi `validateBlocks` dla swojego rozmiaru. Test Deno (zakupy, rutyny, metryka i spiżarnia były już pod testami).
+- [x] 46.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -523,7 +530,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). 8.1–8.3 (2026-12-09, trzeci przegląd → etap 43), 8.4–8.6 (2026-12-09, trzeci przegląd, bez braków), 9–9.1 (2026-12-09, trzeci przegląd → etap 44), 9.2 (2026-12-09, trzeci przegląd → etap 45). Następny: 10.1–10.2.
+Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kodzie); audyt specyfikacji: 4.4–4.6 (2026-12-09, trzeci przegląd), 5.1–5.4 (2026-12-09, trzeci przegląd, bez braków; `contentMaxShift` 3 zamiast 2 px to strojenie właściciela), 6 (2026-12-09, trzeci przegląd, bez braków), 7 (2026-12-09, trzeci przegląd, bez braków; agregacja do 12 punktów jest w `block_sources`). 8.1–8.3 (2026-12-09, trzeci przegląd → etap 43), 8.4–8.6 (2026-12-09, trzeci przegląd, bez braków), 9–9.1 (2026-12-09, trzeci przegląd → etap 44), 9.2 (2026-12-09, trzeci przegląd → etap 45), 10.1–10.2 (2026-12-09, trzeci przegląd → etap 46). Następny: 10.3–10.4.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -820,3 +827,5 @@ Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kod
 - 2026-12-09 · 44.2: etap 44 (audyt 9–9.1, trzeci przegląd) zamknięty; audyt 8.4–8.6 bez braków. Na telefonie: nic nowego.
 - 2026-12-09 · 45.1: test SQL `indexes_test.sql` — indeksy z 9.2 (po `user_id` na każdej tabeli, częściowe, serii, trigramowy). Przeszedł; sprawdzone, że bez `events (user_id, date)` nie przechodzi. Na telefonie: nic.
 - 2026-12-09 · 45.2: etap 45 (audyt 9.2, trzeci przegląd) zamknięty — schemat w całości pod testami. Na telefonie: nic nowego.
+- 2026-12-09 · 46.1: test Deno — nowe kafelki z `tile_hint` dla zadań, pomysłów, notatek i wydarzeń dostają szablony z 10.2 i przechodzą walidację klocków. Przeszedł od razu. Na telefonie: nic.
+- 2026-12-09 · 46.2: etap 46 (audyt 10.1–10.2, trzeci przegląd) zamknięty — braków w kodzie nie znaleziono. Na telefonie: nic nowego.
