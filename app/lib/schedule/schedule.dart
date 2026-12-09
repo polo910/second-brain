@@ -231,6 +231,13 @@ tz.Location location(String name) {
   return (date: date, h: t.hour, m: t.minute);
 }
 
+/// Minutes since local midnight on the wall clock (07:20 → 440), also on
+/// clock-change days, when the time since midnight differs by an hour.
+int localMinuteOfDay(DateTime instant, String tzName) {
+  final p = _zonedParts(instant, location(tzName));
+  return p.h * 60 + p.m;
+}
+
 /// The user's day for an instant: the day starts at [rollover] (04:00).
 String localDay(DateTime instant, String tzName, {String rollover = '04:00'}) {
   final p = _zonedParts(instant, location(tzName));

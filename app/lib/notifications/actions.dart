@@ -143,8 +143,7 @@ class NotificationActions {
     final from = _hhmm(p?.quietFrom, '22:30');
     final to = _hhmm(p?.quietTo, '07:30');
     final local = localDay(at, tz, rollover: '00:00');
-    final midnight = zonedInstant(local, '00:00', tz);
-    final minute = at.difference(midnight).inMinutes;
+    final minute = localMinuteOfDay(at, tz);
     int m(String hhmm) {
       final x = hhmm.split(':').map(int.parse).toList();
       return x[0] * 60 + x[1];

@@ -134,6 +134,26 @@ void main() {
     },
   );
 
+  test('"Za godzinę" on clock-change days uses the local wall clock '
+      '(spec 11: quiet hours, rescheduling after a time change)', () async {
+    final db = await seeded();
+    final s = FakeScheduler();
+    // 31.10.2027 (CEST → CET): 21:00 local + 1 h = 22:00, before quiet.
+    await actions(
+      db,
+      s,
+      DateTime.utc(2027, 10, 31, 20),
+    ).handle(actionLater, ['i1'], title: 'Pranie');
+    expect(s.extra.last.at, DateTime.utc(2027, 10, 31, 21));
+    // 28.03.2027 (CET → CEST): 07:20 local + 1 h = 08:20, after quiet.
+    await actions(
+      db,
+      s,
+      DateTime.utc(2027, 3, 28, 5, 20),
+    ).handle(actionLater, ['i1'], title: 'Pranie');
+    expect(s.extra.last.at, DateTime.utc(2027, 3, 28, 6, 20));
+  });
+
   test(
     '"Jutro" moves the task to tomorrow and reminds about the routine tomorrow',
     () async {
