@@ -22,6 +22,7 @@ Future<void> pumpTiles(
   WidgetTester tester,
   List<Tile> tiles, {
   List overrides = const [],
+  double textScale = 1,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -29,6 +30,7 @@ Future<void> pumpTiles(
   await pumpThemed(
     tester,
     const DashboardScreen(),
+    textScale: textScale,
     overrides: [
       clockProvider.overrideWithValue(() => DateTime(2026, 11, 24, 9)),
       dashboardTilesProvider.overrideWith(() => DashboardTiles(tiles)),
@@ -209,6 +211,64 @@ void main() {
       expectNoJunk();
       Navigator.of(tester.element(find.byType(TileDetailSheet))).pop();
       await settle(tester, frames: 40);
+    }
+  });
+
+  // Spec 5.1 and 4.5: text scales to at least 200% and the tile grows
+  // instead of cutting text. Long data must still not overflow then.
+  testWidgets('long titles and 100 entries at 200% text: no overflow, '
+      '"+N więcej" still counts what is hidden', (tester) async {
+    final entries = [
+      for (var i = 0; i < 100; i++)
+        ListEntry(id: 'e$i', label: '$longTitle $i'),
+    ];
+    const sizes = [
+      TileSize.small,
+      TileSize.small,
+      TileSize.medium,
+      TileSize.large,
+    ];
+    await pumpTiles(
+      tester,
+      [
+        for (final (i, t) in sampleTiles.take(4).indexed)
+          t.copyWith(
+            title: longTitle,
+            size: sizes[i],
+            attention: TileAttention.calm,
+          ),
+      ],
+      textScale: 2,
+      overrides: [
+        blockDataProvider.overrideWithValue({
+          'sample-today': [
+            const ProgressData(done: 0, total: 100),
+            null,
+            EntriesData(entries),
+          ],
+        }),
+      ],
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text(longTitle), findsNWidgets(4));
+    final tile = find.byKey(const ValueKey('sample-today'));
+    final rows = find
+        .descendant(of: tile, matching: find.byType(ChecklistRow))
+        .hitTestable()
+        .evaluate()
+        .length;
+    expect(rows, lessThan(100));
+    expect(
+      find.descendant(of: tile, matching: find.text('+${100 - rows} więcej')),
+      findsOneWidget,
+    );
+    for (final r in tester.widgetList<Text>(
+      find.descendant(
+        of: find.descendant(of: tile, matching: find.byType(ChecklistRow)),
+        matching: find.byType(Text),
+      ),
+    )) {
+      expect(r.maxLines, isNotNull, reason: 'a row is cut, not unbounded');
     }
   });
 }

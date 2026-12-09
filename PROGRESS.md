@@ -793,6 +793,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 86.1 `tone_test.dart` sprawdza też napisy w danych demo (`sample_tiles.dart`): bez słów zawstydzających i bez wykrzykników. Dane demo już spełniały zasadę (sprawdzone, że test łapie „Pamiętaj o kreatynie!”).
 - [x] 86.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 87 — Ulepszenia (odporność, dziesiąty przegląd)
+
+Źródło: odporność (dziesiąty przegląd). Wcześniej w tym przeglądzie bez braków: audyt 4–7 (limit uwagi w `refresh_tiles`, `sparkle`, `status_valid_until`, `max_visible`, 400 ms i 6 s „Cofnij”, pola dotyku, „Wibracje”, najrzadszy odcień, stany brzegowe wykresów — wszystko pod testami); pokrycie (niepokryte tylko deklaracje Drift i nakładki na Supabase). Luka: test długich danych (etap 30) nie biegł przy tekście 200%, a 5.1 i 4.5 wymagają skalowania co najmniej do 200% z kafelkiem rosnącym zamiast ucinać. Ułożone 2026-12-09:
+
+- [x] 87.1 `long_data_test.dart`: 200-znakowe tytuły z emoji w 4 rozmiarach kafelków i 100 długich pozycji w „Na dziś” przy tekście 200% — bez przepełnień, wiersze ucinane wielokropkiem, „+N więcej” zgadza się z liczbą ukrytych. Przeszedł od razu (apka bez zmian).
+- [x] 87.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -819,7 +826,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty przegląd zamknięty etapami 83–85): Blokery (2026-12-09, bez zmian); audyt 1–3 (2026-12-09, etap 86: ton danych demo pod testem) — następny: audyt 4.1–4.4.
+Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty przegląd zamknięty etapami 83–85): Blokery (2026-12-09, bez zmian); audyt 1–3 (2026-12-09, etap 86: ton danych demo pod testem); audyt 4–7 (2026-12-09, bez braków); pokrycie (2026-12-09, bez luk w logice); odporność (2026-12-09, etap 87: długie dane przy tekście 200%) — następny: audyt 8–12.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1198,3 +1205,4 @@ Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty prze
 - 2026-12-09 · 85.1–85.2: etap 85 zamknięty — wszystkie testy apki przechodzą też w strefach Warszawy, Los Angeles, +14 i −11 (jeden test zakładał UTC; apka bez zmian). Na telefonie: nic.
 - 2026-12-09 · Koniec sesji: zamknięty ósmy przegląd źródeł (etapy 81–82) i dziewiąty (etapy 83–85). Poprawki w zachowaniu: (1) „Za godzinę” w powiadomieniu w dni zmiany czasu liczy ciszę nocną z godziny na zegarze (82.1); (2) seria „X dni z rzędu”, „ostatnie 7 dni” i tygodniowy wykres energii nie gubią ani nie dublują dnia po zmianie czasu, także w demo (83.1); (3) „Jutro” w powiadomieniu o rutynie przychodzi o tej samej godzinie na zegarze (83.2). Spójność: 16 nowych reguł analizatora (81), test pilnujący kluczy `--dart-define` (`dart fix` je usuwał), zakaz `Duration(days` w `lib/` (84); testy przechodzą w skrajnych strefach telefonu (85). Zablokowane: bez zmian. Na telefonie: tryb demo — kafelek z serią i 7 kropkami wygląda jak wcześniej; po kompilacji z `.env` logowanie Google i link do polityki prywatności działają; reszta dopiero w dni zmiany czasu (28.03 i 31.10.2027). `flutter test` 810, analyze czysto (backend nie ruszany).
 - 2026-12-09 · 86.1–86.2: etap 86 (audyt 1–3, dziesiąty przegląd) zamknięty — test tonu („zero poczucia winy”, bez wykrzykników) obejmuje też napisy w danych demo; dane demo już były w porządku, apka bez zmian. Na telefonie: nic.
+- 2026-12-09 · 87.1–87.2: etap 87 (odporność, dziesiąty przegląd) zamknięty — test: bardzo długie tytuły z emoji i 100 pozycji przy tekście 200% bez przepełnień, „+N więcej” liczy ukryte. Przeszedł od razu, apka bez zmian. Na telefonie (opcjonalnie): czcionka systemowa na maksimum — kafelek „Na dziś” pokazuje pełne wiersze i „+N więcej”, bez pasków przepełnienia.
