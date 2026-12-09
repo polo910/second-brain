@@ -69,6 +69,37 @@ void main() {
     await expectTargets(tester);
   });
 
+  testWidgets(
+    'AI not answering and no consent: inbox save at 200% (67.1–67.2)',
+    (tester) async {
+      final api = await pumpChat200(tester);
+      await send(tester, 'pomysł: apka do podlewania roślin z przypomnieniem');
+      await api.emit(tester, [
+        const ChatFailure('llm_unavailable', retryable: true),
+      ]);
+      await tester.pump();
+      expect(find.text('Asystent jest chwilowo niedostępny.'), findsOneWidget);
+      expect(find.text('Spróbuj ponownie'), findsOneWidget);
+      expect(find.text('Zapisz do Skrzynki'), findsOneWidget);
+      await expectTargets(tester);
+
+      await send(tester, 'kupić wodę');
+      await api.emit(tester, [const ChatFailure('consent_required')]);
+      await tester.pump();
+      expect(find.text('Zapisz do Skrzynki'), findsNWidgets(2));
+      await tester.tap(find.text('Zapisz do Skrzynki').last);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+      expect(
+        find.text('Zapisane w Skrzynce — posortuję później'),
+        findsOneWidget,
+      );
+      await expectTargets(tester);
+    },
+  );
+
   testWidgets('confirmation buttons and "Zgłoś" at 200%', (tester) async {
     final api = await pumpChat200(tester);
     await send(tester, 'schowaj siłownię');

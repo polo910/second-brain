@@ -671,6 +671,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 69.1 `quietHoursNote` w `tools.ts`: wynik `add_items`, `update_item`, `create_routine`, `update_routine` ma `quiet_hours_note`, gdy godzina HH:MM wypada w ciszy (także przez północ), z poleceniem przekazania użytkownikowi. Testy Deno: granice 22:30/7:30, pory dnia bez notki, cisza w dzień, cztery narzędzia na bazie.
 - [x] 69.2 Audyt 12 i podsumowanie etapu w Dzienniku.
 
+## Etap 70 — Ulepszenia (punkty „Na telefonie” z Dziennika, szósty przegląd)
+
+Źródło: punkty „Na telefonie” od etapu 59 (szósty przegląd). Wpisy 60–66 wymagają konta, dwóch urządzeń albo modelu (synchronizacja, odświeżanie tekstu, odcienie, cisza nocna) — logika jest pod testami Deno i SQL. Testem widgetu da się zabezpieczyć nowe przyciski czatu z 67.1–67.2. Ułożone 2026-12-09:
+
+- [x] 70.1 Czat przy tekście 200%: „Asystent jest chwilowo niedostępny.” z „Spróbuj ponownie” i „Zapisz do Skrzynki”, potem odmowa bez zgody z „Zapisz do Skrzynki” i napisem „posortuję później” — bez przepełnień, pola dotyku ≥ 48 pt. Test przeszedł od razu.
+- [x] 70.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -697,7 +704,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd zamknięty etapami 59–65): Blokery (2026-12-09, bez braków); audyt specyfikacji 4.1–4.4 (etap 66: aktywność kafelków z metryk i spiżarni); audyt 1–3 (etap 67: Skrzynka, gdy AI nie odpowiada); audyt 4.5–7 (etap 68: odcień nowego kafelka; 7 bez braków); audyt 8–11 (etap 69: uprzedzenie o ciszy nocnej; 8, 9–9.1, 10.6 bez braków) ; audyt 12 bez braków — audyt specyfikacji w szóstym przeglądzie zamknięty; następny: punkty „Na telefonie” z Dziennika.
+Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd zamknięty etapami 59–65): Blokery (2026-12-09, bez braków); audyt specyfikacji 4.1–4.4 (etap 66: aktywność kafelków z metryk i spiżarni); audyt 1–3 (etap 67: Skrzynka, gdy AI nie odpowiada); audyt 4.5–7 (etap 68: odcień nowego kafelka; 7 bez braków); audyt 8–11 (etap 69: uprzedzenie o ciszy nocnej; 8, 9–9.1, 10.6 bez braków) ; audyt 12 bez braków — audyt specyfikacji w szóstym przeglądzie zamknięty; punkty „Na telefonie” (etap 70: przyciski czatu przy 200%) — następny: pokrycie testami.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1050,3 +1057,4 @@ Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd z
 - 2026-12-09 · 68.2: etap 68 (audyt 4.5–7, szósty przegląd) zamknięty; audyt 7 bez braków (seria bez zera i z „5 z ostatnich 7 dni”, 0/1 pomiar, najwyżej 3 podpisy, wyrastanie 500 ms, kulka suwaka z 8 ścian, `LowPolyPalette` 6/12/18%). Na telefonie: wpis 68.1.
 - 2026-12-09 · 69.1: AI uprzedza, gdy podana godzina wypada w ciszy nocnej (11) — narzędzia zwracają `quiet_hours_note` liczone w kodzie (wcześniej zależało to tylko od tego, czy model sam zauważy godziny ciszy w kontekście). Na telefonie (z kontem): „przypomnij mi o 23:00 wyjąć pranie” → odpowiedź mówi, że to w ciszy nocnej i przypomnienie i tak przyjdzie; „o 18:00” bez tej uwagi.
 - 2026-12-09 · 69.2: etap 69 (audyt 8–12, szósty przegląd) zamknięty; 12 bez braków (zgoda, „Asystent AI”, filtr zdrowia, eksport i usunięcie, „Zgłoś”, logi bez treści, limity; zdjęcia pobiera serwer, więc nie ma podpisanych linków do zdjęć). Na telefonie: wpis 69.1.
+- 2026-12-09 · 70.1–70.2: etap 70 (punkty „Na telefonie”, szósty przegląd) zamknięty — test czatu przy tekście 200% dla nowych przycisków Skrzynki (gdy AI nie odpowiada i bez zgody); przeszedł od razu. Na telefonie: nic nowego.
