@@ -480,8 +480,8 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 43.1 `claim_digests` (SQL): zwraca tylko należne podsumowania (`source_type = 'digest'`, `fire_at <= now()`, niewysłane, < 3 prób), najwyżej `p_limit`, najstarsze pierwsze; drugi wywołanie nie zwraca tych samych; spóźnione o > 12 h są zdejmowane bez zwracania; niedostępne dla `authenticated`. Test SQL.
 - [x] 43.2 `daily_digest` partiami (8.2 „Limity”): przy 25 użytkownikach z należnym podsumowaniem jeden przebieg obsługuje 20, następny pozostałych 5, nikt nie dostaje dwóch. Test Deno.
 - [x] 43.3 `refresh_tiles` partiami: przy 25 użytkownikach z kafelkami do odświeżenia jeden przebieg woła model dla najwyżej 20, następny dla reszty. Test Deno.
-- [ ] 43.4 Terminy w dowolnej strefie (8.2 pkt 9): `digestAt` i `nextRefreshAt` w dniu zmiany czasu (wiosna i jesień, Warszawa) oraz w strefach z przesunięciem 30 i 45 minut (Adelaide, Kathmandu, Chatham) dają właściwą godzinę lokalną. Test Deno (jednostkowy).
-- [ ] 43.5 Podsumowanie etapu w Dzienniku.
+- [x] 43.4 Terminy w dowolnej strefie (8.2 pkt 9): `digestAt` i `nextRefreshAt` w dniu zmiany czasu (wiosna i jesień, Warszawa) oraz w strefach z przesunięciem 30 i 45 minut (Adelaide, Kathmandu, Chatham) dają właściwą godzinę lokalną. Test Deno (jednostkowy).
+- [x] 43.5 Podsumowanie etapu w Dzienniku.
 
 ## Blokery
 
@@ -800,3 +800,5 @@ Przejrzane źródła (od nowa, 2026-12-09): Blokery (2026-12-09, nic w samym kod
 - 2026-12-09 · 43.1: test SQL `claim_digests` — tylko należne podsumowania, najstarsze pierwsze, najwyżej `p_limit`, bez powtórzeń, spóźnione o > 12 h zamykane bez próby, niedostępne dla użytkownika. Przeszedł (funkcja była dobra). Na telefonie: nic.
 - 2026-12-09 · 43.2: test Deno — `daily_digest` przy 25 należnych podsumowaniach obsługuje 20, następny przebieg 5, każdy dostaje jedno. Przeszedł. Na telefonie: nic.
 - 2026-12-09 · 43.3: test Deno — `refresh_tiles` przy 25 użytkownikach woła model dla 20, reszta w następnym przebiegu. Przeszedł. Na telefonie: nic.
+- 2026-12-09 · 43.4: testy Deno — `digestAt` i `nextRefreshAt` w dniu zmiany czasu (Warszawa: luka wiosną, powtórzona godzina jesienią) oraz w Adelaide (+10:30/+9:30), Kathmandu (+5:45) i Chatham (+13:45/+12:45) dają właściwą godzinę lokalną. Przeszły od razu. Na telefonie: nic.
+- 2026-12-09 · 43.5: etap 43 (audyt 8.1–8.3, trzeci przegląd) zamknięty — harmonogram z 8.2 pkt 9 (`claim_digests`, partie po 20 w `daily_digest` i `refresh_tiles`, terminy w dowolnej strefie) jest pod testami; błędów w kodzie nie znaleziono. Na telefonie: nic nowego.

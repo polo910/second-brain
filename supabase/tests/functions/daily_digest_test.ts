@@ -155,3 +155,20 @@ dbTest("batches of 20 users per run (spec 8.2 limits); the rest next run, nobody
   for (const u of users) assertEquals(pushFor(first.fcm, u).length + pushFor(second.fcm, u).length, 1);
   assertEquals(pushed((await run(sql)).fcm).length, 0);
 });
+
+Deno.test("digest time in any zone: DST change days, 30- and 45-minute offsets (spec 8.2 pkt 9)", () => {
+  const at = (timezone: string, time: string, day: string) =>
+    digestAt({ timezone, evening_digest_at: time }, day).toISOString();
+  // Warsaw: the days the clocks change, and a time inside the spring gap / autumn repeat.
+  assertEquals(at("Europe/Warsaw", "20:00:00", "2027-10-31"), "2027-10-31T19:00:00.000Z");
+  assertEquals(at("Europe/Warsaw", "02:30:00", "2027-03-28"), "2027-03-28T01:30:00.000Z"); // 03:30 local, after the gap
+  assertEquals(at("Europe/Warsaw", "02:30:00", "2027-10-31"), "2027-10-31T00:30:00.000Z"); // first of the two 02:30
+  // Adelaide (+10:30 summer, +9:30 winter), also on its DST start day.
+  assertEquals(at("Australia/Adelaide", "21:00:00", "2026-12-10"), "2026-12-10T10:30:00.000Z");
+  assertEquals(at("Australia/Adelaide", "21:00:00", "2027-07-01"), "2027-07-01T11:30:00.000Z");
+  assertEquals(at("Australia/Adelaide", "21:00:00", "2027-10-03"), "2027-10-03T10:30:00.000Z");
+  // Kathmandu (+5:45), Chatham (+13:45 summer, +12:45 winter).
+  assertEquals(at("Asia/Kathmandu", "20:00:00", "2026-12-10"), "2026-12-10T14:15:00.000Z");
+  assertEquals(at("Pacific/Chatham", "21:00:00", "2026-12-10"), "2026-12-10T07:15:00.000Z");
+  assertEquals(at("Pacific/Chatham", "21:00:00", "2027-07-01"), "2027-07-01T08:15:00.000Z");
+});

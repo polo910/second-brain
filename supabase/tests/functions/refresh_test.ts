@@ -240,3 +240,16 @@ dbTest("batches of 20 users per run (spec 8.2 limits); the rest next run", async
   assertEquals([second.users, provider.requests.length], [5, 25]);
   assertEquals((await runRefresh({ admin: pgDb(sql, null), provider, now: () => new Date() })).users, 0);
 });
+
+Deno.test("planned refresh times in any zone: DST change days, 45-minute offsets (spec 8.2 pkt 9)", () => {
+  const next = (timezone: string, now: string) =>
+    nextRefreshAt({ ...warsaw, timezone }, new Date(now)).toISOString();
+  // Warsaw 01:30 CET on the spring day → 08:00 CEST; 01:00 CEST on the autumn day → 08:00 CET.
+  assertEquals(next("Europe/Warsaw", "2027-03-28T00:30:00Z"), "2027-03-28T06:00:00.000Z");
+  assertEquals(next("Europe/Warsaw", "2027-10-30T23:00:00Z"), "2027-10-31T07:00:00.000Z");
+  // Kathmandu 05:45 → 08:00 local; Chatham 13:45 → 20:45 local (15 min before the digest).
+  assertEquals(next("Asia/Kathmandu", "2026-12-10T00:00:00Z"), "2026-12-10T02:15:00.000Z");
+  assertEquals(next("Pacific/Chatham", "2026-12-10T00:00:00Z"), "2026-12-10T07:00:00.000Z");
+  // Adelaide 21:00 local (after the last slot) → tomorrow 08:00 local.
+  assertEquals(next("Australia/Adelaide", "2026-12-10T10:30:00Z"), "2026-12-10T21:30:00.000Z");
+});
