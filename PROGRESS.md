@@ -439,9 +439,11 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 - 2026-11-24 · Uwaga do specyfikacji (8.6 / 9.2): `routine_logs` nie ma `updated_at` ani `deleted_at`, a 8.6 mówi, że usuwanie jest zawsze miękkie. Odznaczenie rutyny (usunięcie logu) nie da się więc zsynchronizować zwykłym upsertem; pobieranie logów idzie po `done_at`. Do decyzji: dodać `deleted_at`/`updated_at` do `routine_logs` albo synchronizować odznaczenie osobnym wywołaniem.
 
+- 2026-12-09 · Sprzeczność w spec (do decyzji właściciela, nie blokuje): 9.2 podaje wyzwalacz `extensions.moddatetime(updated_at)`, który każdej zmianie daje `now()`, a 8.6 wymaga „wygrywa nowszy `updated_at`” — z `moddatetime` wygrywa ostatnia wysłana zmiana. Od 36.1 migracja `20261209000000_newer_wins.sql` podmienia funkcję wyzwalacza (ta sama nazwa `set_updated_at`, rozszerzenie zostaje) na `public.set_updated_at`, która pomija starsze łatki. Jeśli ma zostać dosłownie 9.2 — usunąć tę migrację i pole `updated_at` z łatek w `LocalDb.enqueue`.
+
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09).
+Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09), 8.1–8.3 (2026-12-09, tylko test przepływu 8.3), 8.4–8.6 (2026-12-09), 9–9.2 (2026-12-09, bez braków; sprzeczność wyzwalacza `updated_at` 9.2↔8.6 w Blokerach).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
