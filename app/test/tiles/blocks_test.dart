@@ -703,6 +703,31 @@ void main() {
       );
     });
 
+    test('painter: line 2.5–3 pt with round caps and joins (34.2)', () {
+      final painter = ChartLinePainter(
+        values: const [1, 3, 2, 4],
+        shades: const [Color(0xFF111111), Color(0xFF222222), Color(0xFF333333)],
+        line: const Color(0xFF000000),
+      );
+      final strokes = <Paint>[];
+      expect(
+        (Canvas canvas) => painter.paint(canvas, const Size(100, 50)),
+        paints..everything((method, args) {
+          if (method == #drawPath && args[1] is Paint) {
+            final paint = args[1] as Paint;
+            if (paint.style == PaintingStyle.stroke) strokes.add(paint);
+          }
+          return true;
+        }),
+      );
+      expect(strokes, isNotEmpty);
+      for (final p in strokes) {
+        expect(p.strokeWidth, inInclusiveRange(2.5, 3));
+        expect(p.strokeCap, StrokeCap.round);
+        expect(p.strokeJoin, StrokeJoin.round);
+      }
+    });
+
     test('painter: grows from the base, shades follow the slope', () {
       final painter = ChartLinePainter(
         values: const [1, 2, 2, 1],
