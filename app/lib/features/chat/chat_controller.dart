@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -88,6 +89,22 @@ class ChatEntry {
   );
 }
 
+/// Longest message the server takes, in UTF-16 code units (chat.ts
+/// `textMax`); the text field counts characters, so emoji could pass it.
+const chatTextMax = 2000;
+
+/// [text] cut to [chatTextMax] code units between characters as people
+/// see them (never inside an emoji).
+String fitChatText(String text) {
+  if (text.length <= chatTextMax) return text;
+  final out = StringBuffer();
+  for (final c in text.characters) {
+    if (out.length + c.length > chatTextMax) break;
+    out.write(c);
+  }
+  return out.toString();
+}
+
 /// Chat of this app session. Messages live in memory; the server keeps the
 /// history the model sees (spec 10.3).
 class ChatController extends Notifier<List<ChatEntry>> {
@@ -118,7 +135,7 @@ class ChatController extends Notifier<List<ChatEntry>> {
   /// Sends [text]; [tileId] when opened from a tile ("Powiedz AI", 4.6);
   /// [mode] `onboarding` for the first talk (10.6).
   void send(String text, {String? tileId, String mode = 'chat'}) {
-    final t = text.trim();
+    final t = fitChatText(text.trim());
     if (t.isEmpty || busy) return;
     state = [...state, ChatEntry(id: _uuid.v4(), fromUser: true, text: t)];
     _ask(
@@ -141,7 +158,7 @@ class ChatController extends Notifier<List<ChatEntry>> {
     final waitId = _uuid.v4();
     state = [
       ...state,
-      ChatEntry(id: entryId, fromUser: true, text: text.trim()),
+      ChatEntry(id: entryId, fromUser: true, text: fitChatText(text.trim())),
       ChatEntry(id: waitId, fromUser: false, streaming: true),
     ];
     try {
@@ -159,7 +176,7 @@ class ChatController extends Notifier<List<ChatEntry>> {
       _ask(
         ChatRequest(
           clientMsgId: _uuid.v4(),
-          text: text.trim().isEmpty ? null : text.trim(),
+          text: text.trim().isEmpty ? null : fitChatText(text.trim()),
           tileId: tileId,
           imagePath: path,
         ),
