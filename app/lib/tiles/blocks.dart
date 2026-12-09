@@ -797,6 +797,13 @@ class WeekBarsBlock extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final tokens = AppColors.of(context);
     final palette = LowPolyPalette(tokens.tint(tint), dark: tokens.isDark);
+    Widget bars(double grow) => CustomPaint(
+      painter: WeekBarsPainter(
+        values: [for (final p in data.points) p.value],
+        shades: palette.shades,
+        grow: grow,
+      ),
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -810,12 +817,15 @@ class WeekBarsBlock extends StatelessWidget {
         SizedBox(
           width: 112,
           height: 36,
-          child: CustomPaint(
-            painter: WeekBarsPainter(
-              values: [for (final p in data.points) p.value],
-              shades: palette.shades,
-            ),
-          ),
+          // Grows from the base with a spring, like the line chart (spec 7).
+          child: MediaQuery.disableAnimationsOf(context)
+              ? bars(1)
+              : TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: ChartLineBlock.growDuration,
+                  curve: Curves.easeOutBack,
+                  builder: (_, grow, _) => bars(grow),
+                ),
         ),
       ],
     );

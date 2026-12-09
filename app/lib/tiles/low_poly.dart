@@ -284,10 +284,13 @@ class ChartLinePainter extends CustomPainter {
 /// 7 low crystal bars with cut tops (spec 7, `chart` week_bars): the left
 /// facet lighter, the right darker. A day without a value is a low stub.
 class WeekBarsPainter extends CustomPainter {
-  WeekBarsPainter({required this.values, required this.shades});
+  WeekBarsPainter({required this.values, required this.shades, this.grow = 1});
 
   final List<double> values;
   final List<Color> shades;
+
+  /// Entry animation 0..1 (spring may overshoot): bars grow from the base.
+  final double grow;
 
   static const stub = 3.0;
 
@@ -304,7 +307,8 @@ class WeekBarsPainter extends CustomPainter {
               ? stub
               : math.max(stub, size.height * values[i] / hi);
           final left = i * slot + (slot - width) / 2;
-          return Rect.fromLTWH(left, size.height - h, width, h);
+          final grown = h * math.max(0, grow);
+          return Rect.fromLTWH(left, size.height - grown, width, grown);
         }(),
     ];
   }
@@ -340,7 +344,9 @@ class WeekBarsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(WeekBarsPainter old) =>
-      !listEquals(old.values, values) || !listEquals(old.shades, shades);
+      !listEquals(old.values, values) ||
+      !listEquals(old.shades, shades) ||
+      old.grow != grow;
 }
 
 /// A row of small hexagon pebbles for the last 7 days (spec 7, `stat`

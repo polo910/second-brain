@@ -395,6 +395,14 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 33.3 Odcień kafelka nie zmienia się przy przeciąganiu, przyciskach „Przesuń wyżej/niżej” ani zmianie rozmiaru. Test. Spec 6
 - [x] 33.4 Podsumowanie etapu w Dzienniku.
 
+## Etap 34 — Ulepszenia (audyt specyfikacji 7, drugi przegląd)
+
+Źródło: audyt 7 (drugi przegląd). Wykres liniowy (wyrastanie, sześciokąt przy 1 pomiarze, zachęta przy 0, odcienie wg nachylenia, opis dla czytnika), pasek, kropla, suwak-kryształ, seria bez zera i paleta są pod testami. Braki:
+
+- [x] 34.1 Słupki tygodnia „wyrastają” od dołu sprężyną (500 ms, jak wykres liniowy); przy ograniczonym ruchu od razu w pełnej wysokości. Test malarza i widgetu. Spec 7
+- [ ] 34.2 Wykres liniowy: linia ma zaokrąglone łączenia (nie tylko końcówki), grubość 2,5–3 pt; test malarza. Spec 7
+- [ ] 34.3 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -419,7 +427,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09).
+Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kodzie); audyt specyfikacji: 5.2 (2026-12-08, bez braków), 4.5–4.6 (2026-12-08), 5.3–5.4 (2026-12-08), 6 (2026-12-09), 7 (2026-12-09).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -676,3 +684,4 @@ Przejrzane źródła (od nowa, 2026-12-08): Blokery (2026-12-08, nic w samym kod
 - 2026-12-09 · 33.2: strażnik `token_colors_test.dart` — brak literałów kolorów poza `lib/theme/` (wyjątek: białe odblaski kryształu i bąbelków); na pulpicie i w panelu (Pudrowy, Ciemny) każdy tekst jest w `text`/`textMuted`/`accentStrong`/`onAccent`. Znalezione: wybrany rozmiar („Duży”) w panelu miał tekst w kolorze `surface` na `accentStrong` (domyślne Material) — teraz wybrany segment to wypełnienie `accent` z tekstem `onAccent`, niewybrane w `text` (motyw, więc wszędzie). Goldeny panelu kafelka odświeżone (7 plików). Na telefonie: panel kafelka → Rozmiar, wybrany segment w każdym motywie (jasny akcent, ciemny napis).
 - 2026-12-09 · 33.3: test — odcienie wszystkich kafelków bez zmian po „Przesuń niżej”, zmianie rozmiaru na Mały i przeciągnięciu Siłowni na inne miejsce (także odcień w narysowanym kafelku). Poprawka niepotrzebna. Na telefonie: nic nowego.
 - 2026-12-09 · 33.4: etap 33 (audyt 6, drugi przegląd) zamknięty — naprawione: wybrany segment rozmiaru w panelu (tekst `surface` na `accentStrong` → `onAccent` na `accent`); pod testami: płynna zmiana motywu na rysowanych kafelkach, kolory tylko z tokenów, tekst tylko w kolorach tekstowych, odcień stały przy przestawianiu. Na telefonie: zmiana motywu przy widocznym pulpicie (szczególnie jasny ↔ Ciemny: cień → poświata w połowie przejścia), wybrany rozmiar w panelu we wszystkich motywach.
+- 2026-12-09 · 34.1: słupki tygodnia (Energia, treningi) nie miały animacji wejścia — teraz wyrastają od podstawy sprężyną 500 ms (`WeekBarsPainter.grow`, ta sama krzywa co wykres liniowy); przy ograniczonym ruchu od razu pełne. Golden po zakończeniu wzrostu bez zmian. Na telefonie: otwarcie apki / panelu Energia — słupki wyrastają razem z wykresem Siłowni, lekkie przestrzelenie na końcu.

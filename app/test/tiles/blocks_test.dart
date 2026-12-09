@@ -809,6 +809,61 @@ void main() {
       expect(bars[1].height, WeekBarsPainter.stub);
     });
 
+    testWidgets('week bars grow from the base with a spring (34.1)', (
+      tester,
+    ) async {
+      final block = buildBlock(
+        tile: tileWith(),
+        block: const Block(type: BlockType.chart, variant: 'week_bars'),
+        size: TileSize.medium,
+        now: now,
+        data: week,
+      );
+      WeekBarsPainter painter() => tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((p) => p.painter)
+          .whereType<WeekBarsPainter>()
+          .single;
+      await pumpBlock(tester, block);
+      expect(painter().grow, 0);
+      await tester.pump(ChartLineBlock.growDuration * 0.5);
+      expect(painter().grow, inExclusiveRange(0.3, 1.2));
+      await tester.pump(ChartLineBlock.growDuration);
+      expect(painter().grow, 1);
+
+      final grown = WeekBarsPainter(
+        values: [for (final p in week.points) p.value],
+        shades: const [Color(0xFF111111), Color(0xFF222222), Color(0xFF333333)],
+        grow: 0.5,
+      ).bars(const Size(70, 30));
+      expect(grown[5].height, 15);
+      expect(grown[5].bottom, 30, reason: 'grows from the base');
+    });
+
+    testWidgets('week bars: reduced motion shows them at once', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpBlock(
+        tester,
+        buildBlock(
+          tile: tileWith(),
+          block: const Block(type: BlockType.chart, variant: 'week_bars'),
+          size: TileSize.medium,
+          now: now,
+          data: week,
+        ),
+      );
+      final painter = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((p) => p.painter)
+          .whereType<WeekBarsPainter>()
+          .single;
+      expect(painter.grow, 1);
+    });
+
     testWidgets('stat number: value with unit and label', (tester) async {
       await pumpBlock(
         tester,
@@ -937,6 +992,8 @@ void main() {
           ),
         ),
       );
+      // Bars finish growing first (34.1).
+      await tester.pump(ChartLineBlock.growDuration);
       await expectLater(
         find.byType(Scaffold),
         matchesGoldenFile('goldens/week_bars_stat_slider.png'),
