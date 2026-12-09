@@ -585,6 +585,14 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 57.1 Reguła `avoid_dynamic_calls` włączona, jedyne wywołanie na `dynamic` (test zapisu offline) z typem. Test: reguła w `structure_test.dart`; analizator czysty.
 - [x] 57.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 58 — Ulepszenia (odporność, czwarty przegląd)
+
+Źródło: odporność (czwarty przegląd). Brak sieci, przerwana synchronizacja, długie tytuły, 100 pozycji, emoji, skrajne strefy czasu, czat i „Wrzuć coś…” są pod testami (etapy 30, 41, 53). Bez testu skrajnych danych był ekran „Co o mnie pamiętasz” (fakt do 300 znaków, do 50 faktów w kontekście, okno usuwania pokazuje cały fakt) i ekran powitalny (długie imię). Ułożone 2026-12-09:
+
+- [x] 58.1 „Co o mnie pamiętasz”: 60 faktów po 300 znaków z emoji przy tekście 200% — bez błędów układu, ostatni fakt osiągalny przewijaniem, okno „Usunąć ten fakt?” z całym faktem mieści się i da się w nim nacisnąć „Usuń”. Test widgetu.
+- [x] 58.2 Ekran powitalny: bardzo długie imię z emoji przy tekście 200% — bez błędów układu, przycisk dalej osiągalny, imię zapisane bez obcięcia w środku emoji. Test widgetu.
+- [x] 58.3 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -611,7 +619,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, czwarty przegląd, 2026-12-09): Blokery (2026-12-09, czwarty przegląd → etap 55: podgląd na ekranie strojenia fizyki); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.1–8.6, 9–9.2, 10.1–10.2, 11 (2026-12-09, czwarty przegląd, bez braków — spec bez zmian od trzeciego przeglądu, pozycje sprawdzone w kodzie i testach; dopisany tylko przypadek 204 w teście `account`), 10.3–10.6 (2026-12-09, czwarty przegląd → etap 56: test treści promptów 10.5–10.6), 12 (2026-12-09, czwarty przegląd, bez braków — link eksportu 15 min zamiast 60 s to zapisana decyzja z 2026-11-30); pokrycie testami (2026-12-09, czwarty przegląd → etap 54); punkty „Na telefonie” (2026-12-09, czwarty przegląd, bez braków — od etapu 38 pod testami, nowe z 48.1 i 55.1 też); spójność (2026-12-09, czwarty przegląd → etap 57); wydajność (2026-12-09, czwarty przegląd: przewijanie, panel, dotyk, przeciąganie i odhaczanie już z licznikami buildów — bez braków).
+Przejrzane źródła (od nowa, czwarty przegląd, 2026-12-09): Blokery (2026-12-09, czwarty przegląd → etap 55: podgląd na ekranie strojenia fizyki); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.1–8.6, 9–9.2, 10.1–10.2, 11 (2026-12-09, czwarty przegląd, bez braków — spec bez zmian od trzeciego przeglądu, pozycje sprawdzone w kodzie i testach; dopisany tylko przypadek 204 w teście `account`), 10.3–10.6 (2026-12-09, czwarty przegląd → etap 56: test treści promptów 10.5–10.6), 12 (2026-12-09, czwarty przegląd, bez braków — link eksportu 15 min zamiast 60 s to zapisana decyzja z 2026-11-30); pokrycie testami (2026-12-09, czwarty przegląd → etap 54); punkty „Na telefonie” (2026-12-09, czwarty przegląd, bez braków — od etapu 38 pod testami, nowe z 48.1 i 55.1 też); spójność (2026-12-09, czwarty przegląd → etap 57); odporność (2026-12-09, czwarty przegląd → etap 58); wydajność (2026-12-09, czwarty przegląd: przewijanie, panel, dotyk, przeciąganie i odhaczanie już z licznikami buildów — bez braków).
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -936,3 +944,6 @@ Przejrzane źródła (od nowa, czwarty przegląd, 2026-12-09): Blokery (2026-12-
 - 2026-12-09 · 56.2: etap 56 (audyt 10.3–10.6, czwarty przegląd) zamknięty. Na telefonie: nic (z kluczem API: „ułóż mi plan dnia” — czasy z „~” i jedna propozycja ulepszenia).
 - 2026-12-09 · 57.1: reguła analizatora `avoid_dynamic_calls` włączona (pilnowana w `structure_test.dart`), jedyne wywołanie na `dynamic` w teście zapisu offline dostało typ. Na telefonie: nic.
 - 2026-12-09 · 57.2: etap 57 (spójność, czwarty przegląd) zamknięty. Na telefonie: nic.
+- 2026-12-09 · 58.1: test „Co o mnie pamiętasz” — 60 faktów po ~290 znaków z emoji przy tekście 200%: bez błędów układu, ostatni fakt osiągalny przewijaniem, okno „Usunąć ten fakt?” z całym faktem mieści się, „Usuń” działa. Przeszedł od razu. Na telefonie: nic.
+- 2026-12-09 · 58.2: test ekranu powitalnego — 120-znakowe imię z emoji rodziny przy tekście 200% na małym ekranie: pole przycina do 40 znaków bez rozcinania emoji, „Dalej” osiągalne, bez błędów układu. Przeszedł od razu. Na telefonie: nic.
+- 2026-12-09 · 58.3: etap 58 (odporność, czwarty przegląd) zamknięty — bez zmian w kodzie apki, tylko testy. Na telefonie: nic.

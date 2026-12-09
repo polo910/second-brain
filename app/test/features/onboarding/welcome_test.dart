@@ -105,4 +105,42 @@ void main() {
       expect(api.requests.single.toJson()['mode'], 'onboarding');
     },
   );
+
+  testWidgets('a very long name with emoji at 200% text: limited to 40 '
+      'characters without splitting an emoji, "Dalej" still reachable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpThemed(tester, const WelcomeScreen(), textScale: 2);
+    expect(tester.takeException(), isNull);
+
+    // The intro text takes most of the screen at 200%; scroll to the field.
+    await tester.scrollUntilVisible(
+      find.byType(TextField),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // 30 × "Ola👨‍👩‍👧" = 120 visible characters (a family emoji is one).
+    await tester.enterText(find.byType(TextField), 'Ola👨‍👩‍👧' * 30);
+    await tester.pump();
+    final name = tester
+        .widget<TextField>(find.byType(TextField))
+        .controller!
+        .text;
+    expect(name.characters.length, 40);
+    expect(name, ('Ola👨‍👩‍👧' * 10));
+    expect(tester.takeException(), isNull);
+
+    final next = find.text('Dalej');
+    await tester.scrollUntilVisible(
+      next,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(next.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -30,12 +30,14 @@ Future<FakeMemoryApi> pumpMemory(
   WidgetTester tester,
   List<MemoryFact> facts, {
   bool failList = false,
+  double textScale = 1,
 }) async {
   final api = FakeMemoryApi(facts)..failList = failList;
   await pumpThemed(
     tester,
     const MemoryScreen(),
     overrides: [memoryApiProvider.overrideWithValue(api)],
+    textScale: textScale,
   );
   await tester.pumpAndSettle();
   return api;
@@ -100,5 +102,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ma psa Burka'), findsOneWidget);
     expect(find.textContaining('Nie udało się'), findsOneWidget);
+  });
+
+  testWidgets('60 facts of 300 characters with emoji at 200% text: the '
+      'list scrolls to the last one and the delete dialog fits', (
+    tester,
+  ) async {
+    // remember_fact accepts up to 300 characters (tools.ts).
+    String long(int i) {
+      final head = 'Fakt $i 🐕‍🦺 ';
+      return head + 'bardzo długi opis 🧠 ' * 13;
+    }
+
+    final facts = [
+      for (var i = 0; i < 60; i++) MemoryFact(id: 'f$i', fact: long(i)),
+    ];
+    expect(
+      facts.every((f) => f.fact.length > 270 && f.fact.length <= 300),
+      isTrue,
+    );
+    final api = await pumpMemory(tester, facts, textScale: 2);
+    expect(tester.takeException(), isNull);
+
+    final last = find.textContaining('Fakt 59 ');
+    await tester.scrollUntilVisible(last, 500, maxScrolls: 400);
+    await tester.pumpAndSettle();
+    expect(last, findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final tile = find.ancestor(of: last, matching: find.byType(ListTile));
+    await tester.tap(
+      find.descendant(of: tile, matching: find.byTooltip('Usuń')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Usunąć ten fakt?'), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'dialog overflowed');
+
+    final confirm = find.widgetWithText(FilledButton, 'Usuń');
+    await tester.ensureVisible(confirm);
+    await tester.pumpAndSettle();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(api.deleted, ['f59']);
+    expect(tester.takeException(), isNull);
   });
 }
