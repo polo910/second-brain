@@ -45,7 +45,7 @@ void main() {
     });
 
     await db.patchRow('items', 'i1', {
-      'done_at': DateTime.utc(2026, 11, 24, 9).toIso8601String(),
+      'done_at': DateTime(2026, 11, 24, 9).toUtc().toIso8601String(),
     });
     await pumpEventQueue();
     expect(store.saved.last['today_done'], 1);
@@ -62,7 +62,7 @@ void main() {
       'user_id': 'u',
       'routine_id': 'r1',
       'done_on': '2026-11-24',
-      'done_at': DateTime.utc(2026, 11, 24, 9).toIso8601String(),
+      'done_at': DateTime(2026, 11, 24, 9).toUtc().toIso8601String(),
     });
     await pumpEventQueue();
     expect(store.saved.last, {

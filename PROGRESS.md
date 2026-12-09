@@ -779,6 +779,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 84.1 Test w `structure_test.dart`: żaden plik w `lib/` nie zawiera `Duration(days`; dane demo przez `shiftDays`. Test najpierw nie przechodził.
 - [x] 84.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 85 — Ulepszenia (odporność: strefa telefonu, dziewiąty przegląd)
+
+Źródło: odporność, ciąg dalszy po etapie 83 (wydajność w dziewiątym przeglądzie bez braków: nowy kod z 82–84 to tanie obliczenia, sprawdzenie zegara pod licznikiem z 77.1). Testy apki chodzą domyślnie w UTC; cały zestaw puszczony w skrajnych strefach telefonu: `Europe/Warsaw`, `Pacific/Kiritimati` (+14), `Pacific/Pago_Pago` (−11) — zielony; `America/Los_Angeles` — 1 test nie przechodził. Przyczyna w teście, nie w apce: odhaczenie o 09:00 UTC to w Los Angeles 01:00, czyli jeszcze poprzednia doba użytkownika (przed 04:00), więc zadanie słusznie znikało z „Na dziś”. Ułożone 2026-12-09:
+
+- [x] 85.1 `today_widget_test.dart`: godzina odhaczenia podana w czasie lokalnym (jak `now` w testach), nie w UTC. Test: przechodzi w UTC, `America/Los_Angeles`, `Pacific/Kiritimati`, `Pacific/Pago_Pago`; cały zestaw zielony w `Pacific/Pago_Pago`.
+- [x] 85.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -805,7 +812,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, dziewiąty przegląd, 2026-12-09; ósmy przegląd zamknięty etapami 79–82): Blokery (2026-12-09, bez zmian — Sentry, strojenie fizyki i identyfikatory sklepów wymagają konta, telefonu albo decyzji właściciela); audyt 1–7 (2026-12-09, bez braków); pokrycie (2026-12-09, bez luk w logice); odporność (2026-12-09, etap 83: dni przy zmianie czasu); audyt 8–12 (2026-12-09, bez braków); punkty „Na telefonie” (2026-12-09, bez braków); spójność (2026-12-09, etap 84: bez `Duration(days` w `lib/`) — następny: wydajność, potem od nowa (dziesiąty przegląd).
+Przejrzane źródła (od nowa, dziewiąty przegląd, 2026-12-09; ósmy przegląd zamknięty etapami 79–82): Blokery (2026-12-09, bez zmian — Sentry, strojenie fizyki i identyfikatory sklepów wymagają konta, telefonu albo decyzji właściciela); audyt 1–7 (2026-12-09, bez braków); pokrycie (2026-12-09, bez luk w logice); odporność (2026-12-09, etap 83: dni przy zmianie czasu); audyt 8–12 (2026-12-09, bez braków); punkty „Na telefonie” (2026-12-09, bez braków); spójność (2026-12-09, etap 84: bez `Duration(days` w `lib/`); wydajność (2026-12-09, bez braków); odporność — testy w strefach telefonu (2026-12-09, etap 85) — dziewiąty przegląd zamknięty, następny: od nowa (dziesiąty przegląd), zacząć od Blokerów.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1181,3 +1188,4 @@ Przejrzane źródła (od nowa, dziewiąty przegląd, 2026-12-09; ósmy przegląd
 - 2026-12-09 · 83.1: seria „X dni z rzędu”, „ostatnie 7 dni” i tygodniowy wykres energii nie gubią ani nie dublują dnia po zmianie czasu (wcześniej przez tydzień po 28.03 dzień 28.03 wypadał, a 27.03 liczył się dwa razy — także w trybie demo). Test najpierw nie przechodził (z `TZ=Europe/Warsaw`). Na telefonie: do sprawdzenia tylko po 28.03.2027 — kafelek z serią i 7 kropkami ma 7 różnych dni.
 - 2026-12-09 · 83.2–83.3: etap 83 (odporność, dziewiąty przegląd) zamknięty — „Jutro” w powiadomieniu o rutynie w dzień zmiany czasu przychodzi o tej samej godzinie na zegarze (wcześniej godzinę za wcześnie albo za późno). Test najpierw nie przechodził. Na telefonie: tylko w dni zmiany czasu — 30.10.2027 wieczorem „Jutro” na przypomnieniu o rutynie → 31.10 o tej samej godzinie.
 - 2026-12-09 · 84.1–84.2: etap 84 (spójność, dziewiąty przegląd) zamknięty — test pilnuje, że w kodzie apki dni kalendarzowe nie są liczone jako 24 h (zasada z etapu 83 w całym `lib/`). Na telefonie: nic.
+- 2026-12-09 · 85.1–85.2: etap 85 zamknięty — wszystkie testy apki przechodzą też w strefach Warszawy, Los Angeles, +14 i −11 (jeden test zakładał UTC; apka bez zmian). Na telefonie: nic.
