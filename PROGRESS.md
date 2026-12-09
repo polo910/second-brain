@@ -642,6 +642,13 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 65.1 Zerwane połączenie między stronami pobierania: zapisane zostają wiersze z pobranej strony, następne pobranie rusza od kursora (nie od początku) i dociąga resztę bez braków. Test — przeszedł od razu.
 - [x] 65.2 Podsumowanie etapu w Dzienniku.
 
+## Etap 66 — Ulepszenia (audyt specyfikacji 4.1–4.4, szósty przegląd)
+
+Źródło: szósty przegląd — Blokery bez zmian (zostały tylko rzeczy z kontem, Firebase, sklepami, strojeniem i decyzjami o kontrakcie); audyt 4.1–4.2 bez braków (źródła, zakresy i warianty klocków przyjmowane przez backend apka obsługuje i ma pod testem). Niezgodne z 4.4 („każdy zapis w danych kafelka ustawia `last_activity_at`”, budzi uśpiony) i 10.4 („każda zmiana danych kafelka ustawia `refresh_after`”): wyzwalacze były tylko na `items`, `routines`, `routine_logs` i `events` (mają `tile_id`). `metric_entries` i `pantry_items` kafelki pokazują przez `source` w klockach — trening nie budził uśpionej Siłowni ani nie odświeżał jej tekstu, zmiana spiżarni Lodówki. Ułożone 2026-12-09:
+
+- [x] 66.1 Migracja `20261209000100_source_tile_activity.sql`: wyzwalacz na `metric_entries` (kafelki z klockiem `metric` o tym kluczu) i `pantry_items` (kafelki z klockiem `pantry`) woła `mark_tiles_for_refresh`. Test SQL: trening budzi i odświeża tylko Siłownię tego konta (nie kafelek innej metryki, nie Lodówkę, nie cudzy), zmiana spiżarni — Lodówkę. Test najpierw nie przechodził.
+- [x] 66.2 Podsumowanie etapu w Dzienniku.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -668,7 +675,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 
 ## Dziennik
 
-Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd zamknięty etapami 54–58): Blokery (2026-12-09, piąty przegląd, bez braków — zostały tylko rzeczy z kontem, Firebase, sklepami i strojeniem na telefonie); audyt specyfikacji 1–3, 4.1–4.6, 5.1–5.4, 6, 7, 8.5–8.6 (2026-12-09, piąty przegląd, bez braków — każda pozycja ma test; następny: 8.1–8.4, potem 9 i dalej); audyt 8.1–8.4 (etap 59: test polityk bucketu `photos`) i 9–9.1 (etap 60: wspólne id logu rutyny) ; 9.2 (etap 61: wspólne id metryki) ; 10.1–12 bez braków (2026-12-09); punkty „Na telefonie” bez braków; pokrycie (etap 62); spójność (etap 63: 12 reguł analizatora) ; wydajność (etap 64: suwak) ; odporność (etap 65: zerwane pobieranie) — piąty przegląd zamknięty, następny: od początku (Blokery).
+Przejrzane źródła (od nowa, szósty przegląd, 2026-12-09; piąty przegląd zamknięty etapami 59–65): Blokery (2026-12-09, bez braków); audyt specyfikacji 4.1–4.4 (etap 66: aktywność kafelków z metryk i spiżarni) — następny: 1–3, potem 4.5 i dalej.
 
 - 2026-11-23 · 0.1 gotowe: projekt Flutter w `app/` (iOS, Android), Riverpod, katalogi `lib` z 8.4, test startu aplikacji; `flutter analyze` i `flutter test` czyste. Nic do oglądania na telefonie, nie uruchamiano na urządzeniu.
 - 2026-11-24 · 0.2 gotowe: `lib/theme/tokens.dart` (5 motywów × wszystkie tokeny, `contrastRatio` wg WCAG) + test kontrastu text/textMuted × bg/surface/6 odcieni oraz onAccent × accent; wszystkie ≥ 4,5:1. Na telefonie nic jeszcze do oglądania (tokeny nie są podpięte do UI).
@@ -1011,3 +1018,5 @@ Przejrzane źródła (od nowa, piąty przegląd, 2026-12-09; czwarty przegląd z
 - 2026-12-09 · 64.2: etap 64 (wydajność, piąty przegląd) zamknięty. Na telefonie: nic.
 - 2026-12-09 · 65.1: test zerwanego pobierania między stronami — pierwsza strona kafelków zapisana, kolejne pobranie od kursora dociąga resztę. Przeszedł od razu. Na telefonie: nic.
 - 2026-12-09 · 65.2: etap 65 (odporność, piąty przegląd) zamknięty; piąty przegląd źródeł zamknięty. Na telefonie: nic.
+- 2026-12-09 · 66.1: wpis metryki i zmiana spiżarni liczą się jako aktywność kafelka (4.4, 10.4) — nowy wyzwalacz znajduje kafelki po `source` w klockach (`metric` + klucz, `pantry`), ustawia `refresh_after` i `last_activity_at` i budzi uśpiony. Wcześniej uśpiona Siłownia po treningu zostawała mała na końcu, a jej tekst („dziś odpoczynek”) czekał do planowego odświeżenia. Test najpierw nie przechodził. Na telefonie (z kontem): po „przysiad 80 kg” w czacie kafelek Siłownia aktualizuje tekst w ~30 s; uśpiony (mały, na końcu) wraca na swoje miejsce i rozmiar.
+- 2026-12-09 · 66.2: etap 66 (audyt 4.1–4.4, szósty przegląd) zamknięty. Na telefonie: jak w 66.1.
