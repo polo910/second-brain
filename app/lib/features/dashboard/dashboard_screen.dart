@@ -667,6 +667,8 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     _dropStaleDrag(tiles);
     final now = ref.watch(clockProvider)();
     reduceMotion = reduceMotionOf(context, ref);
+    // Turned on mid-wobble: no physics from now on (spec 5.3).
+    if (reduceMotion) simulator.stopAll();
     simulator.params = ref.watch(softBodyParamsProvider);
     // Keeps the Realtime subscription alive while the dashboard is shown.
     ref.watch(realtimeSyncProvider);

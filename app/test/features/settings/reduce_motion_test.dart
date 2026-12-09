@@ -189,6 +189,53 @@ void main() {
     });
   });
 
+  group('reduce motion turned on mid-animation (32.3)', () {
+    testWidgets('100% hop and bubbles stop at once', (tester) async {
+      await pumpTile(tester, SoftTile(tile: tile(), size: TileSize.small));
+      await pumpTile(
+        tester,
+        SoftTile(tile: tile(), size: TileSize.small, complete: true),
+      );
+      await tester.pump(celebrateDuration * 0.3);
+      expect(scaleOf(tester), greaterThan(1.03));
+      await pumpTile(
+        tester,
+        SoftTile(
+          tile: tile(),
+          size: TileSize.small,
+          complete: true,
+          reduceMotion: true,
+        ),
+      );
+      final state = tester.state<SoftTileState>(find.byType(SoftTile));
+      expect(state.celebration.isAnimating, isFalse);
+      expect(scaleOf(tester), 1);
+      expect(find.byKey(const Key('bubbles')), findsNothing);
+      // Nothing runs longer than a short fade (the hop alone is 900 ms).
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('swelling tiles go back to plain shapes at once', (
+      tester,
+    ) async {
+      await pumpDashboard(tester);
+      final state = tester.state<DashboardScreenState>(
+        find.byType(DashboardScreen),
+      );
+      state.activateAround('sample-gym')['sample-gym']!.displaceAll(3);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(state.simulator.activeIds, isNotEmpty);
+      ProviderScope.containerOf(tester.element(find.byType(DashboardScreen)))
+          .read(reduceMotionSettingProvider.notifier)
+          .set(true);
+      await tester.pump();
+      expect(state.simulator.activeIds, isEmpty);
+      expect(state.simulator.isTicking, isFalse);
+    });
+  });
+
   testWidgets('settings: theme choice and reduce motion switch', (
     tester,
   ) async {

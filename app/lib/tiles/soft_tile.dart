@@ -130,6 +130,8 @@ class SoftTileState extends State<SoftTile> with TickerProviderStateMixin {
         oldWidget.reduceMotion != widget.reduceMotion) {
       _syncAttention();
     }
+    // Reduce motion turned on mid-hop: stop it at once (no more frames).
+    if (widget.reduceMotion && celebration.isAnimating) celebration.value = 1;
   }
 
   void _syncAttention() {

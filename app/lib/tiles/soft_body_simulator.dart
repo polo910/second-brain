@@ -48,6 +48,15 @@ class SoftBodySimulator {
     return body;
   }
 
+  /// Drops every body at once (reduce motion turned on): tiles go back to
+  /// plain rounded rects and the ticker stops.
+  void stopAll() {
+    if (_ticker.isActive) _ticker.stop();
+    for (final handle in _handles.values) {
+      if (handle.body != null) handle.body = null;
+    }
+  }
+
   void _onTick(Duration elapsed) {
     final dt = _last == null
         ? SoftBody.stepDt
