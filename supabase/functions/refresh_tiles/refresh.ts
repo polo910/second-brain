@@ -342,12 +342,20 @@ async function refreshUser(deps: RefreshDeps, userId: string, now: Date) {
   }
 
   // At most 1 urgent and 2 nudge tiles; the rest calm, in display order (4.2).
+  // Tiles whose answer was rejected keep their old attention, so they count
+  // too (and are lowered when over the cap).
   let urgent = 0, nudge = 0;
+  const lowered = new Map<string, string>();
   for (const t of displayOrder(tiles)) {
     const v = valid.get(t.id as string);
-    if (!v) continue;
-    if (v.attention === "urgent" && urgent++ >= 1) v.attention = nudge < 2 ? "nudge" : "calm";
-    if (v.attention === "nudge" && nudge++ >= 2) v.attention = "calm";
+    let a = v ? v.attention : String(t.attention ?? "calm");
+    if (a === "urgent" && urgent++ >= 1) a = nudge < 2 ? "nudge" : "calm";
+    if (a === "nudge" && nudge++ >= 2) a = "calm";
+    if (v) v.attention = a as TileText["attention"];
+    else if (a !== t.attention) lowered.set(t.id as string, a);
+  }
+  for (const [id, attention] of lowered) {
+    await admin.update("tiles", { attention }, { eq: { id, user_id: userId } });
   }
 
   // suggested_rank only reorders tiles that are not pinned or placed by hand;

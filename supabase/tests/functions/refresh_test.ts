@@ -111,6 +111,28 @@ dbTest("refresh writes checked texts, caps attention, reorders only free tiles",
   assertEquals(u.requests, 1);
 });
 
+dbTest("attention cap counts tiles whose answer was rejected (they keep the old one)", async (sql) => {
+  const { user, tiles } = await setup(sql);
+  // Today was urgent and b nudge from an earlier refresh; their new answers are rejected.
+  await sql`update tiles set attention = 'urgent' where id = ${tiles.today}`;
+  await sql`update tiles set attention = 'nudge' where id = ${tiles.b}`;
+  await sql`update tiles set refresh_after = now() - interval '1 second' where user_id = ${user}`;
+  const provider = new ScriptedProvider([], [{
+    tiles: [
+      text(tiles.today, { status: "Zostało 42 rzeczy.", attention: "urgent" }), // 42 not in data → rejected
+      text(tiles.b, { status: "Zostało 43 rzeczy." }),                         // rejected
+      text(tiles.a, { attention: "urgent" }),
+      text(tiles.c, { attention: "nudge" }),
+      text(tiles.bare_minimum, { attention: "nudge" }),
+    ],
+  }]);
+  await runRefresh({ admin: pgDb(sql, null), provider, now: () => new Date() });
+  const rows = Object.fromEntries((await sql`select key, attention from tiles where user_id = ${user}`).map((t) => [t.key, t.attention]));
+  assertEquals(rows.today, "urgent", "kept, first on the dashboard");
+  assertEquals(rows.a, "nudge", "only one urgent, old ones included");
+  assertEquals([rows.b, rows.c, rows.bare_minimum], ["nudge", "calm", "calm"], "only two nudge, old ones included");
+});
+
 dbTest("no consent or away for 7 days: no model call, marks cleared", async (sql) => {
   const { user } = await setup(sql);
   await sql`update profiles set last_seen_at = now() - interval '8 days', next_refresh_at = now() - interval '1 minute'
