@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/auth_service.dart';
 import '../../data/local_db.dart';
+import '../../data/sync.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -26,6 +29,43 @@ String themeName(AppLocalizations l10n, AppThemeId id) => switch (id) {
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
+
+  /// Signing out clears the phone. Changes that wait for a connection are
+  /// sent first; when that fails the user decides. True = sign out.
+  Future<bool> _nothingLost(BuildContext context, WidgetRef ref) async {
+    final db = ref.read(localDbProvider);
+    if (db == null) return true;
+    final l10n = AppLocalizations.of(context);
+    try {
+      await ref
+          .read(syncServiceProvider)
+          ?.syncNow()
+          .timeout(const Duration(seconds: 8));
+    } on TimeoutException {
+      // Slow network: ask below.
+    }
+    final waiting = (await db.pendingOutbox()).length;
+    if (waiting == 0) return true;
+    if (!context.mounted) return false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.signOutTitle),
+        content: Text(l10n.signOutBody(waiting)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.signOutAnyway),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -117,6 +157,9 @@ class SettingsScreen extends ConsumerWidget {
             ListTile(
               title: Text(l10n.settingsSignOut, style: textTheme.bodyMedium),
               onTap: () async {
+                if (!await _nothingLost(context, ref) || !context.mounted) {
+                  return;
+                }
                 Navigator.of(context).popUntil((r) => r.isFirst);
                 // The local copy belongs to this account only.
                 await ref.read(localDbProvider)?.clearAll();
