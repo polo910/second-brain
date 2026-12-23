@@ -10,6 +10,8 @@ import '../schedule/schedule.dart' show RRuleError, nextDueOn;
 import '../theme/tokens.dart' show TileTint;
 import 'block_sources.dart' show isoDay, userDay;
 import 'local_db.dart';
+import 'local_import.dart' show localDataPrefKey;
+import 'prefs.dart';
 import 'tile.dart';
 
 /// The database of local mode: the same tables as [LocalDb], but this file
@@ -198,5 +200,9 @@ List<Tile> _fixedTiles(String userId) => [
 /// Id of this phone's user in local mode; null in the other modes.
 final onDeviceUserProvider = FutureProvider<String?>((ref) async {
   final db = ref.watch(localDbProvider);
-  return db is OnDeviceDb ? db.ensureUser() : null;
+  if (db is! OnDeviceDb) return null;
+  final id = await db.ensureUser();
+  // Tells a later sign-in that there is something to move to the account.
+  await ref.read(prefsProvider)?.setBool(localDataPrefKey, true);
+  return id;
 });

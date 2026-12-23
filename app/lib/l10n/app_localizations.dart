@@ -1932,6 +1932,54 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'cały dzień'**
   String get calendarAllDay;
+
+  /// After the first sign-in: data of local mode was found
+  ///
+  /// In pl, this message translates to:
+  /// **'Przenieść dane z tego telefonu na konto?'**
+  String get importTitle;
+
+  /// After the first sign-in: what moving does
+  ///
+  /// In pl, this message translates to:
+  /// **'Na telefonie są dane z trybu bez konta: {count, plural, one{1 rzecz} other{{count} rzeczy}} razem z kafelkami. Po przeniesieniu będą na Twoim koncie, na serwerze. Kopię z telefonu usuniemy dopiero wtedy, gdy serwer przyjmie wszystko.'**
+  String importBody(int count);
+
+  /// After the first sign-in: note about facts and AI
+  ///
+  /// In pl, this message translates to:
+  /// **'Jeśli zgodzisz się na AI, asystent zobaczy też fakty, które wpisujesz o sobie.'**
+  String get importFactsNote;
+
+  /// Moves the data
+  ///
+  /// In pl, this message translates to:
+  /// **'Przenieś'**
+  String get importStart;
+
+  /// Keeps the data on the phone; available in Settings
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie teraz'**
+  String get importLater;
+
+  /// Moving failed before anything was queued
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się. Sprawdź połączenie i spróbuj ponownie. Dane na telefonie są bez zmian.'**
+  String get importFailed;
+
+  /// Settings entry while local data is still on the phone
+  ///
+  /// In pl, this message translates to:
+  /// **'Przenieś dane z trybu bez konta'**
+  String get importSetting;
+
+  /// Hint under the settings entry
+  ///
+  /// In pl, this message translates to:
+  /// **'Dane sprzed zalogowania są nadal na tym telefonie'**
+  String get importSettingHint;
 }
 
 class _AppLocalizationsDelegate

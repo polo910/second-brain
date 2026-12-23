@@ -344,6 +344,9 @@ class LocalDb extends _$LocalDb {
         SyncCursorsCompanion.insert(target: table, lastChange: value),
       );
 
+  Future<void> clearCursor(String table) =>
+      (delete(syncCursors)..where((c) => c.target.equals(table))).go();
+
   /// Applies rows from the server. Newer `updated_at` wins (8.6): a row
   /// is skipped when the local copy changed later. Returns rows applied.
   Future<int> applyRemoteRows(
@@ -670,3 +673,12 @@ final localDbProvider = Provider<LocalDb?>((ref) {
 /// done_on)`) instead of a refused change in the outbox.
 String routineLogId(String routineId, String day) =>
     const Uuid().v5(Namespace.url.value, 'routine-log:$routineId:$day');
+
+/// Id of a metric created in the app (UUID v5 of user and key).
+String metricIdFor(String userId, String key) =>
+    const Uuid().v5(Namespace.url.value, 'metric:$userId:$key');
+
+/// Id of a slider's only entry of a user day (UUID v5), the same on every
+/// device.
+String sliderEntryId(String userId, String key, String day) =>
+    const Uuid().v5(Namespace.url.value, 'metric-entry:$userId:$key:$day');

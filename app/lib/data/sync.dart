@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import 'auth_service.dart';
 import 'local_db.dart';
+import 'local_import.dart' show noteRefusedChange;
 
 /// Server side of the sync. One small interface so tests can fake it.
 abstract class RemoteStore {
@@ -126,6 +127,7 @@ class SyncService {
         debugPrint('sync push failed: ${e.runtimeType}');
         if (isRejection(e) && entry.attempts + 1 >= maxRejectedAttempts) {
           debugPrint('sync: dropped a refused change to ${entry.target}');
+          await noteRefusedChange(db, entry.id);
           await db.removeFromOutbox(entry.id);
           continue;
         }

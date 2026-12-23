@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/auth_service.dart';
 import '../../data/local_db.dart';
+import '../../data/local_import.dart';
 import '../../data/on_device_db.dart';
 import '../../l10n/app_localizations.dart';
 import '../dashboard/dashboard_screen.dart';
+import 'local_import_screen.dart';
 import 'login_screen.dart';
 import 'welcome_screen.dart';
 
@@ -37,6 +39,12 @@ class AuthGate extends ConsumerWidget {
           when ref.watch(localDbProvider) != null &&
               ref.watch(localDataOwnerProvider(u.id)).isLoading =>
         const Scaffold(body: SizedBox.shrink()),
+      // Data of local mode is on this phone: ask once, before anything else.
+      AsyncData(value: _?) when !ref.watch(localImportProvider).hasValue =>
+        const Scaffold(body: SizedBox.shrink()),
+      AsyncData(value: _?)
+          when ref.watch(localImportProvider).value?.ask ?? false =>
+        const LocalImportScreen(),
       AsyncData(value: final u?) =>
         ref.watch(needsOnboardingProvider)
             ? const WelcomeScreen()

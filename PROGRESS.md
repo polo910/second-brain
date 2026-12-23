@@ -839,7 +839,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 92.3 Ręczne zapisy (`ManualEntry`): kafelki z szablonów 10.2, pozycje wszystkich rodzajów, lodówka, pomiary, sortowanie skrzynki, usuwanie kafelka. Testy.
 - [x] 92.4 Interfejs: skrzynka na pulpicie, „Dodaj kafelek”, „Dodaj” i „Edytuj” w widoku kafelka, schowane kafelki. Testy widgetów.
 - [x] 92.5 Ustawienia lokalne: godziny dnia i cisza nocna, fakty wpisywane ręcznie, eksport do pliku, usunięcie wszystkich danych, dzisiejszy kalendarz telefonu w „Na dziś”. Testy.
-- [ ] 92.6 Przeniesienie danych na konto po zalogowaniu: nowe id i `user_id`, outbox, powtarzalne, kopia lokalna usuwana dopiero po wysyłce. Testy, także przerwane w połowie.
+- [x] 92.6 Przeniesienie danych na konto po zalogowaniu: nowe id i `user_id`, outbox, powtarzalne, kopia lokalna usuwana dopiero po wysyłce. Testy, także przerwane w połowie.
 - [ ] 92.7 `docs/local_mode.md`, próba zbudowania APK, podsumowanie w Dzienniku.
 
 ## Etap 93 — Przegląd przed mergem
@@ -1265,3 +1265,4 @@ Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty prze
 - 2026-12-23 · 92.3: ręczne kafelki z szablonów, pozycje wszystkich rodzajów (zadanie, przypomnienie, zakup, pomysł, rutyna, wydarzenie, produkt, pomiar), sortowanie skrzynki z cofaniem, usuwanie kafelka z zawartością. Bez ekranów (92.4). Na telefonie: nic.
 - 2026-12-23 · 92.4: pulpit w trybie lokalnym — „Skrzynka: N” pod polem „Wrzuć coś…”, „Dodaj kafelek”, „Schowane: N”; w widoku kafelka „Dodaj”, „Usuń kafelek”, a po przytrzymaniu pozycji „Edytuj”. Obejrzane na zrzutach z testów. Na telefonie: formularze przy otwartej klawiaturze i wybór dnia/godziny.
 - 2026-12-23 · 92.5: ustawienia lokalne — godziny dnia i cisza nocna, ukrywanie treści, fakty wpisywane ręcznie, eksport do pliku, usunięcie wszystkich danych, kalendarz telefonu w „Na dziś”. Kod Kotlin tylko skompilowany poza projektem (brak Android SDK). Na telefonie: „Pobierz moje dane” → wybór miejsca → plik się otwiera; kalendarz po włączeniu.
+- 2026-12-23 · 92.6: po pierwszym zalogowaniu apka pyta, czy przenieść dane lokalne na konto; przerwane przeniesienie dokańcza się samo, powtórzone nie tworzy dubli, kopia z telefonu znika po przyjęciu wszystkiego przez serwer. Wiersze sprawdzone też na prawdziwym Postgresie z migracjami i RLS (dwukrotnie, bez dubli); prawdziwego Supabase nie było. Na telefonie: po podłączeniu serwera.

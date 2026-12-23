@@ -10,7 +10,6 @@ import '../../data/local_db.dart';
 import '../../data/tile.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.dart';
-import '../dashboard/block_values.dart' show metricIdFor;
 import '../dashboard/dashboard_screen.dart' show clockProvider;
 import '../dashboard/grid_layout.dart' show orderTiles;
 

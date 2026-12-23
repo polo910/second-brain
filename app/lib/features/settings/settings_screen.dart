@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../local_mode/local_settings.dart';
 import '../onboarding/ai_consent.dart';
+import '../onboarding/local_import_screen.dart';
 import 'app_lock.dart';
 import 'calendar_switch.dart';
 import 'exact_alarms_switch.dart';
@@ -110,6 +111,7 @@ class SettingsScreen extends ConsumerWidget {
           ],
           const PrivacySection(),
           const LocalSettings(),
+          const LocalImportTile(),
           if (ref.watch(authServiceProvider) case final auth?) ...[
             const Divider(),
             ListTile(

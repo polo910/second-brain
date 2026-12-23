@@ -888,5 +888,21 @@
   "calendarTodayEmpty": "Dziś nic w kalendarzu.",
   "@calendarTodayEmpty": {"description": "Local mode: no events today"},
   "calendarAllDay": "cały dzień",
-  "@calendarAllDay": {"description": "Local mode: an all-day event"}
+  "@calendarAllDay": {"description": "Local mode: an all-day event"},
+  "importTitle": "Przenieść dane z tego telefonu na konto?",
+  "@importTitle": {"description": "After the first sign-in: data of local mode was found"},
+  "importBody": "Na telefonie są dane z trybu bez konta: {count, plural, one{1 rzecz} other{{count} rzeczy}} razem z kafelkami. Po przeniesieniu będą na Twoim koncie, na serwerze. Kopię z telefonu usuniemy dopiero wtedy, gdy serwer przyjmie wszystko.",
+  "@importBody": {"description": "After the first sign-in: what moving does", "placeholders": {"count": {"type": "int"}}},
+  "importFactsNote": "Jeśli zgodzisz się na AI, asystent zobaczy też fakty, które wpisujesz o sobie.",
+  "@importFactsNote": {"description": "After the first sign-in: note about facts and AI"},
+  "importStart": "Przenieś",
+  "@importStart": {"description": "Moves the data"},
+  "importLater": "Nie teraz",
+  "@importLater": {"description": "Keeps the data on the phone; available in Settings"},
+  "importFailed": "Nie udało się. Sprawdź połączenie i spróbuj ponownie. Dane na telefonie są bez zmian.",
+  "@importFailed": {"description": "Moving failed before anything was queued"},
+  "importSetting": "Przenieś dane z trybu bez konta",
+  "@importSetting": {"description": "Settings entry while local data is still on the phone"},
+  "importSettingHint": "Dane sprzed zalogowania są nadal na tym telefonie",
+  "@importSettingHint": {"description": "Hint under the settings entry"}
 }

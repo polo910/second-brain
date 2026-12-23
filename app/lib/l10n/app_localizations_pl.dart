@@ -1110,4 +1110,39 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get calendarAllDay => 'cały dzień';
+
+  @override
+  String get importTitle => 'Przenieść dane z tego telefonu na konto?';
+
+  @override
+  String importBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rzeczy',
+      one: '1 rzecz',
+    );
+    return 'Na telefonie są dane z trybu bez konta: $_temp0 razem z kafelkami. Po przeniesieniu będą na Twoim koncie, na serwerze. Kopię z telefonu usuniemy dopiero wtedy, gdy serwer przyjmie wszystko.';
+  }
+
+  @override
+  String get importFactsNote =>
+      'Jeśli zgodzisz się na AI, asystent zobaczy też fakty, które wpisujesz o sobie.';
+
+  @override
+  String get importStart => 'Przenieś';
+
+  @override
+  String get importLater => 'Nie teraz';
+
+  @override
+  String get importFailed =>
+      'Nie udało się. Sprawdź połączenie i spróbuj ponownie. Dane na telefonie są bez zmian.';
+
+  @override
+  String get importSetting => 'Przenieś dane z trybu bez konta';
+
+  @override
+  String get importSettingHint =>
+      'Dane sprzed zalogowania są nadal na tym telefonie';
 }

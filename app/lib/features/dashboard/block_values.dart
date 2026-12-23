@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../data/block_sources.dart';
 import '../../data/local_db.dart';
@@ -159,10 +158,7 @@ class EntryActions {
       await db.insertRow('metric_entries', {
         // Same id for the same day on every device: the server upsert
         // keeps one entry.
-        'id': const Uuid().v5(
-          Namespace.url.value,
-          'metric-entry:${tile.userId}:$key:${isoDay(sources.today)}',
-        ),
+        'id': sliderEntryId(tile.userId, key, isoDay(sources.today)),
         'user_id': tile.userId,
         'metric_id': metricId,
         'value': value,
@@ -277,11 +273,5 @@ class EntryActions {
     _sync();
   }
 }
-
-/// Id of a metric created in the app (UUID v5 of user and key).
-String metricIdFor(String userId, String key) =>
-    const Uuid().v5(Namespace.url.value, 'metric:$userId:$key');
-
-/// Id of a routine's log for a user day (UUID v5, like metric entries).
 
 final entryActionsProvider = Provider<EntryActions>(EntryActions.new);
