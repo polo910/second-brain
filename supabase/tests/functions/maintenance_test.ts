@@ -26,6 +26,26 @@ dbTest("yearly event after this year's reminders: next year's are planned once",
   assertEquals((await sql`select count(*)::int as n from reminders where source_id = ${e.id} and sent_at is null`)[0].n, 2);
 });
 
+dbTest("one-time events without reminders (moved from local mode) get them once; a bad time zone "
+  + "stops neither the others nor the photo cleanup", async (sql) => {
+  const { MemoryFiles } = await import("../../functions/_shared/storage.ts");
+  const broken = await newUser(sql);
+  await sql`update profiles set timezone = 'Foo+3' where id = ${broken}`;
+  await sql`insert into events (user_id, title, date, yearly) values (${broken}, 'Imieniny', current_date + 20, true)`;
+  const user = await newUser(sql);
+  const [e] = await sql`insert into events (user_id, title, date, remind_days_before)
+    values (${user}, 'Dentysta', current_date + 10, '{7,1}') returning id`;
+  const files = new MemoryFiles();
+  files.put("photos", "u1/old.jpg", new Uint8Array([1]), new Date(Date.now() - 31 * 86_400_000));
+
+  for (let i = 0; i < 2; i++) {
+    await runMaintenance({ admin: pgDb(sql, null), now: () => new Date(), files });
+    const rows = await sql`select body from reminders where source_id = ${e.id} order by fire_at`;
+    assertEquals(rows.map((r) => r.body), ["Dentysta za 7 dni", "Jutro: Dentysta"]);
+  }
+  assertEquals(await files.list("photos"), []);
+});
+
 Deno.test("photos older than 30 days and exports older than a day are removed", async () => {
   const { MemoryFiles } = await import("../../functions/_shared/storage.ts");
   const { removeOld, keepDays } = await import("../../functions/maintenance/maintenance.ts");

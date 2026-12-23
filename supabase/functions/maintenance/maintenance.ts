@@ -71,63 +71,86 @@ export async function removeOld(files: Files, bucket: string, days: number, now:
   return old.length;
 }
 
+/** Live events that have no future reminder get them: yearly ones for the
+ *  next time, and one-time ones that came without (moved from the phone's
+ *  local mode; `create_event` plans its own). Returns how many. */
+async function planEventReminders(admin: Db, now: Date): Promise<number> {
+  const live = { isNull: ["deleted_at"] };
+  const events = [
+    ...await admin.select("events", { ...live, eq: { yearly: true } }, { limit: 1000 }),
+    ...await admin.select("events", {
+      ...live,
+      eq: { yearly: false },
+      gte: { date: new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10) },
+    }, { limit: 1000 }),
+  ];
+  // In parts: an answer has at most 1000 rows, an event has up to 5 reminders.
+  const pending = new Set<string>();
+  for (let i = 0; i < events.length; i += 100) {
+    const ids = events.slice(i, i + 100).map((e) => e.id as string);
+    const rows = await admin.select("reminders", {
+      eq: { source_type: "event" },
+      in: { column: "source_id", values: ids },
+      gte: { fire_at: now.toISOString() },
+    });
+    rows.forEach((r) => pending.add(r.source_id as string));
+  }
+  const profiles = new Map<string, Row>();
+  let planned = 0;
+  for (const e of events) {
+    if (pending.has(e.id as string)) continue;
+    try {
+      const userId = e.user_id as string;
+      if (!profiles.has(userId)) {
+        const [p] = await admin.select("profiles", { eq: { id: userId } });
+        profiles.set(userId, p ?? {});
+      }
+      const rows = remindersOf(e, profiles.get(userId)!, now);
+      if (rows.length) await admin.insert("reminders", rows);
+      planned += rows.length;
+    } catch (err) {
+      // E.g. a time zone this runtime does not know: only that event waits.
+      console.error(`event reminders failed: ${(err as Error)?.name ?? typeof err}`);
+    }
+  }
+  return planned;
+}
+
+function remindersOf(e: Row, profile: Row, now: Date): Row[] {
+  const date = e.date as string;
+  const yearly = e.yearly === true;
+  const next = nextEventDate(date, yearly, userToday(profile, now));
+  if (!next) return [];
+  const days = (e.remind_days_before as number[]) ?? [7, 1, 0];
+  let due = eventReminders(next, days, profile, now);
+  if (!due.length && yearly) {
+    // This year's are all past (e.g. the event is today): plan next year.
+    const after = nextEventDate(date, true, `${Number(next.slice(0, 4)) + 1}${next.slice(4)}`)!;
+    due = eventReminders(after, days, profile, now);
+  }
+  return due.map((r) => ({
+    user_id: e.user_id,
+    source_type: "event",
+    source_id: e.id,
+    fire_at: r.fire_at,
+    title: e.title,
+    body: reminderBody(e.title as string, r.days),
+  }));
+}
+
 export async function runMaintenance(deps: MaintenanceDeps): Promise<Row> {
   const { admin } = deps;
   const now = deps.now();
   const summary = ((await admin.rpc("run_maintenance", {})) ?? {}) as Row;
 
-  // Yearly events without any future reminder get the next year's ones.
-  const yearly = await admin.select("events", { eq: { yearly: true }, isNull: ["deleted_at"] }, { limit: 2000 });
-  const pending = new Set(
-    (await admin.select("reminders", { eq: { source_type: "event" }, gte: { fire_at: now.toISOString() } }))
-      .map((r) => r.source_id as string),
-  );
-  const profiles = new Map<string, Row>();
-  let planned = 0;
-  for (const e of yearly) {
-    if (pending.has(e.id as string)) continue;
-    const userId = e.user_id as string;
-    if (!profiles.has(userId)) {
-      const [p] = await admin.select("profiles", { eq: { id: userId } });
-      profiles.set(userId, p ?? {});
-    }
-    const profile = profiles.get(userId)!;
-    const today = userToday(profile, now);
-    // Today's occurrence may already be over; look from tomorrow.
-    const next = nextEventDate(e.date as string, true, today);
-    if (!next) continue;
-    const days = ((e.remind_days_before as number[]) ?? [7, 1, 0]);
-    const rows = eventReminders(next, days, profile, now).map((r) => ({
-      user_id: userId,
-      source_type: "event",
-      source_id: e.id,
-      fire_at: r.fire_at,
-      title: e.title,
-      body: reminderBody(e.title as string, r.days),
-    }));
-    if (rows.length === 0) {
-      // This year's are all past (e.g. the event is today): plan next year.
-      const after = nextEventDate(e.date as string, true, `${Number(next.slice(0, 4)) + 1}${next.slice(4)}`)!;
-      rows.push(...eventReminders(after, days, profile, now).map((r) => ({
-        user_id: userId,
-        source_type: "event",
-        source_id: e.id,
-        fire_at: r.fire_at,
-        title: e.title,
-        body: reminderBody(e.title as string, r.days),
-      })));
-    }
-    if (rows.length) {
-      await admin.insert("reminders", rows);
-      planned += rows.length;
-    }
-  }
+  // Files first: keeping photos at most 30 days must not depend on the rest.
   const removed = deps.files
     ? {
       photos_removed: await removeOld(deps.files, photoBucket, keepDays.photos, now),
       exports_removed: await removeOld(deps.files, exportBucket, keepDays.exports, now),
     }
     : {};
+  const planned = await planEventReminders(admin, now);
   const inbox = deps.provider ? { inbox_sorted: await sortInbox(admin, deps.provider, now) } : {};
   return { ...summary, reminders_planned: planned, ...removed, ...inbox };
 }
