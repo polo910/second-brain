@@ -791,4 +791,28 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get tileBareMinimum => 'Bare minimum';
+
+  @override
+  String get templateTasks => 'Zadania';
+
+  @override
+  String get templateShopping => 'Zakupy';
+
+  @override
+  String get templateIdeas => 'Pomysły';
+
+  @override
+  String get templatePantry => 'Lodówka';
+
+  @override
+  String get templateRoutines => 'Rutyny';
+
+  @override
+  String get templateEvents => 'Urodziny i wydarzenia';
+
+  @override
+  String get templateMetric => 'Pomiar z wykresem';
+
+  @override
+  String get templateSlider => 'Suwak 1–10';
 }

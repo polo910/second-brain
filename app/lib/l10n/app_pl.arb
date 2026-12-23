@@ -708,5 +708,21 @@
   "tileToday": "Na dziś",
   "@tileToday": {"description": "Local mode: title of the fixed tile, same as handle_new_user"},
   "tileBareMinimum": "Bare minimum",
-  "@tileBareMinimum": {"description": "Local mode: title of the fixed tile, same as handle_new_user"}
+  "@tileBareMinimum": {"description": "Local mode: title of the fixed tile, same as handle_new_user"},
+  "templateTasks": "Zadania",
+  "@templateTasks": {"description": "Local mode: kind and default name of a new tile"},
+  "templateShopping": "Zakupy",
+  "@templateShopping": {"description": "Local mode: kind and default name of a new tile"},
+  "templateIdeas": "Pomysły",
+  "@templateIdeas": {"description": "Local mode: kind and default name of a new tile"},
+  "templatePantry": "Lodówka",
+  "@templatePantry": {"description": "Local mode: kind and default name of a new tile"},
+  "templateRoutines": "Rutyny",
+  "@templateRoutines": {"description": "Local mode: kind and default name of a new tile"},
+  "templateEvents": "Urodziny i wydarzenia",
+  "@templateEvents": {"description": "Local mode: kind and default name of a new tile"},
+  "templateMetric": "Pomiar z wykresem",
+  "@templateMetric": {"description": "Local mode: kind of a new tile (weight, squats)"},
+  "templateSlider": "Suwak 1–10",
+  "@templateSlider": {"description": "Local mode: kind of a new tile (energy, mood)"}
 }

@@ -1392,6 +1392,54 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Bare minimum'**
   String get tileBareMinimum;
+
+  /// Local mode: kind and default name of a new tile
+  ///
+  /// In pl, this message translates to:
+  /// **'Zadania'**
+  String get templateTasks;
+
+  /// Local mode: kind and default name of a new tile
+  ///
+  /// In pl, this message translates to:
+  /// **'Zakupy'**
+  String get templateShopping;
+
+  /// Local mode: kind and default name of a new tile
+  ///
+  /// In pl, this message translates to:
+  /// **'Pomysły'**
+  String get templateIdeas;
+
+  /// Local mode: kind and default name of a new tile
+  ///
+  /// In pl, this message translates to:
+  /// **'Lodówka'**
+  String get templatePantry;
+
+  /// Local mode: kind and default name of a new tile
+  ///
+  /// In pl, this message translates to:
+  /// **'Rutyny'**
+  String get templateRoutines;
+
+  /// Local mode: kind and default name of a new tile
+  ///
+  /// In pl, this message translates to:
+  /// **'Urodziny i wydarzenia'**
+  String get templateEvents;
+
+  /// Local mode: kind of a new tile (weight, squats)
+  ///
+  /// In pl, this message translates to:
+  /// **'Pomiar z wykresem'**
+  String get templateMetric;
+
+  /// Local mode: kind of a new tile (energy, mood)
+  ///
+  /// In pl, this message translates to:
+  /// **'Suwak 1–10'**
+  String get templateSlider;
 }
 
 class _AppLocalizationsDelegate
