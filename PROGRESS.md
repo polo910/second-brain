@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: brak — etapy 0–11 zamknięte (0–8 zmergowane do `main`, 9–11 na `night`). Następne źródło: dalszy audyt specyfikacji (kolejne sekcje).
+Bieżący etap: 92 (tryb lokalny), potem 93 (przegląd przed mergem) — na gałęzi `local-mode`.
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -829,6 +829,23 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 91.1 `supabase/tests/run.sh` uruchamia `deno lint` i `deno check` przed testami funkcji; błąd zatrzymuje przebieg. Test: przebieg zielony; próbny plik z `var` i nieużywaną zmienną daje „FAIL lint and type check” (plik usunięty).
 - [x] 91.2 Podsumowanie etapu w Dzienniku.
 - [x] 91.3 `run.sh` puszcza testy funkcji z `--shuffle` (losowa kolejność przy każdym przebiegu), żeby zależność z 89.2 nie wróciła. Test: dwa przebiegi zielone.
+
+## Etap 92 — Tryb lokalny
+
+Źródło: prośba właściciela (2026-12-23): używać apki na telefonie naprawdę, bez Supabase i bez AI, a później przenieść dane na konto. Gałąź `local-mode`. Szczegóły dla właściciela: `docs/local_mode.md`.
+
+- [ ] 92.1 Trzy tryby w `AppConfig` (Supabase / lokalny / demo), osobny plik bazy `OnDeviceDb` bez kolejki outbox, stały UUID użytkownika, pusty start (Na dziś + Bare minimum), ukryte logowanie/zgoda AI/konto, uczciwy czat z „Zapisz do Skrzynki”. Testy: wybór trybu, ponowne otwarcie bazy, brak sieci, demo i Supabase bez zmian.
+- [ ] 92.2 To, co zwykle liczy serwer: `next_due_on` po każdej zmianie i o nowej dobie, przypomnienia o wydarzeniach i urodzinach, akcje powiadomień przy zamkniętej apce na właściwej bazie. Testy.
+- [ ] 92.3 Ręczne zapisy (`ManualEntry`): kafelki z szablonów 10.2, pozycje wszystkich rodzajów, lodówka, pomiary, sortowanie skrzynki, usuwanie kafelka. Testy.
+- [ ] 92.4 Interfejs: skrzynka na pulpicie, „Dodaj kafelek”, „Dodaj” i „Edytuj” w widoku kafelka, schowane kafelki. Testy widgetów.
+- [ ] 92.5 Ustawienia lokalne: godziny dnia i cisza nocna, fakty wpisywane ręcznie, eksport do pliku, usunięcie wszystkich danych, dzisiejszy kalendarz telefonu w „Na dziś”. Testy.
+- [ ] 92.6 Przeniesienie danych na konto po zalogowaniu: nowe id i `user_id`, outbox, powtarzalne, kopia lokalna usuwana dopiero po wysyłce. Testy, także przerwane w połowie.
+- [ ] 92.7 `docs/local_mode.md`, próba zbudowania APK, podsumowanie w Dzienniku.
+
+## Etap 93 — Przegląd przed mergem
+
+- [ ] 93.1 Przegląd `night` (błędy, utrata danych, bezpieczeństwo, martwy kod) → `docs/review_night.md` z werdyktem.
+- [ ] 93.2 Poprawki rzeczy krytycznych i pewnych, każda osobnym commitem z testem.
 
 ## Blokery
 
