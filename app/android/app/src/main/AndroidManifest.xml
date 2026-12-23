@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sync and the assistant. Local mode never uses it (declared here, so a release
+         build does not depend on a plugin bringing it along). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Local reminders (spec 11): reschedule after a reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Exact alarms only when the user turns them on (spec 11); off by default from Android 14. -->
