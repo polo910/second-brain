@@ -43,6 +43,17 @@ export function digestAt(profile: Row, day: string): Date {
   return zonedInstant(day, hhmm(profile.evening_digest_at, "21:00"), (profile.timezone as string) ?? "Europe/Warsaw");
 }
 
+/** The first digest time at least [days] days from the user's today and
+ *  after now. With a digest time between midnight and `day_rollover` the
+ *  user's "tomorrow" is the calendar day that has already begun, so its
+ *  digest time is the one being sent right now. */
+export function nextDigest(profile: Row, now: Date, days = 1): Date {
+  for (let day = addDays(userToday(profile, now), days);; day = addDays(day, 1)) {
+    const at = digestAt(profile, day);
+    if (at > now) return at;
+  }
+}
+
 /** What the digest is about, computed by code. */
 export async function digestData(admin: Db, userId: string, profile: Row, now: Date): Promise<Row> {
   const today = userToday(profile, now);
@@ -114,10 +125,33 @@ export async function runDigest(deps: DigestDeps): Promise<{ sent: number }> {
       if (await digestFor(deps, d.user_id as string, now)) sent++;
     } catch (e) {
       console.error(`digest failed: ${(e as Error)?.name ?? typeof e}`);
-      await admin.update("reminders", { sent_at: null }, { eq: { id: d.id, user_id: d.user_id } });
+      await retryLater(admin, d, now);
     }
   }
   return { sent };
+}
+
+/** Tried again a minute later, three times in all; then this evening is
+ *  given up and the next one planned, so one outage never ends digests. */
+async function retryLater(admin: Db, d: Row, now: Date): Promise<void> {
+  const mine = { eq: { id: d.id, user_id: d.user_id } };
+  const [row] = await admin.select("reminders", mine);
+  if (!row) return;
+  if ((row.attempts as number) < 3) {
+    await admin.update("reminders", { sent_at: null }, mine);
+    return;
+  }
+  const [profile] = await admin.select("profiles", { eq: { id: d.user_id } });
+  await planNext(admin, d.user_id as string, nextDigest(profile ?? {}, now));
+}
+
+/** Exactly one digest pending afterwards (none for null). */
+async function planNext(admin: Db, userId: string, next: Date | null): Promise<void> {
+  await admin.delete("reminders", { eq: { user_id: userId, source_type: "digest" }, isNull: ["sent_at"] });
+  if (!next) return;
+  await admin.insert("reminders", [{
+    user_id: userId, source_type: "digest", fire_at: next.toISOString(), title: "Podsumowanie",
+  }]);
 }
 
 /** One user's digest; true when something was pushed. */
@@ -125,7 +159,6 @@ async function digestFor(deps: DigestDeps, userId: string, now: Date): Promise<b
   const { admin } = deps;
   const [profile] = await admin.select("profiles", { eq: { id: userId } });
   if (!profile) return false;
-  const today = userToday(profile, now);
   const settings = (profile.settings ?? {}) as Row;
   const lastSeen = profile.last_seen_at ? Date.parse(profile.last_seen_at as string) : null;
   const away = lastSeen === null ? 0 : (now.getTime() - lastSeen) / DAY;
@@ -133,7 +166,7 @@ async function digestFor(deps: DigestDeps, userId: string, now: Date): Promise<b
   let push: string;
   let message: string | null = null;
   let meta: Row = {};
-  let next: Date | null = digestAt(profile, addDays(today, 1));
+  let next: Date | null = nextDigest(profile, now);
 
   if (away >= 30) {
     // One last gentle message, then silence until they come back (11).
@@ -147,7 +180,7 @@ async function digestFor(deps: DigestDeps, userId: string, now: Date): Promise<b
     return digestFor(deps, userId, now);
   } else if (away >= 7) {
     push = digestTexts.away; // no AI, every 3 days
-    next = digestAt(profile, addDays(today, 3));
+    next = nextDigest(profile, now, 3);
   } else {
     const data = await digestData(admin, userId, profile, now);
     meta = {
@@ -196,12 +229,6 @@ async function digestFor(deps: DigestDeps, userId: string, now: Date): Promise<b
     const r = await deps.fcm.send(t.token as string, title, null, { type: "digest" });
     if (r === "unregistered") await admin.delete("push_tokens", { eq: { token: t.token, user_id: userId } });
   }
-  // Exactly one digest pending afterwards (none after the farewell).
-  await admin.delete("reminders", { eq: { user_id: userId, source_type: "digest" }, isNull: ["sent_at"] });
-  if (next) {
-    await admin.insert("reminders", [{
-      user_id: userId, source_type: "digest", fire_at: next.toISOString(), title: "Podsumowanie",
-    }]);
-  }
+  await planNext(admin, userId, next); // none after the farewell
   return true;
 }

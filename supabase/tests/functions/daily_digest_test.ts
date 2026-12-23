@@ -2,7 +2,7 @@
 // database (service_role, like the function with the secret key).
 
 import { assert, assertEquals } from "@std/assert";
-import { digestAt, digestTexts, runDigest } from "../../functions/daily_digest/digest.ts";
+import { digestAt, digestTexts, nextDigest, runDigest } from "../../functions/daily_digest/digest.ts";
 import { aiConsentVersion } from "../../functions/_shared/consent.ts";
 import type { SendResult } from "../../functions/_shared/fcm.ts";
 import { ScriptedProvider } from "../../functions/_shared/llm_provider.ts";
@@ -182,4 +182,42 @@ dbTest("push is at most 110 characters (spec 11), emoji kept whole", async (sql)
   assert(push.length <= 110, String(push.length));
   assert(push.endsWith("…"));
   assert(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(push), "half an emoji");
+});
+
+dbTest("three failures (an outage) skip one evening, not all of them", async (sql) => {
+  const user = await userWithDigestDue(sql);
+  // `on conflict do nothing` planned one for the new account; keep only the due one.
+  await sql`delete from reminders where user_id = ${user} and fire_at > now()`;
+  await sql`insert into items (user_id, kind, title, due_date) values (${user}, 'task', 'Pranie', current_date - 1)`;
+  const pending = () => sql`select fire_at, attempts from reminders
+    where user_id = ${user} and source_type = 'digest' and sent_at is null`;
+  for (let i = 1; i <= 3; i++) {
+    const { fcm } = await run(sql); // the scripted model has no answer: it throws
+    assertEquals(pushFor(fcm, user), []);
+    const [row] = await pending();
+    if (i < 3) assertEquals([row.attempts, row.fire_at < new Date()], [i, true]);
+  }
+  const rows = await pending();
+  assertEquals(rows.length, 1);
+  assertEquals(rows[0].attempts, 0);
+  assert(rows[0].fire_at > new Date(), "the next evening is planned");
+});
+
+dbTest("a row that failed three times before this fix is planned again when the user comes back", async (sql) => {
+  const user = await userWithDigestDue(sql);
+  await sql`delete from reminders where user_id = ${user} and fire_at > now()`;
+  await sql`update reminders set attempts = 3 where user_id = ${user} and source_type = 'digest'`;
+  await sql`update profiles set last_seen_at = now() where id = ${user}`;
+  const rows = await sql`select fire_at from reminders where user_id = ${user} and source_type = 'digest' and sent_at is null`;
+  assertEquals(rows.length, 1);
+  assert(rows[0].fire_at > new Date());
+});
+
+Deno.test("digest after midnight: the next one is a day later, not the one being sent", () => {
+  const p = { timezone: "Europe/Warsaw", day_rollover: "04:00", evening_digest_at: "00:30" };
+  const now = new Date("2026-12-22T23:30:10Z"); // 00:30:10 on the 23rd, still the user's 22nd
+  assertEquals(nextDigest(p, now).toISOString(), "2026-12-23T23:30:00.000Z");
+  assertEquals(nextDigest(p, now, 3).toISOString(), "2026-12-24T23:30:00.000Z");
+  const evening = { ...p, evening_digest_at: "21:00" };
+  assertEquals(nextDigest(evening, new Date("2026-12-22T20:00:30Z")).toISOString(), "2026-12-23T20:00:00.000Z");
 });
