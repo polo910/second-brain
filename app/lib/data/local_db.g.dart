@@ -7424,6 +7424,360 @@ class PantryItemsCompanion extends UpdateCompanion<PantryItem> {
   }
 }
 
+class $MemoryFactsTable extends MemoryFacts
+    with TableInfo<$MemoryFactsTable, MemoryFactRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MemoryFactsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _factMeta = const VerificationMeta('fact');
+  @override
+  late final GeneratedColumn<String> fact = GeneratedColumn<String>(
+    'fact',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    fact,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'memory_facts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MemoryFactRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('fact')) {
+      context.handle(
+        _factMeta,
+        fact.isAcceptableOrUnknown(data['fact']!, _factMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_factMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MemoryFactRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MemoryFactRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      fact: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fact'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MemoryFactsTable createAlias(String alias) {
+    return $MemoryFactsTable(attachedDatabase, alias);
+  }
+}
+
+class MemoryFactRow extends DataClass implements Insertable<MemoryFactRow> {
+  final String id;
+  final String userId;
+  final String fact;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const MemoryFactRow({
+    required this.id,
+    required this.userId,
+    required this.fact,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    map['fact'] = Variable<String>(fact);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  MemoryFactsCompanion toCompanion(bool nullToAbsent) {
+    return MemoryFactsCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      fact: Value(fact),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory MemoryFactRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MemoryFactRow(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['user_id']),
+      fact: serializer.fromJson<String>(json['fact']),
+      createdAt: serializer.fromJson<DateTime>(json['created_at']),
+      updatedAt: serializer.fromJson<DateTime>(json['updated_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'user_id': serializer.toJson<String>(userId),
+      'fact': serializer.toJson<String>(fact),
+      'created_at': serializer.toJson<DateTime>(createdAt),
+      'updated_at': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  MemoryFactRow copyWith({
+    String? id,
+    String? userId,
+    String? fact,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => MemoryFactRow(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    fact: fact ?? this.fact,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  MemoryFactRow copyWithCompanion(MemoryFactsCompanion data) {
+    return MemoryFactRow(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      fact: data.fact.present ? data.fact.value : this.fact,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MemoryFactRow(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('fact: $fact, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, userId, fact, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MemoryFactRow &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.fact == this.fact &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class MemoryFactsCompanion extends UpdateCompanion<MemoryFactRow> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String> fact;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const MemoryFactsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.fact = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MemoryFactsCompanion.insert({
+    required String id,
+    required String userId,
+    required String fact,
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       userId = Value(userId),
+       fact = Value(fact);
+  static Insertable<MemoryFactRow> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? fact,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (fact != null) 'fact': fact,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MemoryFactsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String>? fact,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return MemoryFactsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      fact: fact ?? this.fact,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (fact.present) {
+      map['fact'] = Variable<String>(fact.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MemoryFactsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('fact: $fact, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDb extends GeneratedDatabase {
   _$LocalDb(QueryExecutor e) : super(e);
   $LocalDbManager get managers => $LocalDbManager(this);
@@ -7438,6 +7792,7 @@ abstract class _$LocalDb extends GeneratedDatabase {
   late final $MetricsTable metrics = $MetricsTable(this);
   late final $MetricEntriesTable metricEntries = $MetricEntriesTable(this);
   late final $PantryItemsTable pantryItems = $PantryItemsTable(this);
+  late final $MemoryFactsTable memoryFacts = $MemoryFactsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7454,6 +7809,7 @@ abstract class _$LocalDb extends GeneratedDatabase {
     metrics,
     metricEntries,
     pantryItems,
+    memoryFacts,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -11074,6 +11430,215 @@ typedef $$PantryItemsTableProcessedTableManager =
       PantryItem,
       PrefetchHooks Function()
     >;
+typedef $$MemoryFactsTableCreateCompanionBuilder =
+    MemoryFactsCompanion Function({
+      required String id,
+      required String userId,
+      required String fact,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$MemoryFactsTableUpdateCompanionBuilder =
+    MemoryFactsCompanion Function({
+      Value<String> id,
+      Value<String> userId,
+      Value<String> fact,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$MemoryFactsTableFilterComposer
+    extends Composer<_$LocalDb, $MemoryFactsTable> {
+  $$MemoryFactsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fact => $composableBuilder(
+    column: $table.fact,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MemoryFactsTableOrderingComposer
+    extends Composer<_$LocalDb, $MemoryFactsTable> {
+  $$MemoryFactsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fact => $composableBuilder(
+    column: $table.fact,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MemoryFactsTableAnnotationComposer
+    extends Composer<_$LocalDb, $MemoryFactsTable> {
+  $$MemoryFactsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get fact =>
+      $composableBuilder(column: $table.fact, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$MemoryFactsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDb,
+          $MemoryFactsTable,
+          MemoryFactRow,
+          $$MemoryFactsTableFilterComposer,
+          $$MemoryFactsTableOrderingComposer,
+          $$MemoryFactsTableAnnotationComposer,
+          $$MemoryFactsTableCreateCompanionBuilder,
+          $$MemoryFactsTableUpdateCompanionBuilder,
+          (
+            MemoryFactRow,
+            BaseReferences<_$LocalDb, $MemoryFactsTable, MemoryFactRow>,
+          ),
+          MemoryFactRow,
+          PrefetchHooks Function()
+        > {
+  $$MemoryFactsTableTableManager(_$LocalDb db, $MemoryFactsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MemoryFactsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MemoryFactsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MemoryFactsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> fact = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MemoryFactsCompanion(
+                id: id,
+                userId: userId,
+                fact: fact,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String userId,
+                required String fact,
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MemoryFactsCompanion.insert(
+                id: id,
+                userId: userId,
+                fact: fact,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MemoryFactsTable, MemoryFactRow>(table),
+                  BaseReferences<_$LocalDb, $MemoryFactsTable, MemoryFactRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MemoryFactsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDb,
+      $MemoryFactsTable,
+      MemoryFactRow,
+      $$MemoryFactsTableFilterComposer,
+      $$MemoryFactsTableOrderingComposer,
+      $$MemoryFactsTableAnnotationComposer,
+      $$MemoryFactsTableCreateCompanionBuilder,
+      $$MemoryFactsTableUpdateCompanionBuilder,
+      (
+        MemoryFactRow,
+        BaseReferences<_$LocalDb, $MemoryFactsTable, MemoryFactRow>,
+      ),
+      MemoryFactRow,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDbManager {
   final _$LocalDb _db;
@@ -11100,4 +11665,6 @@ class $LocalDbManager {
       $$MetricEntriesTableTableManager(_db, _db.metricEntries);
   $$PantryItemsTableTableManager get pantryItems =>
       $$PantryItemsTableTableManager(_db, _db.pantryItems);
+  $$MemoryFactsTableTableManager get memoryFacts =>
+      $$MemoryFactsTableTableManager(_db, _db.memoryFacts);
 }

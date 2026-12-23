@@ -251,8 +251,19 @@ class DemoChatApi implements ChatApi {
   }
 }
 
+/// Local mode: there is no AI, and the app says so. The text can still be
+/// saved to the inbox from the answer.
+class NoAiChatApi implements ChatApi {
+  const NoAiChatApi();
+
+  @override
+  Stream<ChatEvent> send(ChatRequest request) =>
+      Stream.value(const ChatFailure('ai_required'));
+}
+
 final chatApiProvider = Provider<ChatApi>((ref) {
   final config = ref.watch(appConfigProvider);
+  if (ref.watch(localModeProvider)) return const NoAiChatApi();
   if (ref.watch(authServiceProvider) == null) {
     return DemoChatApi(
       lookupAppLocalizations(const Locale('pl')).chatDemoReply,

@@ -68,6 +68,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       await db.patchRow('profiles', userId, {'display_name': name});
       unawaited(ref.read(syncServiceProvider)?.syncNow());
     }
+    if (ref.read(localModeProvider)) return _finishLocal();
     if (!mounted || !await ensureAiConsent(context, ref) || !mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -78,11 +79,21 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     ref.read(onboardingDismissedProvider.notifier).dismiss();
   }
 
+  /// Local mode has no talk with the AI: the welcome is done.
+  Future<void> _finishLocal() async {
+    final userId = ref.read(authUserProvider).value?.id;
+    if (userId == null) return;
+    await ref.read(localDbProvider)?.patchRow('profiles', userId, {
+      'onboarded_at': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tokens = AppColors.of(context);
     final text = Theme.of(context).textTheme;
+    final local = ref.watch(localModeProvider);
     final choice = ref.watch(themeChoiceProvider);
     return Scaffold(
       backgroundColor: tokens.bg,
@@ -97,6 +108,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               l10n.welcomeBody,
               style: text.bodyMedium!.copyWith(color: tokens.textMuted),
             ),
+            if (local) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.welcomeLocal,
+                style: text.bodyMedium!.copyWith(color: tokens.textMuted),
+              ),
+            ],
             const SizedBox(height: 24),
             TextField(
               controller: _name,
@@ -134,8 +152,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             FilledButton(onPressed: _next, child: Text(l10n.welcomeNext)),
             const SizedBox(height: 8),
             TextButton(
-              onPressed: () =>
-                  ref.read(onboardingDismissedProvider.notifier).dismiss(),
+              onPressed: local
+                  ? _finishLocal
+                  : ref.read(onboardingDismissedProvider.notifier).dismiss,
               child: Text(l10n.welcomeSkip),
             ),
           ],

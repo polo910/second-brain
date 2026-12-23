@@ -766,4 +766,29 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get calendarDenied =>
       'Brak zgody na kalendarz. Możesz ją dać w ustawieniach telefonu.';
+
+  @override
+  String get chatAiRequired =>
+      'Rozmowa wymaga podłączenia AI, a apka działa teraz tylko na tym telefonie. Tekst możesz zapisać w Skrzynce.';
+
+  @override
+  String get chatEmptyLocal =>
+      'Rozmowa i rozpoznawanie zdjęć wymagają podłączenia AI. Możesz tu coś wpisać i zapisać w Skrzynce, żeby nic nie przepadło.';
+
+  @override
+  String get chatSavedToInboxLocal => 'Zapisane w Skrzynce';
+
+  @override
+  String get welcomeLocal =>
+      'Apka działa teraz tylko na tym telefonie: bez konta, bez internetu i bez AI. Wszystko wpisujesz i układasz samodzielnie.';
+
+  @override
+  String get localDataUnavailable =>
+      'Nie udało się otworzyć danych na telefonie. Nic nie zostało usunięte.';
+
+  @override
+  String get tileToday => 'Na dziś';
+
+  @override
+  String get tileBareMinimum => 'Bare minimum';
 }

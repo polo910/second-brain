@@ -78,7 +78,8 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const ExactAlarmsSwitch(),
           // Hidden physics tuning, demo mode only (7.16).
-          if (ref.watch(authServiceProvider) == null)
+          if (ref.watch(authServiceProvider) == null &&
+              !ref.watch(localModeProvider))
             ListTile(
               title: Text(l10n.physicsTuningTitle, style: textTheme.bodyMedium),
               onTap: () => Navigator.of(context).push(
@@ -89,20 +90,23 @@ class SettingsScreen extends ConsumerWidget {
             ),
           const AppLockSwitch(),
           const CalendarSwitch(),
-          const Divider(),
-          SwitchListTile(
-            title: Text(l10n.settingsAiConsent, style: textTheme.bodyMedium),
-            subtitle: Text(
-              ref.watch(aiConsentProvider) != null
-                  ? l10n.settingsAiConsentOn
-                  : l10n.settingsAiConsentOff,
-              style: textTheme.bodySmall,
+          // Local mode has no AI to agree to.
+          if (!ref.watch(localModeProvider)) ...[
+            const Divider(),
+            SwitchListTile(
+              title: Text(l10n.settingsAiConsent, style: textTheme.bodyMedium),
+              subtitle: Text(
+                ref.watch(aiConsentProvider) != null
+                    ? l10n.settingsAiConsentOn
+                    : l10n.settingsAiConsentOff,
+                style: textTheme.bodySmall,
+              ),
+              value: ref.watch(aiConsentProvider) != null,
+              onChanged: (on) => on
+                  ? ensureAiConsent(context, ref)
+                  : ref.read(aiConsentProvider.notifier).withdraw(),
             ),
-            value: ref.watch(aiConsentProvider) != null,
-            onChanged: (on) => on
-                ? ensureAiConsent(context, ref)
-                : ref.read(aiConsentProvider.notifier).withdraw(),
-          ),
+          ],
           const PrivacySection(),
           if (ref.watch(authServiceProvider) case final auth?) ...[
             const Divider(),

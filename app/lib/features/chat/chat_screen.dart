@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/auth_service.dart';
 import '../../data/chat_api.dart';
 import '../../data/local_db.dart';
 import '../../data/photo.dart';
@@ -183,7 +184,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         child: Padding(
                           padding: const EdgeInsets.all(32),
                           child: Text(
-                            l10n.chatEmpty,
+                            ref.watch(localModeProvider)
+                                ? l10n.chatEmptyLocal
+                                : l10n.chatEmpty,
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodyLarge!
                                 .copyWith(color: tokens.textMuted),
@@ -276,6 +279,7 @@ class _Bubble extends ConsumerWidget {
     'rate_limited' => l10n.chatRateLimited,
     'consent_required' => l10n.chatConsentNeeded,
     'unauthorized' => l10n.chatSignedOut,
+    'ai_required' => l10n.chatAiRequired,
     'invalid_input' => l10n.chatInvalid,
     _ => l10n.chatUnavailable,
   };
@@ -458,9 +462,11 @@ class _Bubble extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
-                            entry.error == 'offline'
-                                ? l10n.chatSavedToInbox
-                                : l10n.chatSavedToInboxLater,
+                            switch (entry.error) {
+                              'offline' => l10n.chatSavedToInbox,
+                              'ai_required' => l10n.chatSavedToInboxLocal,
+                              _ => l10n.chatSavedToInboxLater,
+                            },
                             style: text.bodySmall!.copyWith(
                               color: tokens.textMuted,
                             ),
@@ -469,8 +475,11 @@ class _Bubble extends ConsumerWidget {
                       else
                         Wrap(
                           children: [
-                            if (entry.error != 'consent_required' &&
-                                entry.error != 'unauthorized')
+                            if (!const {
+                              'consent_required',
+                              'unauthorized',
+                              'ai_required',
+                            }.contains(entry.error))
                               TextButton(
                                 onPressed: () => controller.retry(entry),
                                 child: Text(l10n.chatRetry),

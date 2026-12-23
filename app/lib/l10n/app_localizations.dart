@@ -1350,6 +1350,48 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Brak zgody na kalendarz. Możesz ją dać w ustawieniach telefonu.'**
   String get calendarDenied;
+
+  /// Local mode: there is no AI to answer
+  ///
+  /// In pl, this message translates to:
+  /// **'Rozmowa wymaga podłączenia AI, a apka działa teraz tylko na tym telefonie. Tekst możesz zapisać w Skrzynce.'**
+  String get chatAiRequired;
+
+  /// Local mode: empty chat
+  ///
+  /// In pl, this message translates to:
+  /// **'Rozmowa i rozpoznawanie zdjęć wymagają podłączenia AI. Możesz tu coś wpisać i zapisać w Skrzynce, żeby nic nie przepadło.'**
+  String get chatEmptyLocal;
+
+  /// Local mode: after saving a chat text to the inbox
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisane w Skrzynce'**
+  String get chatSavedToInboxLocal;
+
+  /// Local mode: note on the welcome screen
+  ///
+  /// In pl, this message translates to:
+  /// **'Apka działa teraz tylko na tym telefonie: bez konta, bez internetu i bez AI. Wszystko wpisujesz i układasz samodzielnie.'**
+  String get welcomeLocal;
+
+  /// Local mode: the database file cannot be opened
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się otworzyć danych na telefonie. Nic nie zostało usunięte.'**
+  String get localDataUnavailable;
+
+  /// Local mode: title of the fixed tile, same as handle_new_user
+  ///
+  /// In pl, this message translates to:
+  /// **'Na dziś'**
+  String get tileToday;
+
+  /// Local mode: title of the fixed tile, same as handle_new_user
+  ///
+  /// In pl, this message translates to:
+  /// **'Bare minimum'**
+  String get tileBareMinimum;
 }
 
 class _AppLocalizationsDelegate

@@ -11,7 +11,7 @@ import 'package:second_brain/data/local_db.dart';
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  test('version 1 → 2 adds the outbox and cursors, rows stay', () async {
+  test('version 1 → 3 adds the new tables, rows stay', () async {
     final dir = await Directory.systemTemp.createTemp('sb_db');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/db.sqlite');
@@ -23,6 +23,7 @@ void main() {
     ]);
     await old.customStatement('DROP TABLE outbox');
     await old.customStatement('DROP TABLE sync_cursors');
+    await old.customStatement('DROP TABLE memory_facts');
     await old.customStatement('PRAGMA user_version = 1');
     await old.close();
 
@@ -35,7 +36,7 @@ void main() {
     await db.setCursor('items', '2026-12-08T10:00:00Z');
     expect(await db.cursor('items'), '2026-12-08T10:00:00Z');
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 2);
+    expect(version.data.values.single, 3);
   });
 
   test('snapshot takes the day rollover from the profile', () async {

@@ -694,5 +694,19 @@
   "micUnavailable": "Rozpoznawanie mowy nie jest dostępne. Sprawdź zgodę na mikrofon.",
   "calendarSetting": "Kalendarz telefonu w planie dnia",
   "calendarSettingHint": "Asystent widzi zajęcia i spotkania z najbliższego tygodnia, gdy z nim piszesz. Tylko odczyt, nic nie zapisujemy.",
-  "calendarDenied": "Brak zgody na kalendarz. Możesz ją dać w ustawieniach telefonu."
+  "calendarDenied": "Brak zgody na kalendarz. Możesz ją dać w ustawieniach telefonu.",
+  "chatAiRequired": "Rozmowa wymaga podłączenia AI, a apka działa teraz tylko na tym telefonie. Tekst możesz zapisać w Skrzynce.",
+  "@chatAiRequired": {"description": "Local mode: there is no AI to answer"},
+  "chatEmptyLocal": "Rozmowa i rozpoznawanie zdjęć wymagają podłączenia AI. Możesz tu coś wpisać i zapisać w Skrzynce, żeby nic nie przepadło.",
+  "@chatEmptyLocal": {"description": "Local mode: empty chat"},
+  "chatSavedToInboxLocal": "Zapisane w Skrzynce",
+  "@chatSavedToInboxLocal": {"description": "Local mode: after saving a chat text to the inbox"},
+  "welcomeLocal": "Apka działa teraz tylko na tym telefonie: bez konta, bez internetu i bez AI. Wszystko wpisujesz i układasz samodzielnie.",
+  "@welcomeLocal": {"description": "Local mode: note on the welcome screen"},
+  "localDataUnavailable": "Nie udało się otworzyć danych na telefonie. Nic nie zostało usunięte.",
+  "@localDataUnavailable": {"description": "Local mode: the database file cannot be opened"},
+  "tileToday": "Na dziś",
+  "@tileToday": {"description": "Local mode: title of the fixed tile, same as handle_new_user"},
+  "tileBareMinimum": "Bare minimum",
+  "@tileBareMinimum": {"description": "Local mode: title of the fixed tile, same as handle_new_user"}
 }

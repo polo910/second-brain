@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import 'auth_service.dart';
 import 'block_sources.dart';
+import 'on_device_db.dart';
 import 'tile.dart' as model;
 
 part 'local_db.g.dart';
@@ -199,6 +200,21 @@ class PantryItems extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Facts about the user (`memory_facts`, 9.2). Signed in they live only on
+/// the server and this table stays empty; in local mode the user writes
+/// them by hand.
+@DataClassName('MemoryFactRow')
+class MemoryFacts extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text()();
+  TextColumn get fact => text()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Local changes waiting to be sent (spec 8.6). `upsert` carries a whole
 /// new row; `patch` only the changed columns of an existing row, so the
 /// app never overwrites fields the AI changed meanwhile (4.2); `rpc` calls
@@ -236,6 +252,7 @@ class SyncCursors extends Table {
     Metrics,
     MetricEntries,
     PantryItems,
+    MemoryFacts,
   ],
 )
 class LocalDb extends _$LocalDb {
@@ -245,7 +262,7 @@ class LocalDb extends _$LocalDb {
   factory LocalDb.open() => LocalDb(driftDatabase(name: 'second_brain'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -254,8 +271,16 @@ class LocalDb extends _$LocalDb {
         await m.createTable(outbox);
         await m.createTable(syncCursors);
       }
+      if (from < 3) await m.createTable(memoryFacts);
     },
+    // The app and a tapped notification button (own isolate) may write at
+    // the same moment: wait for the other one instead of failing.
+    beforeOpen: (_) => customStatement('PRAGMA busy_timeout = 5000'),
   );
+
+  /// Recomputes what depends on the calendar day alone. Signed in the
+  /// server does it (`next_due_on`); see [OnDeviceDb].
+  Future<void> newDay() async {}
 
   // ---- Outbox ----
 
@@ -615,10 +640,17 @@ TilesCompanion tileToRow(model.Tile t) {
   );
 }
 
-/// The local database while signed in; null in demo mode (no backend).
+/// The database of the app's mode: a copy of the account's data, or in
+/// local mode the only copy (a separate file); null in demo mode.
 final localDbProvider = Provider<LocalDb?>((ref) {
-  if (ref.watch(authServiceProvider) == null) return null;
-  final db = LocalDb.open();
+  final LocalDb db;
+  if (ref.watch(authServiceProvider) != null) {
+    db = LocalDb.open();
+  } else if (ref.watch(localModeProvider)) {
+    db = OnDeviceDb.open();
+  } else {
+    return null;
+  }
   ref.onDispose(db.close);
   return db;
 });

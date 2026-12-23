@@ -81,7 +81,8 @@ class QuickAdd {
     final id = (await saveLocally(t))!;
     return QuickOutcome(
       tileTitles: const [],
-      later: true,
+      // Without an AI (local mode) nothing sorts it by itself.
+      later: !ref.read(localModeProvider),
       undo: () async {
         await db.softDelete('items', id);
         _sync();
@@ -129,6 +130,8 @@ class QuickAdd {
   Future<void> _remember(String id) async {
     final prefs = ref.read(prefsProvider);
     if (prefs == null) return; // then maintenance sorts it on the server
+    // Local mode: the user sorts the inbox by hand, nothing to retry.
+    if (ref.read(localModeProvider)) return;
     await prefs.setStringList(pendingKey, [
       ...?prefs.getStringList(pendingKey),
       id,

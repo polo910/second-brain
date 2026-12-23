@@ -143,6 +143,7 @@ void main() {
     ]) {
       expect(config, contains("String.fromEnvironment('$key')"), reason: key);
     }
+    expect(config, contains("bool.fromEnvironment('LOCAL_MODE')"));
   });
 
   test('calendar days are never counted as 24 h in lib/ (a clock change '

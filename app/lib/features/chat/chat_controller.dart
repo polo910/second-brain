@@ -73,6 +73,7 @@ class ChatEntry {
         'offline',
         'llm_unavailable',
         'consent_required',
+        'ai_required',
       }.contains(error) &&
       !toolSaved &&
       (request?.text?.isNotEmpty ?? false);

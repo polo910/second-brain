@@ -228,6 +228,8 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
     final stale = timeBoundaryPassed(from, now, rollover, tiles);
     if (!stale && dayPartOf(from) == dayPartOf(now)) return;
     if (stale && db != null) {
+      await db.newDay();
+      if (!mounted) return;
       ref.invalidate(computedBlockValuesProvider);
       // The home screen widget shows the new day too (spec 3, stage 6).
       ref.invalidate(todayWidgetSyncProvider);
@@ -1137,7 +1139,11 @@ Future<void> openChat(
   String? tileId,
   bool fromDigest = false,
 }) async {
-  if (!await ensureAiConsent(context, ref) || !context.mounted) return;
+  // Local mode sends nothing to an AI, so there is nothing to agree to.
+  if (!ref.read(localModeProvider) &&
+      (!await ensureAiConsent(context, ref) || !context.mounted)) {
+    return;
+  }
   await Navigator.of(context).push(
     chatRevealRoute(
       // The app switch too, not only the system one (spec 5.3).

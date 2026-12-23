@@ -8,6 +8,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import 'app_config.dart';
+import 'on_device_db.dart';
 
 /// Signed-in user, as much as the app needs.
 class AuthUser {
@@ -121,17 +122,25 @@ final appConfigProvider = Provider<AppConfig>(
   (ref) => AppConfig.fromEnvironment(),
 );
 
-/// Null in local demo mode (no backend configured).
+/// True when the data lives only on this phone (`LOCAL_MODE`, no backend):
+/// no account, no AI, no network.
+final localModeProvider = Provider<bool>(
+  (ref) => ref.watch(appConfigProvider).mode == AppMode.local,
+);
+
+/// Null without a backend (demo and local mode).
 final authServiceProvider = Provider<AuthService?>((ref) {
   final config = ref.watch(appConfigProvider);
   return config.hasBackend ? SupabaseAuthService(config) : null;
 });
 
 /// Current user; starts with the restored session, then follows changes.
+/// In local mode: the permanent user of this phone (no account).
 final authUserProvider = StreamProvider<AuthUser?>((ref) async* {
   final auth = ref.watch(authServiceProvider);
   if (auth == null) {
-    yield null;
+    final id = await ref.watch(onDeviceUserProvider.future);
+    yield id == null ? null : AuthUser(id: id);
     return;
   }
   yield auth.currentUser;

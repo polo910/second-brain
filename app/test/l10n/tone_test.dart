@@ -48,8 +48,8 @@ void main() {
 
   // The owner sees demo data first (tryb demo), so it keeps the same tone.
   test('demo data never shames or pressures', () {
-    final source =
-        File('lib/features/dashboard/sample_tiles.dart').readAsStringSync();
+    final source = File('lib/features/dashboard/sample_tiles.dart')
+        .readAsStringSync();
     final literals = [
       for (final m in RegExp(r"'((?:[^'\\\n]|\\.)*)'").allMatches(source))
         m.group(1)!,
