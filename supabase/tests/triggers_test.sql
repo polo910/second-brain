@@ -82,35 +82,73 @@ begin
   end loop;
 end $$;
 
--- Newer wins (8.6): a late offline edit made before the last server change
--- is skipped; one made after it is applied and stamped with now().
+-- Newer wins (8.6): an edit is compared with the time of the last edit,
+-- not with the time the server stored it.
 do $$
 declare
   u uuid := '00000000-0000-0000-0000-0000000000c1';
   i uuid;
-  server_at timestamptz;
+  tile uuid;
+  t0 timestamptz := now() - interval '3 hours';
 begin
-  insert into public.items (user_id, kind, title) values (u, 'task', 'pranie') returning id into i;
-  alter table public.items disable trigger set_updated_at;
-  update public.items set title = 'pranie (z drugiego telefonu)', updated_at = now() - interval '1 hour' where id = i;
-  alter table public.items enable trigger set_updated_at;
-  select updated_at into server_at from public.items where id = i;
+  insert into public.tiles (user_id, key, title) values (u, 'dom', 'Dom') returning id into tile;
+  insert into public.items (user_id, tile_id, kind, title) values (u, tile, 'task', 'pranie') returning id into i;
 
-  update public.items set title = 'stara zmiana', updated_at = server_at - interval '5 minutes' where id = i;
-  if (select title from public.items where id = i) <> 'pranie (z drugiego telefonu)'
-     or (select updated_at from public.items where id = i) <> server_at then
-    raise exception 'stale offline edit overwrote a newer server change';
+  -- Two edits queued offline, sent together: both count.
+  update public.items set done_at = t0, updated_at = t0 where id = i;
+  update public.items set title = 'pranie białe', updated_at = t0 + interval '1 minute' where id = i;
+  if (select title from public.items where id = i) <> 'pranie białe' then
+    raise exception 'second queued offline edit was dropped';
+  end if;
+  if (select updated_at from public.items where id = i) <> now() then
+    raise exception 'an edit is not stamped with the time it was stored';
   end if;
 
-  update public.items set title = 'nowa zmiana', updated_at = server_at + interval '5 minutes' where id = i;
-  if (select title from public.items where id = i) <> 'nowa zmiana'
-     or (select updated_at from public.items where id = i) <> now() then
-    raise exception 'newer offline edit not applied or not stamped with now()';
+  -- Adding or ticking an item touches its tile; that is not an edit of it.
+  update public.tiles set title = 'Mieszkanie', updated_at = t0 where id = tile;
+  if (select title from public.tiles where id = tile) <> 'Mieszkanie' then
+    raise exception 'tile renamed offline was dropped after an item changed';
   end if;
 
-  update public.items set title = 'z funkcji' where id = i;
-  if (select title from public.items where id = i) <> 'z funkcji' then
-    raise exception 'update without updated_at not applied';
+  -- An edit older than the last one is skipped, a newer one is not.
+  update public.items set title = 'stara zmiana', updated_at = t0 - interval '5 minutes' where id = i;
+  if (select title from public.items where id = i) <> 'pranie białe' then
+    raise exception 'stale offline edit overwrote a newer one';
+  end if;
+
+  -- A phone clock two hours ahead does not block the next edits.
+  update public.items set title = 'z przyszłości', updated_at = now() + interval '2 hours' where id = i;
+  if (select edited_at from public.items where id = i) > now() then
+    raise exception 'edit time from the future was kept';
+  end if;
+  update public.items set title = 'nowa zmiana', updated_at = now() + interval '1 second' where id = i;
+  if (select title from public.items where id = i) <> 'nowa zmiana' then
+    raise exception 'edit after a wrong clock was dropped';
+  end if;
+
+  -- Scheduled jobs (no edit time) apply and are not edits.
+  update public.items set edited_at = t0 where id = i;
+  update public.items set resurface_count = 1 where id = i;
+  if (select edited_at from public.items where id = i) <> t0 then
+    raise exception 'a server job counted as an edit';
+  end if;
+end $$;
+
+-- What the assistant changes for the user is an edit: an older offline
+-- one does not overwrite it.
+do $$
+declare
+  u uuid := '00000000-0000-0000-0000-0000000000c1';
+  i uuid;
+begin
+  select id into i from public.items where user_id = u and title = 'nowa zmiana';
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  update public.items set title = 'od asystenta' where id = i;
+  update public.items set title = 'sprzed godziny', updated_at = now() - interval '1 hour' where id = i;
+  reset role;
+  if (select title from public.items where id = i) <> 'od asystenta' then
+    raise exception 'older offline edit overwrote the assistant';
   end if;
 end $$;
 
