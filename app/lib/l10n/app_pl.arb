@@ -904,5 +904,13 @@
   "importSetting": "Przenieś dane z trybu bez konta",
   "@importSetting": {"description": "Settings entry while local data is still on the phone"},
   "importSettingHint": "Dane sprzed zalogowania są nadal na tym telefonie",
-  "@importSettingHint": {"description": "Hint under the settings entry"}
+  "@importSettingHint": {"description": "Hint under the settings entry"},
+  "entryMoveNone": "Nie ma innego kafelka na takie rzeczy.",
+  "@entryMoveNone": {"description": "Moving an entry: no tile could show it"},
+  "signOutTitle": "Wylogować się bez zapisania zmian?",
+  "@signOutTitle": {"description": "Signing out with changes that did not reach the server"},
+  "signOutBody": "{count, plural, one{1 zmiana nie dotarła} few{{count} zmiany nie dotarły} other{{count} zmian nie dotarło}} jeszcze na serwer. Po wylogowaniu przepadną. Możesz poczekać na połączenie i spróbować później.",
+  "@signOutBody": {"description": "Signing out with changes that did not reach the server", "placeholders": {"count": {"type": "int"}}},
+  "signOutAnyway": "Wyloguj mimo to",
+  "@signOutAnyway": {"description": "Signs out and loses the unsent changes"}
 }

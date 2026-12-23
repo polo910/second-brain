@@ -594,7 +594,7 @@ class _EntryRow extends ConsumerWidget {
           await _actions(ref).rename(tile.id, blockIndex, entry, name);
         }
       case 'move':
-        final targets = _actions(ref).moveTargets(tile.id);
+        final targets = _actions(ref).moveTargets(tile.id, entry);
         final to = await showModalBottomSheet<String>(
           context: context,
           builder: (context) => SafeArea(
@@ -602,6 +602,8 @@ class _EntryRow extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (targets.isEmpty)
+                    ListTile(title: Text(l10n.entryMoveNone)),
                   for (final t in targets)
                     ListTile(
                       leading: Icon(tileIcon(t.icon)),

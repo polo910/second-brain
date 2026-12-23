@@ -245,14 +245,33 @@ class EntryActions {
     };
   }
 
-  /// Tiles an entry can be moved to.
-  List<Tile> moveTargets(String fromTileId) => [
+  /// Blocks of [tile] that would list [e] once it belongs to the tile.
+  static Iterable<Block> _listing(Tile tile, ListEntry e) =>
+      tile.blocks.where((b) {
+        if (b.type != BlockType.checklist && b.type != BlockType.chips) {
+          return false;
+        }
+        final s = b.source;
+        return switch (e.source) {
+          EntrySource.sample => true,
+          EntrySource.item =>
+            s?.kind == SourceKind.items &&
+                s?.scope == 'tile' &&
+                s?.itemKind != 'inbox',
+          EntrySource.routine =>
+            s?.kind == SourceKind.routines && s?.scope == 'tile',
+          EntrySource.event => s?.kind == SourceKind.events,
+          EntrySource.pantry => false,
+        };
+      });
+
+  /// Tiles [e] can be moved to: only those that would show it, so a moved
+  /// entry never disappears.
+  List<Tile> moveTargets(String fromTileId, ListEntry e) => [
     for (final t in ref.read(dashboardTilesProvider))
       if (t.id != fromTileId &&
           t.state != TileState.archived &&
-          t.blocks.any(
-            (b) => b.type == BlockType.checklist || b.type == BlockType.chips,
-          ))
+          _listing(t, e).isNotEmpty)
         t,
   ];
 
@@ -269,7 +288,22 @@ class EntryActions {
       _sample.move(fromTile, blockIndex, e.id, toTile);
       return;
     }
-    await db.patchRow(table, e.id, {'tile_id': toTile});
+    // A list of one kind (e.g. only shopping) shows the entry as that kind.
+    final target = ref
+        .read(dashboardTilesProvider)
+        .where((t) => t.id == toTile)
+        .firstOrNull;
+    final kinds = {
+      if (target != null)
+        for (final b in _listing(target, e)) b.source?.itemKind,
+    };
+    await db.patchRow(table, e.id, {
+      'tile_id': toTile,
+      if (e.source == EntrySource.item &&
+          kinds.isNotEmpty &&
+          !kinds.contains(null))
+        'kind': kinds.first,
+    });
     _sync();
   }
 }

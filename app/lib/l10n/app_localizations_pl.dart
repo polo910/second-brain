@@ -1145,4 +1145,25 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get importSettingHint =>
       'Dane sprzed zalogowania są nadal na tym telefonie';
+
+  @override
+  String get entryMoveNone => 'Nie ma innego kafelka na takie rzeczy.';
+
+  @override
+  String get signOutTitle => 'Wylogować się bez zapisania zmian?';
+
+  @override
+  String signOutBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count zmian nie dotarło',
+      few: '$count zmiany nie dotarły',
+      one: '1 zmiana nie dotarła',
+    );
+    return '$_temp0 jeszcze na serwer. Po wylogowaniu przepadną. Możesz poczekać na połączenie i spróbować później.';
+  }
+
+  @override
+  String get signOutAnyway => 'Wyloguj mimo to';
 }

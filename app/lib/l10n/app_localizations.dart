@@ -1980,6 +1980,30 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Dane sprzed zalogowania są nadal na tym telefonie'**
   String get importSettingHint;
+
+  /// Moving an entry: no tile could show it
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie ma innego kafelka na takie rzeczy.'**
+  String get entryMoveNone;
+
+  /// Signing out with changes that did not reach the server
+  ///
+  /// In pl, this message translates to:
+  /// **'Wylogować się bez zapisania zmian?'**
+  String get signOutTitle;
+
+  /// Signing out with changes that did not reach the server
+  ///
+  /// In pl, this message translates to:
+  /// **'{count, plural, one{1 zmiana nie dotarła} few{{count} zmiany nie dotarły} other{{count} zmian nie dotarło}} jeszcze na serwer. Po wylogowaniu przepadną. Możesz poczekać na połączenie i spróbować później.'**
+  String signOutBody(int count);
+
+  /// Signs out and loses the unsent changes
+  ///
+  /// In pl, this message translates to:
+  /// **'Wyloguj mimo to'**
+  String get signOutAnyway;
 }
 
 class _AppLocalizationsDelegate
