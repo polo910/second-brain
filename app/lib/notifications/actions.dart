@@ -111,9 +111,19 @@ class NotificationActions {
         for (final i in items.values) {
           await db.patchRow('items', i.id, {'due_date': tomorrow});
         }
-        // Routines keep their schedule; only this reminder comes again.
-        final routineRefs = refs.where(routines.containsKey).toList();
-        if (routineRefs.isNotEmpty) {
+        // Routines and events keep their dates; only this reminder comes
+        // again.
+        final events = {
+          for (final e in await (db.select(
+            db.events,
+          )..where((e) => e.id.isIn(refs))).get())
+            e.id,
+        };
+        final again = [
+          for (final id in refs)
+            if (routines.containsKey(id) || events.contains(id)) id,
+        ];
+        if (again.isNotEmpty) {
           // Same wall-clock time tomorrow, also across a clock change.
           final m = localMinuteOfDay(now, tz);
           final time =
@@ -121,7 +131,7 @@ class NotificationActions {
               '${(m % 60).toString().padLeft(2, '0')}';
           final day = addDays(localDay(now, tz, rollover: '00:00'), 1);
           final at = _outOfQuiet(zonedInstant(day, time, tz), profile, tz);
-          await _snooze(at, routineRefs, title, body, tz);
+          await _snooze(at, again, title, body, tz);
         }
     }
   }

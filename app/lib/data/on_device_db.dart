@@ -63,6 +63,9 @@ class OnDeviceDb extends LocalDb {
   ) async {}
 
   @override
+  bool get plansEventReminders => true;
+
+  @override
   Future<bool> keepOnlyUser(String userId) async => false;
 
   /// Unlike the signed-in copy there is no second chance on a server, so a

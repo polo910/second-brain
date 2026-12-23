@@ -22,6 +22,9 @@ abstract class NotificationScheduler {
   /// One extra reminder, e.g. after "Za godzinę" (spec 11).
   Future<void> scheduleOne(Planned planned, String timezone);
 
+  /// Removes everything, also snoozed reminders (all data was deleted).
+  Future<void> cancelAll();
+
   /// Asks for permission (Android 13+, iOS). True when allowed.
   Future<bool> requestPermission();
 
@@ -161,6 +164,12 @@ class LocalNotificationScheduler implements NotificationScheduler {
       location(timezone),
       encodePayload(planned, snooze: true),
     );
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    await _init();
+    await _plugin.cancelAll();
   }
 
   @override

@@ -7,6 +7,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
 
+import '../data/app_config.dart';
 import '../data/local_db.dart';
 import '../l10n/app_localizations.dart';
 import 'actions.dart';
@@ -15,6 +16,29 @@ import 'scheduler.dart';
 
 String _hhmm(String? t, String fallback) =>
     (t == null || t.length < 5) ? fallback : t.substring(0, 5);
+
+/// Live events for the planner; a broken `remind_days_before` keeps the
+/// default days.
+List<PlanEvent> planEvents(List<Event> events) => [
+  for (final e in events)
+    if (e.deletedAt == null)
+      PlanEvent(
+        id: e.id,
+        title: e.title,
+        date: e.date,
+        time: e.time == null ? null : _hhmm(e.time, ''),
+        yearly: e.yearly,
+        daysBefore: _daysBefore(e.remindDaysBefore),
+      ),
+];
+
+List<int> _daysBefore(String json) {
+  try {
+    return [...(jsonDecode(json) as List).cast<int>()];
+  } on Object {
+    return const [7, 1, 0];
+  }
+}
 
 /// Planner input from the local database (spec 8.6: it works offline).
 ({PlannerProfile profile, List<PlanRoutine> routines, List<PlanTask> tasks})
@@ -123,6 +147,9 @@ class NotificationService {
     final profile = await db.select(db.profiles).getSingleOrNull();
     final routines = await db.select(db.routines).get();
     final items = await db.select(db.items).get();
+    final events = db.plansEventReminders
+        ? planEvents(await db.select(db.events).get())
+        : const <PlanEvent>[];
     final input = plannerInput(
       profile,
       routines,
@@ -133,6 +160,7 @@ class NotificationService {
       profile: input.profile,
       routines: input.routines,
       tasks: input.tasks,
+      events: events,
       now: clock(),
       l10n: l10n,
     );
@@ -146,6 +174,8 @@ class NotificationService {
             if (r.id == first) r.title,
           for (final i in items)
             if (i.id == first) i.title,
+          for (final e in events)
+            if (e.id == first) e.title,
         ].firstOrNull;
         if (title != null) await explain?.call(title);
         _allowed = await scheduler.requestPermission();
@@ -203,7 +233,7 @@ Future<void> handleAction(
 @pragma('vm:entry-point')
 Future<void> notificationActionInBackground(NotificationResponse r) async {
   DartPluginRegistrant.ensureInitialized();
-  final db = LocalDb.open();
+  final db = openDbFor(AppConfig.fromEnvironment().mode);
   try {
     final scheduler = LocalNotificationScheduler();
     await handleAction(db, scheduler, r, DateTime.now);

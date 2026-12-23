@@ -22,6 +22,10 @@ class FakeScheduler implements NotificationScheduler {
       extra.add(planned);
 
   @override
+  Future<void> cancelAll() async => cancelled++;
+  var cancelled = 0;
+
+  @override
   Future<bool> requestPermission() async {
     permissionAsks++;
     return allow;

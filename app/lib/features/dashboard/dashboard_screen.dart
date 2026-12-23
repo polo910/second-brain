@@ -197,7 +197,12 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
   void initState() {
     super.initState();
     // Catch up with the server on start and whenever the app comes back.
-    _lifecycle = AppLifecycleListener(onResume: _sync);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        ref.read(localDbProvider)?.readAgain();
+        _sync();
+      },
+    );
     // What waits offline goes out once the connection is back, also while
     // the app stays open (spec 2 B, 3); a no-op when nothing waits.
     // Also catches up with the clock: a new day, an expired AI text (4.2).

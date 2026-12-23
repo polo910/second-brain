@@ -86,6 +86,38 @@ class PlanTask {
   final String? dueWindow;
 }
 
+/// An event whose reminders this phone plans itself (local mode; signed
+/// in the server pushes them).
+class PlanEvent {
+  const PlanEvent({
+    required this.id,
+    required this.title,
+    required this.date,
+    this.time,
+    this.yearly = false,
+    this.daysBefore = const [7, 1, 0],
+  });
+
+  final String id;
+  final String title;
+  final String date;
+  final String? time;
+  final bool yearly;
+  final List<int> daysBefore;
+}
+
+/// Next date of an event on or after [today]; yearly 29.02 falls on 28.02
+/// in other years (same as `nextEventDate` in tools.ts).
+String? nextEventDate(String date, String today, {required bool yearly}) {
+  if (!yearly) return date.compareTo(today) >= 0 ? date : null;
+  final rest = date.substring(4);
+  for (var year = int.parse(today.substring(0, 4)); ; year++) {
+    final leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    final d = '$year${rest == '-02-29' && !leap ? '-02-28' : rest}';
+    if (d.compareTo(today) >= 0) return d;
+  }
+}
+
 /// One notification for the system.
 class Planned {
   const Planned({
@@ -191,6 +223,7 @@ List<Planned> plan({
   required List<PlanTask> tasks,
   required DateTime now,
   required AppLocalizations l10n,
+  List<PlanEvent> events = const [],
 }) {
   final today = localDay(now, profile.timezone, rollover: profile.rollover);
   final days = [for (var i = 0; i < planDays; i++) addDays(today, i)];
@@ -236,6 +269,24 @@ List<Planned> plan({
   for (final t in tasks) {
     if (toDays(t.dueDate) < toDays(today)) continue;
     add(t.dueDate, t.dueTime ?? t.dueWindow, t.title, t.id);
+  }
+
+  // Events: an hour after waking up, some days before (as on the server).
+  for (final e in events) {
+    final next = nextEventDate(e.date, today, yearly: e.yearly);
+    if (next == null) continue;
+    final name = e.time == null ? e.title : '${e.title} (${e.time})';
+    for (final before in e.daysBefore.toSet()) {
+      final day = addDays(next, -before);
+      if (toDays(day) < toDays(today) || !days.contains(day)) continue;
+      final title = switch (before) {
+        0 => l10n.countdownToday(name),
+        1 => l10n.countdownTomorrow(name),
+        _ => l10n.countdownInDays(name, before),
+      };
+      final time = _clock(_minutes(profile.dayStart) + 60);
+      occ.add(_Occurrence(day, time, null, title, e.id, false));
+    }
   }
 
   // To instants; quiet hours move non-explicit ones to their end.

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import 'app_config.dart';
 import 'auth_service.dart';
 import 'block_sources.dart';
 import 'on_device_db.dart';
@@ -281,6 +282,14 @@ class LocalDb extends _$LocalDb {
   /// Recomputes what depends on the calendar day alone. Signed in the
   /// server does it (`next_due_on`); see [OnDeviceDb].
   Future<void> newDay() async {}
+
+  /// Whether this phone plans reminders of events (birthdays) itself.
+  /// Signed in the server pushes them (spec 11).
+  bool get plansEventReminders => false;
+
+  /// Makes every open query read again: a notification button tapped while
+  /// the app was in the background wrote through another connection.
+  void readAgain() => markTablesUpdated(allTables);
 
   // ---- Outbox ----
 
@@ -640,17 +649,17 @@ TilesCompanion tileToRow(model.Tile t) {
   );
 }
 
+/// Opens the database file of [mode] (also used by the background
+/// notification handler, which runs without providers).
+LocalDb openDbFor(AppMode mode) =>
+    mode == AppMode.local ? OnDeviceDb.open() : LocalDb.open();
+
 /// The database of the app's mode: a copy of the account's data, or in
 /// local mode the only copy (a separate file); null in demo mode.
 final localDbProvider = Provider<LocalDb?>((ref) {
-  final LocalDb db;
-  if (ref.watch(authServiceProvider) != null) {
-    db = LocalDb.open();
-  } else if (ref.watch(localModeProvider)) {
-    db = OnDeviceDb.open();
-  } else {
-    return null;
-  }
+  final local = ref.watch(localModeProvider);
+  if (ref.watch(authServiceProvider) == null && !local) return null;
+  final db = openDbFor(local ? AppMode.local : AppMode.supabase);
   ref.onDispose(db.close);
   return db;
 });
