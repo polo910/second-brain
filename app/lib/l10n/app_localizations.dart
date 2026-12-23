@@ -1818,6 +1818,120 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Nie udało się zapisać na telefonie. Sprawdź, czy jest wolne miejsce.'**
   String get localSaveFailed;
+
+  /// Local mode: settings section
+  ///
+  /// In pl, this message translates to:
+  /// **'Dzień i przypomnienia'**
+  String get settingsDay;
+
+  /// Local mode: profiles.day_start; morning reminders come 30 min later
+  ///
+  /// In pl, this message translates to:
+  /// **'Pobudka'**
+  String get settingsDayStart;
+
+  /// Local mode: profiles.evening_start
+  ///
+  /// In pl, this message translates to:
+  /// **'Wieczór'**
+  String get settingsEveningStart;
+
+  /// Local mode: profiles.quiet_from
+  ///
+  /// In pl, this message translates to:
+  /// **'Cisza nocna od'**
+  String get settingsQuietFrom;
+
+  /// Local mode: profiles.quiet_to
+  ///
+  /// In pl, this message translates to:
+  /// **'Cisza nocna do'**
+  String get settingsQuietTo;
+
+  /// Local mode: note under the hours
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypomnienia bez podanej godziny omijają ciszę nocną. Te, którym ustawisz godzinę, przychodzą o niej zawsze.'**
+  String get settingsDayHint;
+
+  /// Local mode: hint under the export
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisuje plik ze wszystkimi danymi w miejscu, które wybierzesz'**
+  String get settingsExportLocalHint;
+
+  /// Local mode: after the export
+  ///
+  /// In pl, this message translates to:
+  /// **'Plik zapisany'**
+  String get settingsExportSaved;
+
+  /// Local mode: deletes everything on the phone
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń wszystkie dane'**
+  String get settingsWipe;
+
+  /// Local mode: confirmation title
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć wszystkie dane z telefonu?'**
+  String get settingsWipeTitle;
+
+  /// Local mode: confirmation text
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuniemy kafelki, rzeczy, rutyny, pomiary, przypomnienia i zapamiętane fakty. Nie ma kopii na serwerze, więc tego nie da się cofnąć. Jeśli chcesz je zachować, najpierw pobierz dane do pliku.'**
+  String get settingsWipeBody;
+
+  /// Local mode: intro of the facts screen
+  ///
+  /// In pl, this message translates to:
+  /// **'Fakty o Tobie, które wpisujesz samodzielnie. Zostają na tym telefonie. Gdy podłączysz AI i przeniesiesz dane na konto, asystent będzie je dostawał przy każdej wiadomości.'**
+  String get memoryIntroLocal;
+
+  /// Local mode: button and dialog title
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj fakt'**
+  String get memoryAdd;
+
+  /// Local mode: field label
+  ///
+  /// In pl, this message translates to:
+  /// **'Fakt, np. „W środy pracuję z domu”'**
+  String get memoryFactLabel;
+
+  /// Local mode: calendar switch
+  ///
+  /// In pl, this message translates to:
+  /// **'Kalendarz telefonu w „Na dziś”'**
+  String get calendarSettingLocal;
+
+  /// Local mode: calendar switch hint
+  ///
+  /// In pl, this message translates to:
+  /// **'Dzisiejsze wydarzenia z kalendarza widać po otwarciu kafelka „Na dziś”. Tylko odczyt, nic nie zapisujemy.'**
+  String get calendarSettingHintLocal;
+
+  /// Local mode: list in the view of the today tile
+  ///
+  /// In pl, this message translates to:
+  /// **'Z kalendarza telefonu'**
+  String get calendarToday;
+
+  /// Local mode: no events today
+  ///
+  /// In pl, this message translates to:
+  /// **'Dziś nic w kalendarzu.'**
+  String get calendarTodayEmpty;
+
+  /// Local mode: an all-day event
+  ///
+  /// In pl, this message translates to:
+  /// **'cały dzień'**
+  String get calendarAllDay;
 }
 
 class _AppLocalizationsDelegate

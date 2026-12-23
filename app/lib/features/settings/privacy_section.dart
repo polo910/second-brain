@@ -111,18 +111,8 @@ class PrivacySection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final api = ref.watch(accountApiProvider);
-    final db = ref.watch(localDbProvider);
-    final userId = ref.watch(authUserProvider).value?.id;
     final policy = ref.watch(appConfigProvider).privacyPolicyUrl;
     if (api == null) return const SizedBox.shrink();
-    var hidden = false;
-    try {
-      final s = jsonDecode(ref.watch(profileProvider).value?.settings ?? '{}');
-      hidden = s is Map && s[hideContentKey] == true;
-    } on Object {
-      hidden = false;
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -131,14 +121,7 @@ class PrivacySection extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: Text(l10n.settingsPrivacy, style: text.labelLarge),
         ),
-        SwitchListTile(
-          title: Text(l10n.settingsHideContent, style: text.bodyMedium),
-          subtitle: Text(l10n.settingsHideContentHint, style: text.bodySmall),
-          value: hidden,
-          onChanged: db == null || userId == null
-              ? null
-              : (on) => setProfileSetting(db, userId, hideContentKey, on),
-        ),
+        const HideContentSwitch(),
         if (ref.watch(memoryApiProvider) != null)
           ListTile(
             title: Text(l10n.memoryTitle, style: text.bodyMedium),
@@ -176,6 +159,35 @@ class PrivacySection extends ConsumerWidget {
           onTap: () => _delete(context, ref, api),
         ),
       ],
+    );
+  }
+}
+
+/// "Ukryj treść powiadomień" (spec 11), also in local mode.
+class HideContentSwitch extends ConsumerWidget {
+  const HideContentSwitch({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final db = ref.watch(localDbProvider);
+    final userId = ref.watch(authUserProvider).value?.id;
+    var hidden = false;
+    try {
+      final s = jsonDecode(ref.watch(profileProvider).value?.settings ?? '{}');
+      hidden = s is Map && s[hideContentKey] == true;
+    } on Object {
+      hidden = false;
+    }
+
+    return SwitchListTile(
+      title: Text(l10n.settingsHideContent, style: text.bodyMedium),
+      subtitle: Text(l10n.settingsHideContentHint, style: text.bodySmall),
+      value: hidden,
+      onChanged: db == null || userId == null
+          ? null
+          : (on) => setProfileSetting(db, userId, hideContentKey, on),
     );
   }
 }

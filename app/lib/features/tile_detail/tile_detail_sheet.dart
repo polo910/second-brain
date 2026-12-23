@@ -15,6 +15,7 @@ import '../../tiles/tile_semantics.dart';
 import '../dashboard/block_values.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../dashboard/reorder.dart';
+import '../local_mode/calendar_today.dart';
 import '../local_mode/entry_form.dart';
 import '../local_mode/manual_entry.dart';
 import '../local_mode/tile_forms.dart';
@@ -54,18 +55,27 @@ String tintName(AppLocalizations l10n, TileTint t) => switch (t) {
 };
 
 /// Asks for a new name; returns null when cancelled or empty.
-Future<String?> askForName(BuildContext context, String current) async {
+/// [title] and [label] default to "Zmień nazwę" and "Nazwa".
+Future<String?> askForName(
+  BuildContext context,
+  String current, {
+  String? title,
+  String? label,
+}) async {
   final result = await showDialog<String>(
     context: context,
-    builder: (context) => _NameDialog(initial: current),
+    builder: (context) =>
+        _NameDialog(initial: current, title: title, label: label),
   );
   final trimmed = result?.trim();
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
 class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.initial});
+  const _NameDialog({required this.initial, this.title, this.label});
   final String initial;
+  final String? title;
+  final String? label;
 
   @override
   State<_NameDialog> createState() => _NameDialogState();
@@ -84,11 +94,11 @@ class _NameDialogState extends State<_NameDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
-      title: Text(l10n.tileRename),
+      title: Text(widget.title ?? l10n.tileRename),
       content: TextField(
         controller: controller,
         autofocus: true,
-        decoration: InputDecoration(labelText: l10n.nameLabel),
+        decoration: InputDecoration(labelText: widget.label ?? l10n.nameLabel),
         onSubmitted: (v) => Navigator.pop(context, v),
       ),
       actions: [
@@ -242,6 +252,7 @@ class TileDetailSheet extends ConsumerWidget {
                     _EntryRow(tile: tile, blockIndex: block, entry: e),
                 ],
               ),
+            if (tile.key == 'today') const CalendarToday(),
           ],
         ),
       ),

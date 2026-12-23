@@ -1048,4 +1048,66 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get localSaveFailed =>
       'Nie udało się zapisać na telefonie. Sprawdź, czy jest wolne miejsce.';
+
+  @override
+  String get settingsDay => 'Dzień i przypomnienia';
+
+  @override
+  String get settingsDayStart => 'Pobudka';
+
+  @override
+  String get settingsEveningStart => 'Wieczór';
+
+  @override
+  String get settingsQuietFrom => 'Cisza nocna od';
+
+  @override
+  String get settingsQuietTo => 'Cisza nocna do';
+
+  @override
+  String get settingsDayHint =>
+      'Przypomnienia bez podanej godziny omijają ciszę nocną. Te, którym ustawisz godzinę, przychodzą o niej zawsze.';
+
+  @override
+  String get settingsExportLocalHint =>
+      'Zapisuje plik ze wszystkimi danymi w miejscu, które wybierzesz';
+
+  @override
+  String get settingsExportSaved => 'Plik zapisany';
+
+  @override
+  String get settingsWipe => 'Usuń wszystkie dane';
+
+  @override
+  String get settingsWipeTitle => 'Usunąć wszystkie dane z telefonu?';
+
+  @override
+  String get settingsWipeBody =>
+      'Usuniemy kafelki, rzeczy, rutyny, pomiary, przypomnienia i zapamiętane fakty. Nie ma kopii na serwerze, więc tego nie da się cofnąć. Jeśli chcesz je zachować, najpierw pobierz dane do pliku.';
+
+  @override
+  String get memoryIntroLocal =>
+      'Fakty o Tobie, które wpisujesz samodzielnie. Zostają na tym telefonie. Gdy podłączysz AI i przeniesiesz dane na konto, asystent będzie je dostawał przy każdej wiadomości.';
+
+  @override
+  String get memoryAdd => 'Dodaj fakt';
+
+  @override
+  String get memoryFactLabel => 'Fakt, np. „W środy pracuję z domu”';
+
+  @override
+  String get calendarSettingLocal => 'Kalendarz telefonu w „Na dziś”';
+
+  @override
+  String get calendarSettingHintLocal =>
+      'Dzisiejsze wydarzenia z kalendarza widać po otwarciu kafelka „Na dziś”. Tylko odczyt, nic nie zapisujemy.';
+
+  @override
+  String get calendarToday => 'Z kalendarza telefonu';
+
+  @override
+  String get calendarTodayEmpty => 'Dziś nic w kalendarzu.';
+
+  @override
+  String get calendarAllDay => 'cały dzień';
 }

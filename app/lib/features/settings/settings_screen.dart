@@ -6,6 +6,7 @@ import '../../data/local_db.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import '../local_mode/local_settings.dart';
 import '../onboarding/ai_consent.dart';
 import 'app_lock.dart';
 import 'calendar_switch.dart';
@@ -108,6 +109,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ],
           const PrivacySection(),
+          const LocalSettings(),
           if (ref.watch(authServiceProvider) case final auth?) ...[
             const Divider(),
             ListTile(

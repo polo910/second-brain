@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/auth_service.dart';
 import '../../data/phone_calendar.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -12,10 +13,17 @@ class CalendarSwitch extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
+    final local = ref.watch(localModeProvider);
     final on = ref.watch(calendarSettingProvider).value ?? false;
     return SwitchListTile(
-      title: Text(l10n.calendarSetting, style: text.bodyMedium),
-      subtitle: Text(l10n.calendarSettingHint, style: text.bodySmall),
+      title: Text(
+        local ? l10n.calendarSettingLocal : l10n.calendarSetting,
+        style: text.bodyMedium,
+      ),
+      subtitle: Text(
+        local ? l10n.calendarSettingHintLocal : l10n.calendarSettingHint,
+        style: text.bodySmall,
+      ),
       value: on,
       onChanged: (value) async {
         final setting = ref.read(calendarSettingProvider.notifier);

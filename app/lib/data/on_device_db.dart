@@ -62,6 +62,12 @@ class OnDeviceDb extends LocalDb {
     Map<String, dynamic> payload,
   ) async {}
 
+  /// Deletes everything for good, also from the free pages of the file.
+  Future<void> wipe() async {
+    await clearAll();
+    await customStatement('VACUUM');
+  }
+
   @override
   bool get plansEventReminders => true;
 

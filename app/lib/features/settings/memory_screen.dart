@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/memory_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
+import '../tile_detail/tile_detail_sheet.dart' show askForName;
 
 /// "Co o mnie pamiętasz" (spec 12): every remembered fact, each one can be
 /// removed. The assistant gets these facts with every message.
@@ -35,6 +36,25 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
       if (mounted) setState(() => _facts = facts);
     } on Object {
       if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  /// Local mode: a new fact, or another text of [f].
+  Future<void> _write(LocalMemoryApi api, [MemoryFact? f]) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final text = await askForName(
+      context,
+      f?.fact ?? '',
+      title: f == null ? l10n.memoryAdd : l10n.entryEdit,
+      label: l10n.memoryFactLabel,
+    );
+    if (text == null) return;
+    try {
+      await (f == null ? api.add(text) : api.edit(f.id, text));
+      await _load();
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.localSaveFailed)));
     }
   }
 
@@ -77,6 +97,8 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
     final tokens = AppColors.of(context);
     final text = Theme.of(context).textTheme;
     final facts = _facts;
+    final api = _api;
+    final local = api is LocalMemoryApi ? api : null;
     Widget body;
     if (_failed) {
       body = Center(
@@ -97,7 +119,7 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Text(
-              l10n.memoryIntro,
+              local == null ? l10n.memoryIntro : l10n.memoryIntroLocal,
               style: text.bodyMedium!.copyWith(color: tokens.textMuted),
             ),
           ),
@@ -109,6 +131,7 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
           for (final f in facts)
             ListTile(
               title: Text(f.fact, style: text.bodyMedium),
+              onTap: local == null ? null : () => _write(local, f),
               trailing: IconButton(
                 tooltip: l10n.memoryDelete,
                 icon: const Icon(Icons.delete_outline),
@@ -122,6 +145,14 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
       backgroundColor: tokens.bg,
       appBar: AppBar(backgroundColor: tokens.bg, title: Text(l10n.memoryTitle)),
       body: SafeArea(child: body),
+      floatingActionButton: local == null
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _write(local),
+              backgroundColor: tokens.accent,
+              foregroundColor: tokens.onAccent,
+              label: Text(l10n.memoryAdd),
+            ),
     );
   }
 }

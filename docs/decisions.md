@@ -233,3 +233,5 @@
 - 2026-12-23 · Ręczne kafelki z tych samych szablonów co narzędzia AI (10.2), z różnicami: Zadania mają `item_kind: task`, pomiar sam wykres (pokazuje też ostatnią wartość), Lodówka pokazuje wszystkie produkty (nie tylko kończące się), pomysły mają `item_kind: idea`, rutyny dostają serię · bez AI potrzebna jest pełna lista; wszystko mieści się w kontrakcie 4.2.
 - 2026-12-23 · Pozycja bez pasującego kafelka zakłada go sama (np. „Zadania”), nigdy nie zapisuje się poza kafelkami · bez AI i wyszukiwarki rzecz bez kafelka i terminu byłaby niewidoczna.
 - 2026-12-23 · Usunięcie kafelka (tylko tryb lokalny, po potwierdzeniu) usuwa też jego pozycje, rutyny i wydarzenia; lodówka i pomiary zostają · nie należą do kafelka; „Schowaj” nadal niczego nie usuwa.
+- 2026-12-23 · Eksport w trybie lokalnym: cały plik JSON zapisywany systemowym „Zapisz jako” (`ACTION_CREATE_DOCUMENT` w `MainActivity.kt`) · bez nowej zależności i bez uprawnień do pamięci; tylko Android, na iOS pokaże się błąd zapisu.
+- 2026-12-23 · Kalendarz telefonu bez AI: dzisiejsze wydarzenia w widoku kafelka „Na dziś”, tylko odczyt · po zalogowaniu kalendarz dalej widzi tylko asystent.

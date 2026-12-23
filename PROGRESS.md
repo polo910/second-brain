@@ -838,7 +838,7 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 92.2 To, co zwykle liczy serwer: `next_due_on` po każdej zmianie i o nowej dobie, przypomnienia o wydarzeniach i urodzinach, akcje powiadomień przy zamkniętej apce na właściwej bazie. Testy.
 - [x] 92.3 Ręczne zapisy (`ManualEntry`): kafelki z szablonów 10.2, pozycje wszystkich rodzajów, lodówka, pomiary, sortowanie skrzynki, usuwanie kafelka. Testy.
 - [x] 92.4 Interfejs: skrzynka na pulpicie, „Dodaj kafelek”, „Dodaj” i „Edytuj” w widoku kafelka, schowane kafelki. Testy widgetów.
-- [ ] 92.5 Ustawienia lokalne: godziny dnia i cisza nocna, fakty wpisywane ręcznie, eksport do pliku, usunięcie wszystkich danych, dzisiejszy kalendarz telefonu w „Na dziś”. Testy.
+- [x] 92.5 Ustawienia lokalne: godziny dnia i cisza nocna, fakty wpisywane ręcznie, eksport do pliku, usunięcie wszystkich danych, dzisiejszy kalendarz telefonu w „Na dziś”. Testy.
 - [ ] 92.6 Przeniesienie danych na konto po zalogowaniu: nowe id i `user_id`, outbox, powtarzalne, kopia lokalna usuwana dopiero po wysyłce. Testy, także przerwane w połowie.
 - [ ] 92.7 `docs/local_mode.md`, próba zbudowania APK, podsumowanie w Dzienniku.
 
@@ -1264,3 +1264,4 @@ Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty prze
 - 2026-12-23 · 92.2: `next_due_on` liczone na telefonie po każdej zmianie i o nowej dobie, przypomnienia o wydarzeniach/urodzinach, „Jutro” działa też na wydarzeniu, akcje przy zamkniętej apce piszą do właściwej bazy, a apka po powrocie z tła czyta dane na nowo. Na telefonie: „Zrobione” w powiadomieniu przy apce w tle → po powrocie rzecz jest odhaczona.
 - 2026-12-23 · 92.3: ręczne kafelki z szablonów, pozycje wszystkich rodzajów (zadanie, przypomnienie, zakup, pomysł, rutyna, wydarzenie, produkt, pomiar), sortowanie skrzynki z cofaniem, usuwanie kafelka z zawartością. Bez ekranów (92.4). Na telefonie: nic.
 - 2026-12-23 · 92.4: pulpit w trybie lokalnym — „Skrzynka: N” pod polem „Wrzuć coś…”, „Dodaj kafelek”, „Schowane: N”; w widoku kafelka „Dodaj”, „Usuń kafelek”, a po przytrzymaniu pozycji „Edytuj”. Obejrzane na zrzutach z testów. Na telefonie: formularze przy otwartej klawiaturze i wybór dnia/godziny.
+- 2026-12-23 · 92.5: ustawienia lokalne — godziny dnia i cisza nocna, ukrywanie treści, fakty wpisywane ręcznie, eksport do pliku, usunięcie wszystkich danych, kalendarz telefonu w „Na dziś”. Kod Kotlin tylko skompilowany poza projektem (brak Android SDK). Na telefonie: „Pobierz moje dane” → wybór miejsca → plik się otwiera; kalendarz po włączeniu.
