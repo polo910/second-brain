@@ -1,6 +1,6 @@
 # Postęp
 
-Bieżący etap: 92 (tryb lokalny), potem 93 (przegląd przed mergem) — na gałęzi `local-mode`.
+Bieżący etap: brak — etapy 92 (tryb lokalny) i 93 (przegląd przed mergem) zamknięte na gałęzi `local-mode`. Dalej: decyzje właściciela z `docs/review_night.md`.
 
 ## Etap 0 — Szkielet i wygląd
 
@@ -840,12 +840,12 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 92.4 Interfejs: skrzynka na pulpicie, „Dodaj kafelek”, „Dodaj” i „Edytuj” w widoku kafelka, schowane kafelki. Testy widgetów.
 - [x] 92.5 Ustawienia lokalne: godziny dnia i cisza nocna, fakty wpisywane ręcznie, eksport do pliku, usunięcie wszystkich danych, dzisiejszy kalendarz telefonu w „Na dziś”. Testy.
 - [x] 92.6 Przeniesienie danych na konto po zalogowaniu: nowe id i `user_id`, outbox, powtarzalne, kopia lokalna usuwana dopiero po wysyłce. Testy, także przerwane w połowie.
-- [ ] 92.7 `docs/local_mode.md`, próba zbudowania APK, podsumowanie w Dzienniku.
+- [x] 92.7 `docs/local_mode.md`, próba zbudowania APK, podsumowanie w Dzienniku.
 
 ## Etap 93 — Przegląd przed mergem
 
-- [ ] 93.1 Przegląd `night` (błędy, utrata danych, bezpieczeństwo, martwy kod) → `docs/review_night.md` z werdyktem.
-- [ ] 93.2 Poprawki rzeczy krytycznych i pewnych, każda osobnym commitem z testem.
+- [x] 93.1 Przegląd `night` (błędy, utrata danych, bezpieczeństwo, martwy kod) → `docs/review_night.md` z werdyktem.
+- [x] 93.2 Poprawki rzeczy krytycznych i pewnych, każda osobnym commitem z testem.
 
 ## Blokery
 
@@ -1271,3 +1271,6 @@ Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty prze
 - 2026-12-23 · 93.2: trzy nieudane próby podsumowania (np. awaria modelu) pomijają jeden wieczór zamiast kończyć podsumowania na zawsze; godzina między 00:00 a 04:00 nie wysyła już tego samego trzy razy. Na telefonie: dopiero z Firebase.
 - 2026-12-23 · 93.2: nocne porządki — błąd jednego konta nie zatrzymuje reszty ani kasowania zdjęć po 30 dniach; jednorazowe wydarzenia bez przypomnień (przeniesione z trybu lokalnego) dostają je. Na telefonie: nic.
 - 2026-12-23 · 93.2: przeniesiona pozycja nie znika (tylko pasujące kafelki, rodzaj zmienia się z listą); wylogowanie najpierw wysyła czekające zmiany, a gdy się nie da — pyta; uprawnienie do internetu wprost w manifeście. Na telefonie (z kontem): tryb samolotowy, dodać wpis, „Wyloguj się” → pytanie.
+- 2026-12-23 · 92.7: `docs/local_mode.md` (co działa, komendy dla Windowsa, przejście na Supabase). APK nie zbudowany: w środowisku nie ma Android SDK, a jego serwer jest zablokowany.
+- 2026-12-23 · 93.1: `docs/review_night.md` — `night` sam nie nadaje się do merge'u (3 błędy krytyczne), `local-mode` tak, pod opisanymi warunkami.
+- 2026-12-23 · Koniec sesji: zamknięte etapy 92 (tryb lokalny z przeniesieniem danych na konto) i 93 (przegląd; 3 krytyczne i 5 pewnych poprawek, 8 rzeczy opisanych do decyzji). `flutter test` 863, analyze czysto, `supabase/tests/run.sh` zielone (22 pliki SQL, 226 testów funkcji). Niesprawdzone: budowanie APK, telefon, prawdziwe Supabase. Na telefonie: kroki z „Pierwsze kroki na telefonie” w `docs/local_mode.md`.

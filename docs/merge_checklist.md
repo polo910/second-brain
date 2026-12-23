@@ -1,5 +1,7 @@
 # Lista kontrolna przed mergem `night` → `main`
 
+> Aktualny przegląd z werdyktem: `docs/review_night.md` (2026-12-23). Do merge'u idzie `local-mode`, nie samo `night`.
+
 Stan na 2026-12-07. `main` ma tylko szkielet z 2026-11-23, więc merge wnosi prawie całą aplikację:
 121 commitów, 282 pliki, ok. 47 tys. linii (etapy 0–8 z `PROGRESS.md`).
 
