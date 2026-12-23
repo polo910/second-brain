@@ -35,6 +35,8 @@ import '../../tiles/tile_card.dart';
 import '../../tiles/tile_semantics.dart';
 import '../chat/chat_screen.dart';
 import '../chat/mic_button.dart';
+import '../local_mode/inbox.dart';
+import '../local_mode/tile_forms.dart';
 import '../onboarding/ai_consent.dart';
 import '../settings/motion.dart';
 import '../settings/physics_tuning.dart';
@@ -811,7 +813,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
                 const Padding(
                   padding: EdgeInsets.fromLTRB(gridMargin, 0, gridMargin, 20),
-                  child: QuickAddField(),
+                  child: Column(children: [QuickAddField(), InboxButton()]),
                 ),
                 LayoutBuilder(
                   builder: (context, constraints) {
@@ -899,6 +901,7 @@ class DashboardScreenState extends ConsumerState<DashboardScreen>
                     return grid;
                   },
                 ),
+                const TileActions(),
               ],
             ),
           ),

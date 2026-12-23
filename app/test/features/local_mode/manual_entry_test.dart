@@ -100,6 +100,12 @@ void main() {
     expect(await shown('Zadania'), ['odebrać paczkę']);
     expect(await shown('Na dziś'), ['odebrać paczkę']);
 
+    // A task tile does not take purchases.
+    await entry.save(
+      const EntryDraft(kind: EntryKind.shopping, title: 'chleb'),
+    );
+    expect(await shown('Zakupy'), ['chleb']);
+
     // To another tile of the same kind.
     final home = await entry.addTile(TileTemplate.tasks, 'Dom');
     await entry.save(

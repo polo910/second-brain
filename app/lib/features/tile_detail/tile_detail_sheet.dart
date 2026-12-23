@@ -15,6 +15,9 @@ import '../../tiles/tile_semantics.dart';
 import '../dashboard/block_values.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../dashboard/reorder.dart';
+import '../local_mode/entry_form.dart';
+import '../local_mode/manual_entry.dart';
+import '../local_mode/tile_forms.dart';
 
 /// How long the undo bar stays (spec 4.6).
 const undoDuration = Duration(seconds: 6);
@@ -217,6 +220,7 @@ class TileDetailSheet extends ConsumerWidget {
                   ],
                 ),
               ),
+            _AddEntryButton(tile: tile),
             // Only when there is really nothing to show.
             if (entries.isEmpty && blocks.isEmpty)
               Text(
@@ -239,6 +243,32 @@ class TileDetailSheet extends ConsumerWidget {
                 ],
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Dodaj" in local mode; signed in, the AI adds entries.
+class _AddEntryButton extends ConsumerWidget {
+  const _AddEntryButton({required this.tile});
+  final Tile tile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kind = entryKindFor(tile);
+    if (ref.watch(manualEntryProvider) == null || kind == null) {
+      return const SizedBox.shrink();
+    }
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: FilledButton.icon(
+          key: const Key('add-entry'),
+          icon: const Icon(AppIcons.plus, size: 18),
+          label: Text(AppLocalizations.of(context).entryAdd),
+          onPressed: () => addEntry(context, kind: kind, tile: tile),
         ),
       ),
     );
@@ -406,15 +436,17 @@ class _MoveButtons extends ConsumerWidget {
     final notifier = ref.read(dashboardTilesProvider.notifier);
     final order = draggableOrder(tiles);
     final i = order.indexOf(tile.id);
+    final manual = ref.watch(manualEntryProvider) != null;
     return Wrap(
       spacing: 8,
       runSpacing: 4,
       children: [
         // Chat with this tile in context (4.6); opens over the sheet.
-        OutlinedButton(
-          onPressed: () => openChat(context, ref, tileId: tile.id),
-          child: Text(l10n.tileAskAi),
-        ),
+        if (!manual)
+          OutlinedButton(
+            onPressed: () => openChat(context, ref, tileId: tile.id),
+            child: Text(l10n.tileAskAi),
+          ),
         OutlinedButton(
           onPressed: i > 0 ? () => notifier.moveBy(tile.id, -1) : null,
           child: Text(l10n.tileMoveUp),
@@ -449,6 +481,14 @@ class _MoveButtons extends ConsumerWidget {
           },
           child: Text(l10n.tileHide),
         ),
+        if (manual && !isFixedTile(tile))
+          TextButton(
+            onPressed: () async {
+              final nav = Navigator.of(context);
+              if (await confirmDeleteTile(context, ref, tile)) nav.pop();
+            },
+            child: Text(l10n.tileDelete),
+          ),
       ],
     );
   }
@@ -485,6 +525,10 @@ class _EntryRow extends ConsumerWidget {
 
   Future<void> _menu(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
+    final table = EntryActions.tableOf(entry);
+    final editable =
+        ref.read(manualEntryProvider) != null &&
+        const {'items', 'routines', 'events'}.contains(table);
     final action = await showModalBottomSheet<String>(
       context: context,
       // Scrolls when large text makes it taller than the sheet (5.4).
@@ -493,6 +537,11 @@ class _EntryRow extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (editable)
+                ListTile(
+                  title: Text(l10n.entryEdit),
+                  onTap: () => Navigator.pop(context, 'edit'),
+                ),
               ListTile(
                 title: Text(l10n.entryRename),
                 onTap: () => Navigator.pop(context, 'rename'),
@@ -526,6 +575,8 @@ class _EntryRow extends ConsumerWidget {
     );
     if (!context.mounted) return;
     switch (action) {
+      case 'edit':
+        await editEntry(context, ref, table!, entry.id);
       case 'rename':
         final name = await askForName(context, entry.label);
         if (name != null) {

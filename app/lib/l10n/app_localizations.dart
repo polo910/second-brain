@@ -1440,6 +1440,384 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Suwak 1–10'**
   String get templateSlider;
+
+  /// Local mode: list of unsorted entries
+  ///
+  /// In pl, this message translates to:
+  /// **'Skrzynka'**
+  String get inboxTitle;
+
+  /// Local mode: button on the dashboard
+  ///
+  /// In pl, this message translates to:
+  /// **'Skrzynka: {count}'**
+  String inboxCount(int count);
+
+  /// Local mode: hint in the inbox
+  ///
+  /// In pl, this message translates to:
+  /// **'Dotknij wpisu, żeby zdecydować, co to jest i gdzie ma trafić.'**
+  String get inboxIntro;
+
+  /// Local mode: nothing to sort
+  ///
+  /// In pl, this message translates to:
+  /// **'Skrzynka jest pusta.'**
+  String get inboxEmpty;
+
+  /// Local mode: button under the tiles and form title
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj kafelek'**
+  String get tileAdd;
+
+  /// Local mode: step 1 of a new tile
+  ///
+  /// In pl, this message translates to:
+  /// **'Co ma być na kafelku?'**
+  String get tileAddKind;
+
+  /// Local mode: button that lists hidden tiles
+  ///
+  /// In pl, this message translates to:
+  /// **'Schowane: {count}'**
+  String tileHiddenCount(int count);
+
+  /// Local mode: list of hidden tiles
+  ///
+  /// In pl, this message translates to:
+  /// **'Schowane kafelki'**
+  String get tileHiddenTitle;
+
+  /// Local mode: shows a hidden tile again
+  ///
+  /// In pl, this message translates to:
+  /// **'Pokaż'**
+  String get tileShow;
+
+  /// Local mode: deletes a tile for good
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń kafelek'**
+  String get tileDelete;
+
+  /// Local mode: confirmation
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć „{title}”?'**
+  String tileDeleteTitle(String title);
+
+  /// Local mode: confirmation text
+  ///
+  /// In pl, this message translates to:
+  /// **'{count, plural, =0{Kafelek jest pusty.} one{Razem z nim zniknie 1 pozycja.} few{Razem z nim znikną {count} pozycje.} other{Razem z nim zniknie {count} pozycji.}} Tego nie da się cofnąć. Jeśli wolisz zachować zawartość, schowaj kafelek.'**
+  String tileDeleteBody(int count);
+
+  /// Local mode: unit of a metric
+  ///
+  /// In pl, this message translates to:
+  /// **'Jednostka, np. kg'**
+  String get fieldUnit;
+
+  /// Local mode: button in the tile view
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj'**
+  String get entryAdd;
+
+  /// Local mode: menu of an entry
+  ///
+  /// In pl, this message translates to:
+  /// **'Edytuj'**
+  String get entryEdit;
+
+  /// Local mode: bar after adding by hand
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodano do: {tile}'**
+  String entryAdded(String tile);
+
+  /// Local mode: kind of an entry
+  ///
+  /// In pl, this message translates to:
+  /// **'Zadanie'**
+  String get kindTask;
+
+  /// Local mode: kind of an entry (day and hour)
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypomnienie'**
+  String get kindReminder;
+
+  /// Local mode: kind of an entry
+  ///
+  /// In pl, this message translates to:
+  /// **'Zakup'**
+  String get kindShopping;
+
+  /// Local mode: kind of an entry
+  ///
+  /// In pl, this message translates to:
+  /// **'Pomysł'**
+  String get kindIdea;
+
+  /// Local mode: kind of an entry
+  ///
+  /// In pl, this message translates to:
+  /// **'Wydarzenie'**
+  String get kindEvent;
+
+  /// Local mode: kind of an entry
+  ///
+  /// In pl, this message translates to:
+  /// **'Rutyna'**
+  String get kindRoutine;
+
+  /// Local mode: kind of an entry
+  ///
+  /// In pl, this message translates to:
+  /// **'Produkt w lodówce'**
+  String get kindProduct;
+
+  /// Local mode: kind of an entry
+  ///
+  /// In pl, this message translates to:
+  /// **'Pomiar'**
+  String get kindMeasurement;
+
+  /// Local mode: which tile an entry goes to
+  ///
+  /// In pl, this message translates to:
+  /// **'Kafelek'**
+  String get fieldTile;
+
+  /// Local mode: a tile will be created
+  ///
+  /// In pl, this message translates to:
+  /// **'Nowy: {name}'**
+  String fieldNewTile(String name);
+
+  /// Local mode: date button
+  ///
+  /// In pl, this message translates to:
+  /// **'Dzień: {day}'**
+  String fieldDay(String day);
+
+  /// Local mode: date button without a date
+  ///
+  /// In pl, this message translates to:
+  /// **'Dzień: bez terminu'**
+  String get fieldNoDay;
+
+  /// Local mode: date button when a date is required
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybierz dzień'**
+  String get fieldPickDay;
+
+  /// Local mode: time button
+  ///
+  /// In pl, this message translates to:
+  /// **'Godzina: {time}'**
+  String fieldHour(String time);
+
+  /// Local mode: time button without a time
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez godziny'**
+  String get fieldNoHour;
+
+  /// Local mode: time button when a time is required
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybierz godzinę'**
+  String get fieldPickHour;
+
+  /// Local mode: clears a date or time (screen reader)
+  ///
+  /// In pl, this message translates to:
+  /// **'Wyczyść'**
+  String get fieldClear;
+
+  /// Local mode: yearly event switch
+  ///
+  /// In pl, this message translates to:
+  /// **'Co roku, np. urodziny'**
+  String get fieldYearly;
+
+  /// Local mode: note under an event
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypomnę 7 dni wcześniej, dzień wcześniej i w dniu wydarzenia.'**
+  String get eventRemindHint;
+
+  /// Local mode: schedule of a routine
+  ///
+  /// In pl, this message translates to:
+  /// **'Jak często'**
+  String get fieldRepeat;
+
+  /// Local mode: weekdays, none picked = every day
+  ///
+  /// In pl, this message translates to:
+  /// **'W wybrane dni'**
+  String get repeatDays;
+
+  /// Local mode: hint under weekdays
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez zaznaczenia: codziennie'**
+  String get repeatDaysHint;
+
+  /// Local mode: interval routine
+  ///
+  /// In pl, this message translates to:
+  /// **'Co kilka dni'**
+  String get repeatEvery;
+
+  /// Local mode: quota routine
+  ///
+  /// In pl, this message translates to:
+  /// **'Kilka razy w tygodniu'**
+  String get repeatWeek;
+
+  /// Local mode: interval value
+  ///
+  /// In pl, this message translates to:
+  /// **'{days, plural, one{Codziennie} other{Co {days} dni}}'**
+  String repeatEveryValue(int days);
+
+  /// Local mode: quota value
+  ///
+  /// In pl, this message translates to:
+  /// **'{count, plural, one{Raz w tygodniu} other{{count} razy w tygodniu}}'**
+  String repeatWeekValue(int count);
+
+  /// Local mode: quota routines do not notify (9.1)
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez powiadomień: widzisz postęp, sam(a) wybierasz dni.'**
+  String get repeatWeekHint;
+
+  /// Local mode: a schedule the form cannot show
+  ///
+  /// In pl, this message translates to:
+  /// **'Obecny harmonogram zostaje bez zmian.'**
+  String get repeatOther;
+
+  /// Local mode: minus button (screen reader)
+  ///
+  /// In pl, this message translates to:
+  /// **'Mniej'**
+  String get fieldLess;
+
+  /// Local mode: plus button (screen reader)
+  ///
+  /// In pl, this message translates to:
+  /// **'Więcej'**
+  String get fieldMore;
+
+  /// Local mode: time of a routine
+  ///
+  /// In pl, this message translates to:
+  /// **'Pora dnia'**
+  String get fieldPartOfDay;
+
+  /// Local mode: part of the day
+  ///
+  /// In pl, this message translates to:
+  /// **'Rano'**
+  String get partMorning;
+
+  /// Local mode: part of the day
+  ///
+  /// In pl, this message translates to:
+  /// **'Po południu'**
+  String get partAfternoon;
+
+  /// Local mode: part of the day
+  ///
+  /// In pl, this message translates to:
+  /// **'Wieczorem'**
+  String get partEvening;
+
+  /// Local mode: an exact hour
+  ///
+  /// In pl, this message translates to:
+  /// **'O godzinie'**
+  String get partHour;
+
+  /// Local mode: routine of the bare minimum tile
+  ///
+  /// In pl, this message translates to:
+  /// **'Bare minimum'**
+  String get fieldBareMinimum;
+
+  /// Local mode: hint under the switch
+  ///
+  /// In pl, this message translates to:
+  /// **'To, co robisz nawet w gorszy dzień'**
+  String get fieldBareMinimumHint;
+
+  /// Local mode: product category
+  ///
+  /// In pl, this message translates to:
+  /// **'Rodzaj'**
+  String get fieldCategory;
+
+  /// Local mode: product category
+  ///
+  /// In pl, this message translates to:
+  /// **'Nabiał'**
+  String get categoryDairy;
+
+  /// Local mode: product category
+  ///
+  /// In pl, this message translates to:
+  /// **'Pieczywo'**
+  String get categoryBread;
+
+  /// Local mode: product category
+  ///
+  /// In pl, this message translates to:
+  /// **'Warzywa i owoce'**
+  String get categoryProduce;
+
+  /// Local mode: product category
+  ///
+  /// In pl, this message translates to:
+  /// **'Mięso i ryby'**
+  String get categoryMeat;
+
+  /// Local mode: product category
+  ///
+  /// In pl, this message translates to:
+  /// **'Suche i zapasy'**
+  String get categoryDry;
+
+  /// Local mode: product category
+  ///
+  /// In pl, this message translates to:
+  /// **'Inne'**
+  String get categoryOther;
+
+  /// Local mode: product quantity
+  ///
+  /// In pl, this message translates to:
+  /// **'Ile, np. 2 kartony'**
+  String get fieldQuantity;
+
+  /// Local mode: value of a measurement
+  ///
+  /// In pl, this message translates to:
+  /// **'Wartość'**
+  String get fieldValue;
+
+  /// Local mode: a write failed
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się zapisać na telefonie. Sprawdź, czy jest wolne miejsce.'**
+  String get localSaveFailed;
 }
 
 class _AppLocalizationsDelegate

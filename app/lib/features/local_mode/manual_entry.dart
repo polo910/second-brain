@@ -207,22 +207,25 @@ String? metricKeyOf(Tile tile) {
   return null;
 }
 
+// Polish letters by code point: a c e l n o s z z.
 const _polish = {
-  'ą': 'a',
-  'ć': 'c',
-  'ę': 'e',
-  'ł': 'l',
-  'ń': 'n',
-  'ó': 'o',
-  'ś': 's',
-  'ź': 'z',
-  'ż': 'z',
+  '\u0105': 'a',
+  '\u0107': 'c',
+  '\u0119': 'e',
+  '\u0142': 'l',
+  '\u0144': 'n',
+  '\u00f3': 'o',
+  '\u015b': 's',
+  '\u017a': 'z',
+  '\u017c': 'z',
 };
 
 /// "Mleko " → "mleko", "Jabłka" → "jablka".
 String plainName(String name) => name
     .toLowerCase()
-    .replaceAllMapped(RegExp('[ąćęłńóśźż]'), (m) => _polish[m[0]]!)
+    .split('')
+    .map((c) => _polish[c] ?? c)
+    .join()
     .replaceAll(RegExp(r'\s+'), ' ')
     .trim();
 
@@ -265,10 +268,10 @@ List<Block> _blocks(TileTemplate template, String metricKey, String label) {
     type: type,
     source: Source(kind: kind, scope: 'tile', itemKind: itemKind),
   );
-  Block progress(SourceKind kind) => Block(
+  Block progress(SourceKind kind, {String? itemKind}) => Block(
     type: BlockType.progress,
     variant: 'bar',
-    source: Source(kind: kind, scope: 'tile'),
+    source: Source(kind: kind, scope: 'tile', itemKind: itemKind),
   );
   Source metric({String agg = 'last'}) => Source(
     kind: SourceKind.metric,
@@ -280,8 +283,8 @@ List<Block> _blocks(TileTemplate template, String metricKey, String label) {
   const events = Source(kind: SourceKind.events, scope: 'tile', limit: 20);
   return switch (template) {
     TileTemplate.tasks => [
-      progress(SourceKind.items),
-      list(BlockType.checklist, SourceKind.items),
+      progress(SourceKind.items, itemKind: 'task'),
+      list(BlockType.checklist, SourceKind.items, itemKind: 'task'),
     ],
     TileTemplate.shopping => [
       list(BlockType.chips, SourceKind.items, itemKind: 'shopping'),
@@ -310,7 +313,6 @@ List<Block> _blocks(TileTemplate template, String metricKey, String label) {
     ],
     TileTemplate.metric => [
       Block(type: BlockType.chart, variant: 'line', source: metric()),
-      Block(type: BlockType.stat, variant: 'number', source: metric()),
     ],
     TileTemplate.slider => [
       Block(

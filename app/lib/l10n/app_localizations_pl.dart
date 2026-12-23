@@ -815,4 +815,237 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get templateSlider => 'Suwak 1–10';
+
+  @override
+  String get inboxTitle => 'Skrzynka';
+
+  @override
+  String inboxCount(int count) {
+    return 'Skrzynka: $count';
+  }
+
+  @override
+  String get inboxIntro =>
+      'Dotknij wpisu, żeby zdecydować, co to jest i gdzie ma trafić.';
+
+  @override
+  String get inboxEmpty => 'Skrzynka jest pusta.';
+
+  @override
+  String get tileAdd => 'Dodaj kafelek';
+
+  @override
+  String get tileAddKind => 'Co ma być na kafelku?';
+
+  @override
+  String tileHiddenCount(int count) {
+    return 'Schowane: $count';
+  }
+
+  @override
+  String get tileHiddenTitle => 'Schowane kafelki';
+
+  @override
+  String get tileShow => 'Pokaż';
+
+  @override
+  String get tileDelete => 'Usuń kafelek';
+
+  @override
+  String tileDeleteTitle(String title) {
+    return 'Usunąć „$title”?';
+  }
+
+  @override
+  String tileDeleteBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Razem z nim zniknie $count pozycji.',
+      few: 'Razem z nim znikną $count pozycje.',
+      one: 'Razem z nim zniknie 1 pozycja.',
+      zero: 'Kafelek jest pusty.',
+    );
+    return '$_temp0 Tego nie da się cofnąć. Jeśli wolisz zachować zawartość, schowaj kafelek.';
+  }
+
+  @override
+  String get fieldUnit => 'Jednostka, np. kg';
+
+  @override
+  String get entryAdd => 'Dodaj';
+
+  @override
+  String get entryEdit => 'Edytuj';
+
+  @override
+  String entryAdded(String tile) {
+    return 'Dodano do: $tile';
+  }
+
+  @override
+  String get kindTask => 'Zadanie';
+
+  @override
+  String get kindReminder => 'Przypomnienie';
+
+  @override
+  String get kindShopping => 'Zakup';
+
+  @override
+  String get kindIdea => 'Pomysł';
+
+  @override
+  String get kindEvent => 'Wydarzenie';
+
+  @override
+  String get kindRoutine => 'Rutyna';
+
+  @override
+  String get kindProduct => 'Produkt w lodówce';
+
+  @override
+  String get kindMeasurement => 'Pomiar';
+
+  @override
+  String get fieldTile => 'Kafelek';
+
+  @override
+  String fieldNewTile(String name) {
+    return 'Nowy: $name';
+  }
+
+  @override
+  String fieldDay(String day) {
+    return 'Dzień: $day';
+  }
+
+  @override
+  String get fieldNoDay => 'Dzień: bez terminu';
+
+  @override
+  String get fieldPickDay => 'Wybierz dzień';
+
+  @override
+  String fieldHour(String time) {
+    return 'Godzina: $time';
+  }
+
+  @override
+  String get fieldNoHour => 'Bez godziny';
+
+  @override
+  String get fieldPickHour => 'Wybierz godzinę';
+
+  @override
+  String get fieldClear => 'Wyczyść';
+
+  @override
+  String get fieldYearly => 'Co roku, np. urodziny';
+
+  @override
+  String get eventRemindHint =>
+      'Przypomnę 7 dni wcześniej, dzień wcześniej i w dniu wydarzenia.';
+
+  @override
+  String get fieldRepeat => 'Jak często';
+
+  @override
+  String get repeatDays => 'W wybrane dni';
+
+  @override
+  String get repeatDaysHint => 'Bez zaznaczenia: codziennie';
+
+  @override
+  String get repeatEvery => 'Co kilka dni';
+
+  @override
+  String get repeatWeek => 'Kilka razy w tygodniu';
+
+  @override
+  String repeatEveryValue(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Co $days dni',
+      one: 'Codziennie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatWeekValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count razy w tygodniu',
+      one: 'Raz w tygodniu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get repeatWeekHint =>
+      'Bez powiadomień: widzisz postęp, sam(a) wybierasz dni.';
+
+  @override
+  String get repeatOther => 'Obecny harmonogram zostaje bez zmian.';
+
+  @override
+  String get fieldLess => 'Mniej';
+
+  @override
+  String get fieldMore => 'Więcej';
+
+  @override
+  String get fieldPartOfDay => 'Pora dnia';
+
+  @override
+  String get partMorning => 'Rano';
+
+  @override
+  String get partAfternoon => 'Po południu';
+
+  @override
+  String get partEvening => 'Wieczorem';
+
+  @override
+  String get partHour => 'O godzinie';
+
+  @override
+  String get fieldBareMinimum => 'Bare minimum';
+
+  @override
+  String get fieldBareMinimumHint => 'To, co robisz nawet w gorszy dzień';
+
+  @override
+  String get fieldCategory => 'Rodzaj';
+
+  @override
+  String get categoryDairy => 'Nabiał';
+
+  @override
+  String get categoryBread => 'Pieczywo';
+
+  @override
+  String get categoryProduce => 'Warzywa i owoce';
+
+  @override
+  String get categoryMeat => 'Mięso i ryby';
+
+  @override
+  String get categoryDry => 'Suche i zapasy';
+
+  @override
+  String get categoryOther => 'Inne';
+
+  @override
+  String get fieldQuantity => 'Ile, np. 2 kartony';
+
+  @override
+  String get fieldValue => 'Wartość';
+
+  @override
+  String get localSaveFailed =>
+      'Nie udało się zapisać na telefonie. Sprawdź, czy jest wolne miejsce.';
 }
