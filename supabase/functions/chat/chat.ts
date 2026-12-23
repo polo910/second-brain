@@ -364,6 +364,38 @@ export async function runChat(input: ChatInput, deps: ChatDeps, emit: (e: ChatEv
   }
 }
 
+/**
+ * The answer as an SSE byte stream. When the phone loses its connection the
+ * stream is closed under us and writing to it throws; the run must still
+ * finish and save its answer, otherwise a retry with the same id would run
+ * the tools again (8.5).
+ */
+export function eventStream(run: (emit: (e: ChatEvent) => void) => Promise<void>): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  let open = true;
+  return new ReadableStream<Uint8Array>({
+    async start(controller) {
+      await run((e) => {
+        if (!open) return;
+        try {
+          controller.enqueue(encoder.encode(sseFrame(e)));
+        } catch {
+          open = false;
+        }
+      });
+      if (!open) return;
+      try {
+        controller.close();
+      } catch {
+        // Closed by the other side meanwhile.
+      }
+    },
+    cancel() {
+      open = false;
+    },
+  });
+}
+
 function replay(msg: Row, emit: (e: ChatEvent) => void): void {
   const meta = (msg.meta ?? {}) as Row;
   emit({ event: "delta", data: { text: msg.content as string } });

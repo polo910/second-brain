@@ -2,7 +2,7 @@
 // on a real database (role authenticated, RLS).
 
 import { assert, assertEquals, assertMatch, assertStringIncludes, assertThrows } from "@std/assert";
-import { type ChatEvent, type ChatInput, limits, parseChatInput, runChat, sseFrame } from "../../functions/chat/chat.ts";
+import { type ChatEvent, type ChatInput, eventStream, limits, parseChatInput, runChat, sseFrame } from "../../functions/chat/chat.ts";
 import { photoInstruction } from "../../functions/_shared/prompts.ts";
 import { MemoryFiles } from "../../functions/_shared/storage.ts";
 import { aiConsentVersion } from "../../functions/_shared/consent.ts";
@@ -379,4 +379,48 @@ dbTest("150 messages a day and 10 photos a day, then rate_limited without a mode
   assertEquals(tooMany.provider.requests.length, 0);
   // Text messages still go through.
   assertEquals((await chat(sql, photos, [text("ok")])).names, ["delta", "done"]);
+});
+
+dbTest("connection lost halfway: the answer is saved and a retry does not run the tools again (8.5)", async (sql) => {
+  const user = await consentingUser(sql);
+  const input: ChatInput = {
+    client_msg_id: crypto.randomUUID(), text: "kup mleko", mode: "chat", tile_id: null, confirm: null, image_path: null, calendar: null,
+  };
+  const turns = () => [
+    calls(call("add_items", { items: [shopping("mleko")], tile_id: null, tile_hint: "Zakupy" })),
+    text("Dodane."),
+  ];
+  const deps = () => ({
+    db: pgDb(sql, user), admin: pgDb(sql, null), userId: user, provider: new ScriptedProvider(turns()), now: () => new Date(),
+  });
+  let ended: () => void;
+  const done = new Promise<void>((r) => ended = r);
+  const reader = eventStream(async (emit) => {
+    await runChat(input, deps(), emit);
+    ended();
+  }).getReader();
+  await reader.read(); // the first event arrives, then the phone is gone
+  await reader.cancel();
+  await done;
+  const saved = await sql`select role from messages where client_msg_id = ${input.client_msg_id} order by role`;
+  assertEquals(saved.map((m) => m.role), ["assistant", "user"]);
+
+  const events: ChatEvent[] = [];
+  await runChat(input, deps(), (e) => events.push(e));
+  assertEquals(events.map((e) => e.event), ["delta", "changes", "done"]);
+  const [n] = await sql`select count(*)::int as n from items where user_id = ${user} and title = 'mleko'`;
+  assertEquals(n.n, 1);
+});
+
+Deno.test("a stream closed under the run does not throw into it", async () => {
+  let finished = false;
+  const stream = eventStream(async (emit) => {
+    emit({ event: "delta", data: { text: "a" } });
+    await new Promise((r) => setTimeout(r, 5));
+    emit({ event: "delta", data: { text: "b" } });
+    finished = true;
+  });
+  await stream.cancel();
+  await new Promise((r) => setTimeout(r, 20));
+  assert(finished);
 });
