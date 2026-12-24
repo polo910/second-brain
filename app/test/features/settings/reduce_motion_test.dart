@@ -10,6 +10,7 @@ import 'package:second_brain/theme/app_theme.dart';
 import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/soft_tile.dart';
 import 'package:second_brain/tiles/soft_tile_painter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -268,6 +269,7 @@ void main() {
   testWidgets('app switch turns animations off for every widget', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
     final container = ProviderContainer();
     addTearDown(container.dispose);
     Widget probe() => SecondBrainApp(
@@ -279,6 +281,8 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: probe()),
     );
+    // The lock setting is read first (main.dart has it ready).
+    await tester.pump();
     expect(find.text('false'), findsOneWidget);
     container.read(reduceMotionSettingProvider.notifier).set(true);
     await tester.pump();

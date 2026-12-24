@@ -8,6 +8,7 @@ import 'package:second_brain/theme/app_theme.dart';
 import 'package:second_brain/theme/tokens.dart';
 import 'package:second_brain/tiles/soft_tile.dart';
 import 'package:second_brain/tiles/soft_tile_painter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Probe extends StatelessWidget {
   const _Probe();
@@ -30,10 +31,14 @@ Future<ProviderContainer> _pumpApp(WidgetTester tester) async {
       child: const SecondBrainApp(home: _Probe()),
     ),
   );
+  // The lock setting is read first (main.dart has it ready).
+  await tester.pump();
   return container;
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   final powder = themeTokens[AppThemeId.powder]!;
   final dark = themeTokens[AppThemeId.dark]!;
   final cool = themeTokens[AppThemeId.cool]!;
@@ -80,6 +85,8 @@ void main() {
         child: const SecondBrainApp(),
       ),
     );
+    // The lock setting is read first (main.dart has it ready).
+    await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
     SoftTilePainter gymPainter() => tester
@@ -135,6 +142,8 @@ void main() {
         child: const SecondBrainApp(),
       ),
     );
+    // The lock setting is read first (main.dart has it ready).
+    await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
     SoftTilePainter gymPainter() => tester

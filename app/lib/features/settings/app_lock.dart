@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/prefs.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 
@@ -46,7 +49,13 @@ class AppLockSetting extends AsyncNotifier<bool> {
   static const key = 'app_lock';
 
   @override
-  Future<bool> build() async =>
+  FutureOr<bool> build() {
+    // Read before the app starts (main.dart): known in the first frame.
+    final prefs = ref.read(prefsProvider);
+    return prefs == null ? _load() : prefs.getBool(key) ?? false;
+  }
+
+  Future<bool> _load() async =>
       (await SharedPreferences.getInstance()).getBool(key) ?? false;
 
   Future<void> set(bool on) async {
@@ -121,7 +130,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
   Widget build(BuildContext context) {
     final setting = ref.watch(appLockSettingProvider);
     // Not read yet: nothing of the app may flash before the lock.
-    if (setting.isLoading && !setting.hasValue) {
+    if (setting.isLoading && !setting.hasValue && !setting.hasError) {
       return ColoredBox(color: AppColors.of(context).bg);
     }
     // While it is off the app is open; turning it on (after a check) does
