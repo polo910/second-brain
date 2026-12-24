@@ -163,6 +163,8 @@ class EntryActions {
         'metric_id': metricId,
         'value': value,
         'recorded_at': now.toUtc().toIso8601String(),
+        // Today's point may have been deleted on the chart before.
+        'deleted_at': null,
       });
     }
     _sync();

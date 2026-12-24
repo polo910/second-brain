@@ -440,6 +440,50 @@ void main() {
       expect(await importResult(account), ImportResult.none);
     });
 
+    test('entries added on the phone while an import was waiting are not '
+        'deleted with the copy', () async {
+      final (c, remote, local, account) = await app();
+      remote.dropAfter = 14;
+      await c.read(localImportProvider.notifier).start();
+      await pumpEventQueue(times: 200);
+      expect(await account.pendingOutbox(), isNotEmpty);
+
+      // Back to the version without an account for a while.
+      final id = (await local.select(local.profiles).getSingle()).id;
+      await ManualEntry(
+        local,
+        id,
+        DateTime.now,
+      ).save(const EntryDraft(kind: EntryKind.task, title: 'dodane później'));
+      final laundry = (await local.select(local.items).get()).firstWhere(
+        (i) => i.title == 'pranie',
+      );
+      await local.patchRow('items', laundry.id, {
+        'done_at': DateTime.now().toUtc().toIso8601String(),
+      });
+      remote
+        ..online = true
+        ..dropAfter = null;
+      await c.read(syncServiceProvider)!.syncNow();
+      await pumpEventQueue(times: 200);
+      expect(await account.pendingOutbox(), isEmpty);
+      final kept = await local.select(local.items).get();
+      expect(kept.map((i) => i.title), contains('dodane później'));
+      expect(c.read(prefsProvider)!.getBool(localDataPrefKey), isTrue);
+      expect(c.read(localImportProvider).value!.count, greaterThan(0));
+
+      // Moving again brings only the new one, no doubles.
+      await c.read(localImportProvider.notifier).start();
+      await pumpEventQueue(times: 200);
+      final titles = [for (final r in remote.mine('items')) r['title']];
+      expect(titles..sort(), ['dodane później', 'pranie', 'zadzwonić']);
+      final sent = remote
+          .mine('items')
+          .firstWhere((r) => r['title'] == 'pranie');
+      expect(sent['done_at'], isNotNull, reason: 'the later edit came along');
+      expect(await local.select(local.items).get(), isEmpty);
+    });
+
     test('a refused row keeps the copy on the phone', () async {
       final (c, remote, local, account) = await app();
       final product = await local.select(local.pantryItems).getSingle();

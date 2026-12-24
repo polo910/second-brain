@@ -333,6 +333,18 @@ void main() {
     },
   );
 
+  test('a slider moved again after its point was deleted is saved', () async {
+    final mood = await app.entry.addTile(TileTemplate.slider, 'Nastrój');
+    await app.settle();
+    await app.actions.setSlider(mood, mood.blocks.first, 4);
+    final id = (await app.db.select(app.db.metricEntries).getSingle()).id;
+    await app.actions.deleteMeasurements([id]);
+    await app.actions.setSlider(mood, mood.blocks.first, 8);
+    await app.restart();
+    final entry = await app.db.select(app.db.metricEntries).getSingle();
+    expect((entry.value, entry.deletedAt), (8, null));
+  });
+
   test('a fast double check-off or slider move keeps one row', () async {
     await app.entry.save(
       const EntryDraft(kind: EntryKind.routine, title: 'spacer'),

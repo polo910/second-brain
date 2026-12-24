@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,17 +24,32 @@ import 'sync.dart';
 /// only after the server took every one of them.
 
 /// Row in `sync_cursors` of the account's database that says an import is
-/// on its way: `{"until": last outbox id, "refused": bool}`.
+/// on its way: `{"until": last outbox id, "refused": bool, "copied":
+/// fingerprint of the local data that was moved}`.
 const importMarker = 'local_import';
 
 String importedId(String userId, String oldId) =>
     const Uuid().v5(Namespace.url.value, 'local-import:$userId:$oldId');
 
+/// Changes whenever something is added, changed or deleted in the local
+/// data: after an import is sent, only the copy that was moved may go.
+Future<String> localFingerprint(LocalDb local) async {
+  final all = [
+    for (final table in [...syncedTables.keys, 'memory_facts'])
+      if (table != 'profiles')
+        for (final row in await rowsAsJson(local, table))
+          // Recomputed every day, not a change by the user.
+          [table, row..remove('next_due_on')],
+  ];
+  return sha256.convert(utf8.encode(jsonEncode(all))).toString();
+}
+
 const _fixedKeys = {'today', 'bare_minimum'};
 
 /// Copies everything live from [local] into [account] (which must be in
 /// sync with the server, so existing keys are known) and queues it.
-/// A row already in [account] wins over the local one.
+/// A row already in [account] wins, unless it was changed on the phone later
+/// (an import repeated after more use without an account).
 Future<void> copyToAccount(
   OnDeviceDb local,
   LocalDb account,
@@ -47,7 +63,12 @@ Future<void> copyToAccount(
       if (r['deleted_at'] == null) r,
   ];
 
+  final copied = await localFingerprint(local);
+
   await account.transaction(() async {
+    /// New id → when the row was last changed on the phone.
+    final editedAt = <String, String>{};
+
     /// Inserts and queues [row], or queues what the account has under
     /// that id (an earlier import that was cut off).
     Future<void> put(String table, List<Map<String, dynamic>> rows) async {
@@ -56,7 +77,9 @@ Future<void> copyToAccount(
       };
       for (final row in rows) {
         final id = row['id'] as String;
-        final old = there[id];
+        var old = there[id];
+        if (old != null && _isLater(editedAt[id], old['updated_at']))
+          old = null;
         if (old == null && await account.applyRemoteRows(table, [row]) != 1) {
           throw StateError('$table row was not stored');
         }
@@ -64,13 +87,16 @@ Future<void> copyToAccount(
       }
     }
 
-    Map<String, dynamic> moved(Map<String, dynamic> row, String id) => {
-      ...row,
-      'id': id,
-      'user_id': userId,
-      // The time it reaches the account, so other devices pull it too.
-      if (row.containsKey('updated_at')) 'updated_at': stamp,
-    };
+    Map<String, dynamic> moved(Map<String, dynamic> row, String id) {
+      if (row['updated_at'] case final String at) editedAt[id] = at;
+      return {
+        ...row,
+        'id': id,
+        'user_id': userId,
+        // The time it reaches the account, so other devices pull it too.
+        if (row.containsKey('updated_at')) 'updated_at': stamp,
+      };
+    }
 
     // Metrics are unique by key: one the account has is continued.
     final metricIds = <String, String>{}; // old id → new id
@@ -166,10 +192,17 @@ Future<void> copyToAccount(
         .getSingle();
     await account.setCursor(
       importMarker,
-      jsonEncode({'until': last.read<int>('id'), 'refused': false}),
+      jsonEncode({
+        'until': last.read<int>('id'),
+        'refused': false,
+        'copied': copied,
+      }),
     );
   });
 }
+
+bool _isLater(String? a, Object? b) =>
+    a != null && b is String && DateTime.parse(a).isAfter(DateTime.parse(b));
 
 /// The slider keeps one entry per day under an id made of user, metric and
 /// day; the account must get its own version of that id, so moving the
@@ -338,7 +371,18 @@ class LocalImport extends AsyncNotifier<LocalImportState> {
             .listen((_) => unawaited(_check(account)));
         return true;
       case ImportResult.done:
-        await _withLocal((db) => db.wipe());
+        final copied = (await _marker(account))?['copied'];
+        final emptied = await _withLocal((db) async {
+          // Used again without an account meanwhile: something newer is
+          // there, so nothing is deleted and moving is offered again.
+          if (await localFingerprint(db) != copied) return false;
+          await db.wipe();
+          return true;
+        });
+        if (!emptied) {
+          await account.clearCursor(importMarker);
+          return false;
+        }
         await _prefs?.remove(localDataPrefKey);
         await account.clearCursor(importMarker);
         return true;
