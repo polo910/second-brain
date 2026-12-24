@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_brain/features/settings/app_lock.dart';
+import 'package:second_brain/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/pump_app.dart';
@@ -94,6 +95,71 @@ void main() {
     lifecycle(AppLifecycleState.resumed);
     await tester.pump();
     expect(find.text('Apka jest zablokowana'), findsOneWidget);
+  });
+
+  testWidgets('the lock covers everything: other screens and open sheets, '
+      'which are still there after unlocking', (tester) async {
+    SharedPreferences.setMockInitialValues({AppLockSetting.key: true});
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authenticatorProvider.overrideWithValue(auth),
+          lockClockProvider.overrideWithValue(() => now),
+        ],
+        child: SecondBrainApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const Scaffold(body: TextField()),
+                ),
+              ),
+              child: const Text('Pulpit'),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Pulpit'), findsNothing, reason: 'not even one frame');
+    await tester.pumpAndSettle();
+    expect(find.text('Pulpit'), findsNothing);
+    await tester.tap(find.text('Odblokuj'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pulpit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'w trakcie pisania');
+
+    for (final s in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    now = now.add(const Duration(minutes: 6));
+    for (final s in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Apka jest zablokowana'), findsOneWidget);
+    expect(find.text('w trakcie pisania'), findsNothing);
+    await tester.tap(find.text('Odblokuj'));
+    await tester.pumpAndSettle();
+    expect(find.text('w trakcie pisania'), findsOneWidget);
+  });
+
+  testWidgets('turning the lock on does not lock at once', (tester) async {
+    await pumpGate(tester, locked: false);
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('Pulpit')),
+    );
+    await container.read(appLockSettingProvider.notifier).set(true);
+    await tester.pumpAndSettle();
+    expect(find.text('Pulpit'), findsOneWidget);
   });
 
   group('settings switch', () {

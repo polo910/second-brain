@@ -66,14 +66,18 @@ class SecondBrainApp extends ConsumerWidget {
       // light themes), bars are transparent (edge to edge).
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: systemBarsStyle(AppColors.of(context)),
-        child: ref.watch(reduceMotionSettingProvider)
-            ? MediaQuery(
-                data: MediaQuery.of(context).copyWith(disableAnimations: true),
-                child: child!,
-              )
-            : child!,
+        // Above the navigator: the lock covers every screen and sheet.
+        child: AppLockGate(
+          child: ref.watch(reduceMotionSettingProvider)
+              ? MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(disableAnimations: true),
+                  child: child!,
+                )
+              : child!,
+        ),
       ),
-      home: AppLockGate(child: home),
+      home: home,
     );
   }
 }

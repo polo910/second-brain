@@ -66,7 +66,8 @@ const relockAfter = Duration(minutes: 5);
 final lockClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// Shows [child] only after a successful check when the lock is on: at
-/// start and after more than 5 minutes in the background.
+/// start and after more than 5 minutes in the background. Placed above the
+/// navigator, so it covers every screen; what was open stays as it was.
 class AppLockGate extends ConsumerStatefulWidget {
   const AppLockGate({super.key, required this.child});
   final Widget child;
@@ -78,6 +79,9 @@ class AppLockGate extends ConsumerStatefulWidget {
 class _AppLockGateState extends ConsumerState<AppLockGate>
     with WidgetsBindingObserver {
   bool _unlocked = false;
+
+  /// [child] was shown before; until then it is not even built.
+  bool _opened = false;
   DateTime? _leftAt;
 
   @override
@@ -115,9 +119,26 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
 
   @override
   Widget build(BuildContext context) {
-    final on = ref.watch(appLockSettingProvider).value ?? false;
-    if (!on || _unlocked) return widget.child;
-    return LockScreen(onUnlock: _unlock);
+    final setting = ref.watch(appLockSettingProvider);
+    // Not read yet: nothing of the app may flash before the lock.
+    if (setting.isLoading && !setting.hasValue) {
+      return ColoredBox(color: AppColors.of(context).bg);
+    }
+    // While it is off the app is open; turning it on (after a check) does
+    // not lock at once.
+    if (!(setting.value ?? false)) _unlocked = true;
+    if (_unlocked) _opened = true;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_opened)
+          ExcludeFocus(
+            excluding: !_unlocked,
+            child: Offstage(offstage: !_unlocked, child: widget.child),
+          ),
+        if (!_unlocked) LockScreen(onUnlock: _unlock),
+      ],
+    );
   }
 }
 
