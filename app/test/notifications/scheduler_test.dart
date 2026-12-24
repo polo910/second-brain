@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:second_brain/notifications/actions.dart';
@@ -12,6 +13,9 @@ class FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
 
   final List<PendingNotificationRequest> pending;
   int initCalls = 0;
+
+  /// Android took the exact-alarm permission back.
+  var exactRefused = false;
   final cancelled = <int>[];
   final scheduled =
       <
@@ -46,12 +50,22 @@ class FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
     required AndroidScheduleMode androidScheduleMode,
     String? payload,
     DateTimeComponents? matchDateTimeComponents,
-  }) async => scheduled.add((
-    id: id,
-    at: scheduledDate,
-    mode: androidScheduleMode,
-    payload: payload,
-  ));
+  }) async {
+    // Same check as in the plugin.
+    if (scheduledDate.isBefore(DateTime.now())) {
+      throw ArgumentError.value(scheduledDate, 'scheduledDate', 'in the past');
+    }
+    if (exactRefused &&
+        androidScheduleMode == AndroidScheduleMode.exactAllowWhileIdle) {
+      throw PlatformException(code: 'exact_alarms_not_permitted');
+    }
+    scheduled.add((
+      id: id,
+      at: scheduledDate,
+      mode: androidScheduleMode,
+      payload: payload,
+    ));
+  }
 
   @override
   T? resolvePlatformSpecificImplementation<
@@ -59,9 +73,9 @@ class FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
   >() => null;
 }
 
-Planned planned(int id, {bool exact = false}) => Planned(
+Planned planned(int id, {bool exact = false, DateTime? at}) => Planned(
   id: id,
-  at: DateTime.utc(2026, 12, 9, 19),
+  at: at ?? DateTime.utc(2096, 12, 9, 19),
   title: 'Mycie włosów',
   body: null,
   refs: ['r$id'],
@@ -99,6 +113,16 @@ void main() {
     expect(payload.snooze, isFalse);
   });
 
+  test('a snoozed reminder of something no longer open goes away', () async {
+    final plugin = FakePlugin([
+      pendingOf(1, snooze: true),
+      pendingOf(2, snooze: true),
+    ]);
+    await LocalNotificationScheduler(plugin: plugin)
+        .replaceAll([], 'UTC', open: {'r2'});
+    expect(plugin.cancelled, [1]);
+  });
+
   test('a pending reminder with a broken payload is replaced too', () async {
     final plugin = FakePlugin([
       const PendingNotificationRequest(5, 'x', null, '{'),
@@ -123,6 +147,30 @@ void main() {
     expect(plugin.scheduled.map((e) => e.mode), [
       AndroidScheduleMode.exactAllowWhileIdle,
       AndroidScheduleMode.inexactAllowWhileIdle,
+    ]);
+  });
+
+  test(
+    'a time that has just passed does not stop the later reminders',
+    () async {
+      final plugin = FakePlugin([]);
+      await LocalNotificationScheduler(plugin: plugin).replaceAll([
+        planned(1, at: DateTime.now().subtract(const Duration(seconds: 5))),
+        planned(2),
+      ], 'UTC');
+      expect(plugin.scheduled.map((e) => e.id), [2]);
+    },
+  );
+
+  test('exact alarms taken back in system settings: reminders still come, '
+      'inexact', () async {
+    SharedPreferences.setMockInitialValues({exactAlarmsPrefKey: true});
+    final plugin = FakePlugin([])..exactRefused = true;
+    await LocalNotificationScheduler(plugin: plugin)
+        .replaceAll([planned(1, exact: true), planned(2)], 'UTC');
+    expect(plugin.scheduled.map((e) => (e.id, e.mode)), [
+      (1, AndroidScheduleMode.inexactAllowWhileIdle),
+      (2, AndroidScheduleMode.inexactAllowWhileIdle),
     ]);
   });
 

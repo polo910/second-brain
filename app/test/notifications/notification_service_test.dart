@@ -243,7 +243,11 @@ class SlowScheduler extends FakeScheduler {
   var maxActive = 0;
 
   @override
-  Future<void> replaceAll(List<Planned> planned, String timezone) async {
+  Future<void> replaceAll(
+    List<Planned> planned,
+    String timezone, {
+    Set<String>? open,
+  }) async {
     active++;
     if (active > maxActive) maxActive = active;
     await Future<void>.delayed(const Duration(milliseconds: 10));

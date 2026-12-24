@@ -85,6 +85,20 @@ void main() {
     });
   });
 
+  test('two reminders put off in the same minute both come', () async {
+    final db = await seeded();
+    final s = FakeScheduler();
+    // 21:50 in Warsaw: an hour later is quiet, so both wait until 07:30.
+    final now = DateTime.utc(2026, 11, 30, 20, 50);
+    await actions(db, s, now).handle(actionLater, ['r1'], title: 'włosy');
+    await actions(db, s, now).handle(actionLater, ['i1'], title: 'pranie');
+    await actions(db, s, now).handle(actionLater, ['i1'], title: 'pranie');
+    expect(s.extra.map((p) => p.at).toSet(), hasLength(1));
+    expect(s.extra[0].id, isNot(s.extra[1].id));
+    expect(s.extra[1].id, s.extra[2].id, reason: 'a second tap replaces');
+    expect(s.extra.every((p) => p.id < 0), isTrue);
+  });
+
   test('"Zrobione" logs the routine for the user day and ticks the task, once', () async {
     final db = await seeded();
     final s = FakeScheduler();

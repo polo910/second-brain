@@ -21,7 +21,11 @@ class FakeZone implements DeviceTimezone {
 class ZoneScheduler extends FakeScheduler {
   final zones = <String>[];
   @override
-  Future<void> replaceAll(List<Planned> planned, String timezone) async {
+  Future<void> replaceAll(
+    List<Planned> planned,
+    String timezone, {
+    Set<String>? open,
+  }) async {
     zones.add(timezone);
     await super.replaceAll(planned, timezone);
   }

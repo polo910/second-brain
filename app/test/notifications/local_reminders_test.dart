@@ -140,6 +140,50 @@ void main() {
     expect(planned.single.at, DateTime.utc(2026, 12, 24, 8, 30));
   });
 
+  test('a snoozed reminder lives only while its thing is still due', () async {
+    final db = memoryOnDeviceDb(clock: () => now);
+    await db.ensureUser();
+    Map<String, dynamic> task(String id, Map<String, dynamic> fields) => {
+      'id': id,
+      'user_id': 'u1',
+      'kind': 'task',
+      'title': id,
+      'due_date': '2026-12-23',
+      ...fields,
+    };
+    for (final row in [
+      task('open', {}),
+      task('waiting', {'due_date': '2026-12-20'}),
+      task('done', {'done_at': '2026-12-23T08:00:00.000Z'}),
+      task('deleted', {'deleted_at': '2026-12-23T08:00:00.000Z'}),
+      task('moved', {'due_date': '2026-12-30'}),
+      task('no-day', {'due_date': null}),
+    ]) {
+      await db.insertRow('items', row);
+    }
+    for (final id in ['r-open', 'r-done']) {
+      await db.insertRow(
+        'routines',
+        routine(id, {'schedule_kind': 'fixed', 'rrule': 'FREQ=DAILY'}),
+      );
+    }
+    await db.insertRow('routine_logs', {
+      'id': 'l1',
+      'user_id': 'u1',
+      'routine_id': 'r-done',
+      'done_on': '2026-12-23',
+    });
+    await db.insertRow('events', {
+      'id': 'e1',
+      'user_id': 'u1',
+      'title': 'Urodziny',
+      'date': '2026-12-24',
+    });
+    final s = FakeScheduler();
+    await service(db, s).refresh();
+    expect(s.open, {'open', 'waiting', 'r-open', 'e1'});
+  });
+
   test('signed in, events are left to the server', () async {
     final db = LocalDb(NativeDatabase.memory());
     addTearDown(db.close);

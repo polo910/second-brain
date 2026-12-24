@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,8 +17,13 @@ typedef ActionHandler = Future<void> Function(NotificationResponse response);
 /// (and demo mode) use a fake.
 abstract class NotificationScheduler {
   /// Replaces every planned notification with [planned]; snoozed one-off
-  /// reminders ("Za godzinę", "Jutro") stay.
-  Future<void> replaceAll(List<Planned> planned, String timezone);
+  /// reminders ("Za godzinę", "Jutro") stay while one of their things is in
+  /// [open] (null: all stay).
+  Future<void> replaceAll(
+    List<Planned> planned,
+    String timezone, {
+    Set<String>? open,
+  });
 
   /// One extra reminder, e.g. after "Za godzinę" (spec 11).
   Future<void> scheduleOne(Planned planned, String timezone);
@@ -142,17 +148,33 @@ class LocalNotificationScheduler implements NotificationScheduler {
   );
 
   @override
-  Future<void> replaceAll(List<Planned> planned, String timezone) async {
+  Future<void> replaceAll(
+    List<Planned> planned,
+    String timezone, {
+    Set<String>? open,
+  }) async {
     await _init();
     for (final pending in await _plugin.pendingNotificationRequests()) {
-      if (!decodePayload(pending.payload).snooze) {
-        await _plugin.cancel(pending.id);
-      }
+      final p = decodePayload(pending.payload);
+      if (p.snooze && (open == null || p.refs.any(open.contains))) continue;
+      await _plugin.cancel(pending.id);
     }
     final loc = location(timezone);
     final exactOn = await _exactOn();
+    // The permission dialog may have waited for minutes since the plan was
+    // made; the plugin refuses a time that has passed, and that must not
+    // stop the later reminders.
+    final soonest = DateTime.now().add(const Duration(seconds: 1));
     for (final p in planned) {
-      await _schedule(p, loc, encodePayload(p), exactOn: exactOn);
+      if (p.at.isBefore(soonest)) continue;
+      try {
+        await _schedule(p, loc, encodePayload(p), exactOn: exactOn);
+      } on PlatformException {
+        if (!exactOn || !p.exact) rethrow;
+        // Exact alarms were taken back in system settings: better a few
+        // minutes late than never.
+        await _schedule(p, loc, encodePayload(p));
+      }
     }
   }
 

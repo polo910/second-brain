@@ -14,8 +14,18 @@ class FakeScheduler implements NotificationScheduler {
   var allowExact = true;
 
   @override
-  Future<void> replaceAll(List<Planned> planned, String timezone) async =>
-      batches.add(planned);
+  Future<void> replaceAll(
+    List<Planned> planned,
+    String timezone, {
+    Set<String>? open,
+  }) async {
+    batches.add(planned);
+    this.open = open;
+  }
+
+  /// What the last plan says is still open (snoozed reminders of the rest
+  /// go away).
+  Set<String>? open;
 
   @override
   Future<void> scheduleOne(Planned planned, String timezone) async =>

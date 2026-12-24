@@ -144,8 +144,7 @@ class NotificationActions {
     String tz,
   ) => scheduler.scheduleOne(
     Planned(
-      // Negative ids never collide with planned ones (minutes, positive).
-      id: -((at.millisecondsSinceEpoch ~/ 60000) & 0x3fffffff),
+      id: snoozeId(at, refs),
       at: at,
       title: title ?? '',
       body: body,
@@ -174,5 +173,13 @@ class NotificationActions {
   }
 }
 
-/// Stable id for the log of a routine on a day: two taps (or two devices
-/// before sync) give the same row (UUID v5 of routine id and day).
+/// Id of a snoozed reminder from its minute and things: two put off to the
+/// same moment (often the end of quiet hours) both stay. Negative, so it
+/// never collides with planned ones (minutes, positive).
+int snoozeId(DateTime at, List<String> refs) {
+  var id = at.millisecondsSinceEpoch ~/ 60000;
+  for (final unit in refs.join(',').codeUnits) {
+    id = (id * 31 + unit) & 0x3fffffff;
+  }
+  return -id;
+}

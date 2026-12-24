@@ -78,8 +78,7 @@ Future<void> copyToAccount(
       for (final row in rows) {
         final id = row['id'] as String;
         var old = there[id];
-        if (old != null && _isLater(editedAt[id], old['updated_at']))
-          old = null;
+        if (_isLater(editedAt[id], old?['updated_at'])) old = null;
         if (old == null && await account.applyRemoteRows(table, [row]) != 1) {
           throw StateError('$table row was not stored');
         }

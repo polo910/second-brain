@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart' show Locale;
 import '../data/app_config.dart';
 import '../data/local_db.dart';
 import '../l10n/app_localizations.dart';
+import '../schedule/schedule.dart' show localDay;
 import 'actions.dart';
 import 'planner.dart';
 import 'scheduler.dart';
@@ -147,9 +148,7 @@ class NotificationService {
     final profile = await db.select(db.profiles).getSingleOrNull();
     final routines = await db.select(db.routines).get();
     final items = await db.select(db.items).get();
-    final events = db.plansEventReminders
-        ? planEvents(await db.select(db.events).get())
-        : const <PlanEvent>[];
+    final events = planEvents(await db.select(db.events).get());
     final input = plannerInput(
       profile,
       routines,
@@ -160,7 +159,7 @@ class NotificationService {
       profile: input.profile,
       routines: input.routines,
       tasks: input.tasks,
-      events: events,
+      events: db.plansEventReminders ? events : const [],
       now: clock(),
       l10n: l10n,
     );
@@ -181,7 +180,23 @@ class NotificationService {
         _allowed = await scheduler.requestPermission();
       }
     }
-    await scheduler.replaceAll(planned, input.profile.timezone);
+    final today = localDay(
+      clock(),
+      input.profile.timezone,
+      rollover: input.profile.rollover,
+    );
+    await scheduler.replaceAll(
+      planned,
+      input.profile.timezone,
+      // Done, deleted or moved to another day: no snoozed reminder either.
+      open: {
+        for (final t in input.tasks)
+          if (t.dueDate.compareTo(today) <= 0) t.id,
+        for (final r in input.routines)
+          if (!r.doneDays.contains(today)) r.id,
+        for (final e in events) e.id,
+      },
+    );
     return planned;
   }
 
