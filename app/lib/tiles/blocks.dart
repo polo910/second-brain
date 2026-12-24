@@ -556,7 +556,15 @@ class TileChip extends StatelessWidget {
                       Icon(AppIcons.check, size: 13, color: style.color),
                       const SizedBox(width: 4),
                     ],
-                    Text(entry.label, style: style),
+                    // Longer than the tile is wide: "…", not cut off.
+                    Flexible(
+                      child: Text(
+                        entry.label,
+                        style: style,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
               ),

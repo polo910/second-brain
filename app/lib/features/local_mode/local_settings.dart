@@ -59,6 +59,7 @@ class LocalSettings extends ConsumerWidget {
     final db = ref.read(localDbProvider);
     final scheduler = ref.read(notificationSchedulerProvider);
     final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
     final ok = await showDialog<bool>(
       context: context,
@@ -78,8 +79,13 @@ class LocalSettings extends ConsumerWidget {
       ),
     );
     if (ok != true || db is! OnDeviceDb) return;
+    try {
+      await db.wipe();
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.localActionFailed)));
+      return;
+    }
     nav.popUntil((r) => r.isFirst);
-    await db.wipe();
     await scheduler.cancelAll();
     // Starts over with a new user and the two fixed tiles.
     container.invalidate(onDeviceUserProvider);

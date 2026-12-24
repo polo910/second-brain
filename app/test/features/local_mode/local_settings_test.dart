@@ -2,6 +2,7 @@
 // phone's calendar on "Na dziś".
 import 'dart:convert';
 
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,6 +95,14 @@ Future<void> tapText(WidgetTester tester, String text) async {
 Future<void> finish(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 3));
+}
+
+/// A database another process holds.
+class _LockedDb extends OnDeviceDb {
+  _LockedDb() : super(NativeDatabase.memory());
+
+  @override
+  Future<void> wipe() => Future.error(StateError('locked'));
 }
 
 void main() {
@@ -200,6 +209,26 @@ void main() {
     expect((await db.allTiles()).length, 2, reason: 'fresh start');
     expect((await db.select(db.profiles).getSingle()).id, isNot(before));
     expect(find.byType(WelcomeScreen), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('deleting everything that fails says so, reminders stay', (
+    tester,
+  ) async {
+    final db = _LockedDb();
+    addTearDown(db.close);
+    await db.ensureUser();
+    final scheduler = FakeScheduler();
+    await pumpTall(
+      tester,
+      const SettingsScreen(),
+      localOverrides(db, scheduler: scheduler),
+    );
+    await tapText(tester, 'Usuń wszystkie dane');
+    await tapText(tester, 'Usuń na zawsze');
+    expect(find.textContaining('Nie udało się'), findsOneWidget);
+    expect(find.textContaining('połączenie'), findsNothing);
+    expect(scheduler.cancelled, 0);
     await finish(tester);
   });
 

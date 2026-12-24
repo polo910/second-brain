@@ -1,5 +1,6 @@
 // Everything the user can save in local mode survives closing the app: a
 // real database file is written, closed, opened again and read.
+import 'dart:convert' show latin1;
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -343,6 +344,28 @@ void main() {
     await app.restart();
     final entry = await app.db.select(app.db.metricEntries).getSingle();
     expect((entry.value, entry.deletedAt), (8, null));
+  });
+
+  test('deleting everything works also while a notification button reads '
+      'the file', () async {
+    await app.c.read(quickAddProvider).submit('sekret');
+    final other = OnDeviceDb(NativeDatabase(app.file), clock: () => now);
+    addTearDown(other.close);
+    await app.db.customStatement('PRAGMA busy_timeout = 0');
+    final wiped = other.transaction(() async {
+      await other.select(other.items).get();
+      await other.customStatement('PRAGMA user_version');
+      await expectLater(app.db.wipe(), throwsA(anything));
+      // Nothing half deleted: it can be tried again.
+      expect(await other.select(other.items).get(), hasLength(1));
+    });
+    await wiped;
+    await app.db.wipe();
+    expect(await app.db.select(app.db.items).get(), isEmpty);
+    expect(
+      app.file.readAsStringSync(encoding: latin1),
+      isNot(contains('sekret')),
+    );
   });
 
   test('a fast double check-off or slider move keeps one row', () async {

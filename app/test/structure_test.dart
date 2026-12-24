@@ -31,6 +31,30 @@ void main() {
     expect(missing, isEmpty);
   });
 
+  test('Android: reminders survive a reboot and an update, their buttons '
+      'work with the app closed', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    for (final needed in [
+      'android.permission.RECEIVE_BOOT_COMPLETED',
+      'android.permission.SCHEDULE_EXACT_ALARM',
+      'flutterlocalnotifications.ScheduledNotificationReceiver',
+      'flutterlocalnotifications.ScheduledNotificationBootReceiver',
+      'flutterlocalnotifications.ActionBroadcastReceiver',
+      'android.intent.action.BOOT_COMPLETED',
+      'android.intent.action.MY_PACKAGE_REPLACED',
+    ]) {
+      expect(manifest, contains(needed));
+    }
+    expect(
+      File('lib/notifications/notification_service.dart').readAsStringSync(),
+      contains(
+        "@pragma('vm:entry-point')\n"
+        'Future<void> notificationActionInBackground',
+      ),
+    );
+  });
+
   test('supabase functions, shared modules and repo folders from 8.4', () {
     const functions = [
       'chat',

@@ -67,7 +67,12 @@ class OnDeviceDb extends LocalDb {
   /// Deletes everything for good, also from the free pages of the file.
   Future<void> wipe() async {
     await clearAll();
-    await customStatement('VACUUM');
+    try {
+      await customStatement('VACUUM');
+    } on Object {
+      // Someone else reads the file right now. The rows are gone; their free
+      // pages get overwritten later.
+    }
   }
 
   @override

@@ -1831,6 +1831,12 @@ abstract class AppLocalizations {
   /// **'Ta godzina już minęła.'**
   String get reminderPassed;
 
+  /// Local mode: a delete failed (no server involved)
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się. Zamknij apkę, otwórz ją i spróbuj ponownie.'**
+  String get localActionFailed;
+
   /// Local mode: a write failed
   ///
   /// In pl, this message translates to:

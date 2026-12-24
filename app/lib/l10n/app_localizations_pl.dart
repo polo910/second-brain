@@ -1056,6 +1056,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get reminderPassed => 'Ta godzina już minęła.';
 
   @override
+  String get localActionFailed =>
+      'Nie udało się. Zamknij apkę, otwórz ją i spróbuj ponownie.';
+
+  @override
   String get localSaveFailed =>
       'Nie udało się zapisać na telefonie. Sprawdź, czy jest wolne miejsce.';
 

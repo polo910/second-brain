@@ -855,6 +855,8 @@
   "@detailsStayInInbox": {"description": "Local mode: a long note becomes an event, routine or product"},
   "reminderPassed": "Ta godzina już minęła.",
   "@reminderPassed": {"description": "Local mode: the chosen day and hour are in the past"},
+  "localActionFailed": "Nie udało się. Zamknij apkę, otwórz ją i spróbuj ponownie.",
+  "@localActionFailed": {"description": "Local mode: a delete failed (no server involved)"},
   "localSaveFailed": "Nie udało się zapisać na telefonie. Sprawdź, czy jest wolne miejsce.",
   "@localSaveFailed": {"description": "Local mode: a write failed"},
   "settingsDay": "Dzień i przypomnienia",

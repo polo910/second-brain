@@ -86,7 +86,13 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
       messenger.showSnackBar(SnackBar(content: Text(l10n.memoryDeleted)));
     } on Object {
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.settingsActionFailed)),
+        SnackBar(
+          content: Text(
+            _api is LocalMemoryApi
+                ? l10n.localActionFailed
+                : l10n.settingsActionFailed,
+          ),
+        ),
       );
     }
   }
