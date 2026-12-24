@@ -852,10 +852,10 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 Źródło: polecenie właściciela (2026-12-24): sprawdzić w kodzie i testem, czy wszystko z etapu 92 naprawdę działa, i naprawić, co nie działa. Bez nowych funkcji. Stan przed zmianami: `flutter analyze` czysto, `flutter test` 863 zielone; `local-mode` zawiera całe `night` i 15 commitów więcej.
 
 - [x] 94.1 Test na prawdziwym pliku bazy: zapis, zamknięcie, otwarcie, odczyt — kafelki, wszystkie rodzaje pozycji, serie, pomiary, ustawienia; ubicie apki w trakcie zapisu.
-- [ ] 94.2 Utrata danych.
-- [ ] 94.3 Przypomnienia, które mogły nie przyjść.
-- [ ] 94.4 Rzeczy, które udawały, że działają.
-- [ ] 94.5 Build i `docs/local_mode.md`.
+- [x] 94.2 Utrata danych.
+- [x] 94.3 Przypomnienia, które mogły nie przyjść.
+- [x] 94.4 Rzeczy, które udawały, że działają.
+- [x] 94.5 Build i `docs/local_mode.md`.
 
 ## Blokery
 
@@ -880,6 +880,10 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - 2026-11-24 · Uwaga do specyfikacji (8.6 / 9.2): `routine_logs` nie ma `updated_at` ani `deleted_at`, a 8.6 mówi, że usuwanie jest zawsze miękkie. Odznaczenie rutyny (usunięcie logu) nie da się więc zsynchronizować zwykłym upsertem; pobieranie logów idzie po `done_at`. Do decyzji: dodać `deleted_at`/`updated_at` do `routine_logs` albo synchronizować odznaczenie osobnym wywołaniem.
 
 - 2026-12-09 · Sprzeczność w spec (do decyzji właściciela, nie blokuje): 9.2 podaje wyzwalacz `extensions.moddatetime(updated_at)`, który każdej zmianie daje `now()`, a 8.6 wymaga „wygrywa nowszy `updated_at`” — z `moddatetime` wygrywa ostatnia wysłana zmiana. Od 36.1 migracja `20261209000000_newer_wins.sql` podmienia funkcję wyzwalacza (ta sama nazwa `set_updated_at`, rozszerzenie zostaje) na `public.set_updated_at`, która pomija starsze łatki. Jeśli ma zostać dosłownie 9.2 — usunąć tę migrację i pole `updated_at` z łatek w `LocalDb.enqueue`.
+
+- 2026-12-24 · Do decyzji właściciela (nie blokuje): limit 4 powiadomień dziennie (spec 11) obejmuje też przypomnienia z dokładną godziną — piąte danego dnia nie przyjdzie, widać je tylko na „Na dziś”. Zostawione, bo spec jest wiążący; opisane w `docs/local_mode.md`.
+
+- 2026-12-24 · APK nie da się zbudować w tym środowisku: brak Android SDK, a `dl.google.com` jest zablokowany w ustawieniach sieci. Build na Windowsie według `docs/local_mode.md`.
 
 ## Dziennik
 
@@ -1291,3 +1295,4 @@ Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty prze
 - 2026-12-24 · 94.4: dwa kafelki pomiarów (nazwy z samych emoji albo takie same przez 32 litery) nie mieszają już wyników; kafelek urodzin pokazuje wszystkie, nie tylko 20 najbliższych; przypomnienia na minioną godzinę nie da się zapisać; wydarzenie z przeszłą datą powtarza się co roku zamiast znikać; przełącznik dokładnych godzin działa od razu na zaplanowane przypomnienia. Na telefonie: urodziny z rokiem 1990 → widać odliczanie.
 - 2026-12-24 · 94.4: sprawdzone testem — baza, której nie da się otworzyć, puste kafelki każdego rodzaju, bardzo długie nazwy z emoji (też tekst 200%), szybkie podwójne kliknięcia, uprawnienia do przypomnień po restarcie telefonu. Naprawione: długa nazwa zakupu wychodziła poza kafelek, a nieudane „Usuń wszystkie dane” nic nie mówiło. Na telefonie: nic.
 - 2026-12-24 · 94.4: ustawienie blokady czytane przed pierwszą klatką (bez pustego ekranu na starcie); gdy pamięci ustawień nie da się odczytać, apka się otwiera jak dotąd. Na telefonie: nic.
+- 2026-12-24 · Koniec sesji: etap 94 zamknięty — tryb lokalny sprawdzony od ekranu do pliku bazy, każdy znaleziony błąd ma test. `flutter test` 895 (było 863), analyze czysto; backend bez zmian, więc `supabase/tests/run.sh` nie uruchamiany. Niesprawdzone: APK (brak Android SDK, `dl.google.com` zablokowany), telefon, prawdziwe Supabase. Na telefonie: „Pierwsze kroki na telefonie” w `docs/local_mode.md`.

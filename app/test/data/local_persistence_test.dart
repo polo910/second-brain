@@ -25,6 +25,13 @@ import '../helpers/local_mode.dart';
 
 final now = DateTime(2026, 12, 23, 10);
 
+/// Local mode never opens a connection: any try fails the test.
+class _NoNetwork extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      throw TestFailure('local mode used the network');
+}
+
 /// The app on one database file; [restart] is closing and opening it.
 class PhoneApp {
   PhoneApp(this.file);
@@ -85,6 +92,8 @@ void main() {
 
   setUp(() async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    HttpOverrides.global = _NoNetwork();
+    addTearDown(() => HttpOverrides.global = null);
     final dir = Directory.systemTemp.createTempSync('second_brain');
     addTearDown(() => dir.deleteSync(recursive: true));
     app = PhoneApp(File('${dir.path}/local.sqlite'));

@@ -12,12 +12,12 @@ Tryb wybiera się przy budowaniu:
 
 ## Co działa
 
-- **„Wrzuć coś…”** zapisuje od razu do Skrzynki. Przycisk „Skrzynka: N” pod polem otwiera listę; dotknięcie wpisu pozwala zrobić z niego zadanie, przypomnienie, zakup, pomysł, wydarzenie, rutynę albo produkt w lodówce i wybrać kafelek.
+- **„Wrzuć coś…”** zapisuje od razu do Skrzynki. Przycisk „Skrzynka: N” pod polem otwiera listę; dotknięcie wpisu pozwala zrobić z niego zadanie, przypomnienie, zakup, pomysł, wydarzenie, rutynę albo produkt w lodówce i wybrać kafelek. Długa notatka zachowuje pełną treść: w zadaniu, zakupie i pomyśle widać ją po przytrzymaniu → „Edytuj”, a przy wydarzeniu, rutynie i produkcie notatka zostaje też w Skrzynce.
 - **Kafelki:** „Dodaj kafelek” pod siatką (zadania, zakupy, lodówka, rutyny, urodziny i wydarzenia, pomiar z wykresem, suwak 1–10, pomysły). W widoku kafelka: nazwa, odcień, rozmiar, kolejność, „Schowaj”, „Usuń”. Schowane wracają przez „Schowane: N” pod siatką.
 - **Pozycje:** „Dodaj” w widoku kafelka. Przytrzymanie pozycji: „Edytuj”, przeniesienie, termin, usunięcie. Odhaczanie i „Cofnij” jak zwykle.
 - **Rutyny i serie:** codziennie, w wybrane dni, co kilka dni, kilka razy w tygodniu (te ostatnie bez powiadomień, widać postęp).
-- **Przypomnienia** z przyciskami „Zrobione”, „Za godzinę”, „Jutro”, cisza nocna i najwyżej 4 dziennie. Wydarzenia przypominają 7 dni przed, dzień przed i w dniu, godzinę po porze pobudki.
-- **Ustawienia:** motyw, blokada biometrią, godziny dnia i cisza nocna, ukrywanie treści powiadomień, fakty o sobie, zapis wszystkich danych do pliku JSON, usunięcie wszystkich danych.
+- **Przypomnienia** z przyciskami „Zrobione”, „Za godzinę”, „Jutro”, cisza nocna i najwyżej 4 powiadomienia dziennie (rzeczy z tej samej minuty łączą się w jedno; nadwyżka jest tylko na „Na dziś”, także gdy podasz dokładną godzinę). Godzina podana wprost nie podlega ciszy nocnej. Wydarzenia przypominają 7 dni przed, dzień przed i w dniu, godzinę po porze pobudki — także te z godziną, więc na wizytę o 8:00 dodaj osobne przypomnienie. Powiadomienia rutyn i wydarzeń są zaplanowane na 14 dni do przodu (razem najwyżej 48): otwórz apkę co najmniej raz na dwa tygodnie.
+- **Ustawienia:** motyw, blokada biometrią (zasłania całą apkę przy starcie i po 5 minutach poza nią), godziny dnia i cisza nocna, ukrywanie treści powiadomień, fakty o sobie, zapis wszystkich danych do pliku JSON, usunięcie wszystkich danych.
 - **Kalendarz telefonu** (po włączeniu w Ustawieniach): dzisiejsze wydarzenia w widoku kafelka „Na dziś”.
 
 ## Czego nie ma bez AI
@@ -41,11 +41,14 @@ Raz, pobranie gałęzi:
 cd D:\dev\second-brain
 git fetch origin
 git switch local-mode
+git pull
 ```
 
 Jeśli `git switch` powie, że masz niezapisane zmiany, najpierw `git stash`. Później, gdy gałąź się zmieni: `git pull`.
 
-Budowanie:
+Jeśli `git switch` powie `invalid reference`, wpisz `git switch -c local-mode origin/local-mode`.
+
+Budowanie (kilka minut za pierwszym razem; jeśli coś nie gra, `flutter doctor` pokaże, czego brakuje):
 
 ```powershell
 cd D:\dev\second-brain\app
@@ -85,7 +88,7 @@ Jeśli zobaczysz `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, na telefonie jest wersja 
    ```
 
 4. Zaloguj się. Apka zapyta: „Przenieść dane z tego telefonu na konto?”.
-   - **Przenieś** — dane trafiają na konto. Gdy połączenie się urwie, reszta wyśle się sama później. Kopia z telefonu znika dopiero, gdy serwer przyjmie wszystko.
+   - **Przenieś** — dane trafiają na konto. Gdy połączenie się urwie, reszta wyśle się sama później. Kopia z telefonu znika dopiero, gdy serwer przyjmie wszystko. Jeśli w międzyczasie dodasz coś w wersji bez konta, kopia zostaje, a apka zapyta jeszcze raz; drugie przeniesienie nie robi dubli.
    - **Nie teraz** — nic się nie zmienia; później: Ustawienia → „Przenieś dane z trybu bez konta”.
 
 Co dzieje się przy przenoszeniu: „Na dziś” i „Bare minimum” łączą się z kafelkami konta (z ich nazwą, odcieniem i rozmiarem), inne kafelki dochodzą na końcu. Rzeczy usunięte wcześniej nie są przenoszone. Fakty o sobie trafiają na serwer i, po zgodzie na AI, zobaczy je asystent. Wpisy ze Skrzynki posortuje nocne zadanie serwera (też dopiero po zgodzie). Przypomnienia o wydarzeniach przejmuje serwer: planuje je w nocy i wysyła przez Firebase, więc bez Firebase nie przyjdą.
