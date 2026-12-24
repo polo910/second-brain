@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -124,6 +125,7 @@ class EntryForm extends ConsumerStatefulWidget {
 
 class _EntryFormState extends ConsumerState<EntryForm> {
   final _title = TextEditingController();
+  final _details = TextEditingController();
   final _value = TextEditingController();
   final _quantity = TextEditingController();
 
@@ -150,7 +152,10 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     super.initState();
     _kind = widget.kind ?? EntryKind.task;
     _tileId = widget.tile?.id;
-    if (widget.inbox case final inbox?) _title.text = inbox.title;
+    if (widget.inbox case final inbox?) {
+      _title.text = inbox.title;
+      _details.text = inbox.details ?? '';
+    }
     if (widget.tile?.key == 'today') _date = _today;
     if (widget.tile?.key == 'bare_minimum') _bare = true;
     if (_kind == EntryKind.measurement) _date = _today;
@@ -162,6 +167,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
           _ => EntryKind.task,
         };
         _title.text = i.title;
+        _details.text = i.details ?? '';
         _tileId = i.tileId;
         _date = i.dueDate == null ? null : parseDay(i.dueDate!);
         _time = _short(i.dueTime);
@@ -187,6 +193,17 @@ class _EntryFormState extends ConsumerState<EntryForm> {
 
   static String? _short(String? t) =>
       t == null || t.length < 5 ? null : t.substring(0, 5);
+
+  /// The entry has a long text (from a long note in the inbox).
+  bool get _hasDetails =>
+      widget.inbox?.details != null ||
+      switch (widget.editing) {
+        final Item i => i.details != null,
+        _ => false,
+      };
+
+  /// A longer name (a rename has no limit) must not be cut while editing.
+  late final int _titleMax = math.max(80, _title.text.characters.length);
 
   void _readRepeat(Routine r) {
     switch (r.scheduleKind) {
@@ -215,6 +232,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
   @override
   void dispose() {
     _title.dispose();
+    _details.dispose();
     _value.dispose();
     _quantity.dispose();
     super.dispose();
@@ -245,6 +263,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
   EntryDraft _draft() => EntryDraft(
     kind: _kind,
     title: _title.text,
+    details: _hasDetails ? _details.text : null,
     tileId: _selectedTile(_fitting()),
     date: _hasDate && _date != null ? isoDay(_date!) : null,
     time: _time,
@@ -370,7 +389,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
               key: const Key('entry-title'),
               controller: _title,
               autofocus: !editing && widget.inbox == null,
-              maxLength: 80,
+              maxLength: _titleMax,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: l10n.nameLabel,
@@ -380,6 +399,19 @@ class _EntryFormState extends ConsumerState<EntryForm> {
               onSubmitted: (_) => _save(),
             ),
           gap,
+          if (_hasDetails && _kind.itemKind != null) ...[
+            TextField(
+              key: const Key('entry-details'),
+              controller: _details,
+              minLines: 2,
+              maxLines: 8,
+              decoration: InputDecoration(labelText: l10n.fieldDetails),
+            ),
+            gap,
+          ] else if (_hasDetails) ...[
+            Text(l10n.detailsStayInInbox, style: text.bodySmall),
+            gap,
+          ],
           if (_hasDate) ..._dateFields(l10n),
           if (_kind == EntryKind.event) ...[
             SwitchListTile(

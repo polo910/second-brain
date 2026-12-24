@@ -1046,6 +1046,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get fieldValue => 'Wartość';
 
   @override
+  String get fieldDetails => 'Pełna treść';
+
+  @override
+  String get detailsStayInInbox =>
+      'Pełna treść notatki zostanie też w Skrzynce.';
+
+  @override
   String get localSaveFailed =>
       'Nie udało się zapisać na telefonie. Sprawdź, czy jest wolne miejsce.';
 

@@ -1090,8 +1090,19 @@ class _QuickAddFieldState extends ConsumerState<QuickAddField> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _sending = true);
     _controller.clear();
-    final outcome = await ref.read(quickAddProvider).submit(text);
-    if (mounted) setState(() => _sending = false);
+    final QuickOutcome? outcome;
+    try {
+      outcome = await ref.read(quickAddProvider).submit(text);
+    } on Object {
+      // Not saved (e.g. no free space): the text goes back to the field.
+      if (mounted) _controller.text = text;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.localSaveFailed)));
+      return;
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
     messenger.hideCurrentSnackBar();
     if (outcome == null) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.quickDemo)));

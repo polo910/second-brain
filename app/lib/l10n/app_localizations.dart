@@ -1813,6 +1813,18 @@ abstract class AppLocalizations {
   /// **'Wartość'**
   String get fieldValue;
 
+  /// Local mode: the whole text of a long note
+  ///
+  /// In pl, this message translates to:
+  /// **'Pełna treść'**
+  String get fieldDetails;
+
+  /// Local mode: a long note becomes an event, routine or product
+  ///
+  /// In pl, this message translates to:
+  /// **'Pełna treść notatki zostanie też w Skrzynce.'**
+  String get detailsStayInInbox;
+
   /// Local mode: a write failed
   ///
   /// In pl, this message translates to:

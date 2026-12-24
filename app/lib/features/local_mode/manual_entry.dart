@@ -131,6 +131,7 @@ class EntryDraft {
   const EntryDraft({
     required this.kind,
     this.title = '',
+    this.details,
     this.tileId,
     this.date,
     this.time,
@@ -145,6 +146,9 @@ class EntryDraft {
 
   final EntryKind kind;
   final String title;
+
+  /// The full text of a long note (items only); null leaves it as it is.
+  final String? details;
 
   /// Null: the first fitting tile, or a new one.
   final String? tileId;
@@ -527,6 +531,7 @@ class ManualEntry {
           undo: () => db.patchRow('items', inbox.id, {
             'kind': inbox.kind,
             'title': inbox.title,
+            'details': inbox.details,
             'tile_id': inbox.tileId,
             'due_date': inbox.dueDate,
             'due_time': inbox.dueTime,
@@ -538,6 +543,8 @@ class ManualEntry {
   Map<String, dynamic> _item(EntryDraft d) => {
     'kind': d.kind.itemKind,
     'title': d.title.trim(),
+    if (d.details case final text?)
+      'details': text.trim().isEmpty ? null : text.trim(),
     'due_date': d.kind.itemKind == 'task' ? d.date : null,
     'due_time': d.kind.itemKind == 'task' && d.date != null ? d.time : null,
   };
@@ -579,6 +586,9 @@ class ManualEntry {
 
   Future<Added> _replaceInbox(Added added, Item? inbox) async {
     if (inbox == null) return added;
+    // Only items have room for a long text: the note stays in the inbox
+    // rather than losing it.
+    if (inbox.details != null) return added;
     await db.softDelete('items', inbox.id);
     return (
       tileTitle: added.tileTitle,
@@ -593,7 +603,14 @@ class ManualEntry {
   Future<void> update(String table, String id, EntryDraft d) => db.transaction(
     () async {
       final columns = switch (table) {
-        'items' => _item(d)..remove('kind'),
+        // Only the form of a task shows the day; one set for another item in
+        // the menu stays.
+        'items' =>
+          _item(d)..removeWhere(
+            (k, _) =>
+                k == 'kind' ||
+                (d.kind.itemKind != 'task' && k.startsWith('due_')),
+          ),
         'routines' => _routine(d),
         _ => _event(d),
       };

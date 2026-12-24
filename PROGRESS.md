@@ -847,6 +847,16 @@ Spec: 13 (pkt 7). Każde zadanie za interfejsem, z fałszywą implementacją w t
 - [x] 93.1 Przegląd `night` (błędy, utrata danych, bezpieczeństwo, martwy kod) → `docs/review_night.md` z werdyktem.
 - [x] 93.2 Poprawki rzeczy krytycznych i pewnych, każda osobnym commitem z testem.
 
+## Etap 94 — Sprawdzenie trybu lokalnego
+
+Źródło: polecenie właściciela (2026-12-24): sprawdzić w kodzie i testem, czy wszystko z etapu 92 naprawdę działa, i naprawić, co nie działa. Bez nowych funkcji. Stan przed zmianami: `flutter analyze` czysto, `flutter test` 863 zielone; `local-mode` zawiera całe `night` i 15 commitów więcej.
+
+- [x] 94.1 Test na prawdziwym pliku bazy: zapis, zamknięcie, otwarcie, odczyt — kafelki, wszystkie rodzaje pozycji, serie, pomiary, ustawienia; ubicie apki w trakcie zapisu.
+- [ ] 94.2 Utrata danych.
+- [ ] 94.3 Przypomnienia, które mogły nie przyjść.
+- [ ] 94.4 Rzeczy, które udawały, że działają.
+- [ ] 94.5 Build i `docs/local_mode.md`.
+
 ## Blokery
 
 - ~~2026-12-08 · Zadanie 24.2 (ponowna klasyfikacja `inbox` w `maintenance`) — klucz sekretny zamiast JWT~~ — rozwiązane 2026-12-08 opcją (a): `userScopedDb` + `match_tile_for(p_user, hint)`.
@@ -1274,3 +1284,4 @@ Przejrzane źródła (od nowa, dziesiąty przegląd, 2026-12-09; dziewiąty prze
 - 2026-12-23 · 92.7: `docs/local_mode.md` (co działa, komendy dla Windowsa, przejście na Supabase). APK nie zbudowany: w środowisku nie ma Android SDK, a jego serwer jest zablokowany.
 - 2026-12-23 · 93.1: `docs/review_night.md` — `night` sam nie nadaje się do merge'u (3 błędy krytyczne), `local-mode` tak, pod opisanymi warunkami.
 - 2026-12-23 · Koniec sesji: zamknięte etapy 92 (tryb lokalny z przeniesieniem danych na konto) i 93 (przegląd; 3 krytyczne i 5 pewnych poprawek, 8 rzeczy opisanych do decyzji). `flutter test` 863, analyze czysto, `supabase/tests/run.sh` zielone (22 pliki SQL, 226 testów funkcji). Niesprawdzone: budowanie APK, telefon, prawdziwe Supabase. Na telefonie: kroki z „Pierwsze kroki na telefonie” w `docs/local_mode.md`.
+- 2026-12-24 · 94.1–94.2: test na prawdziwym pliku bazy (wszystko przeżywa zamknięcie apki, ubicie w trakcie zapisu cofa całość). Naprawione: pełna treść długiej notatki znikała przy sortowaniu Skrzynki, edycja ucinała nazwę do 80 znaków i kasowała dzień ustawiony zakupowi, a nieudany zapis „Wrzuć coś…” gubił tekst i blokował pole. Na telefonie: długa notatka → zadanie → „Edytuj” pokazuje całość.
