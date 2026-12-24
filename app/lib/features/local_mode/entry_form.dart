@@ -257,8 +257,31 @@ class _EntryFormState extends ConsumerState<EntryForm> {
           ? _number != null && _number!.isFinite
           : _title.text.trim().isNotEmpty) &&
       (!_needsDate || _date != null) &&
-      (_kind != EntryKind.reminder || _time != null) &&
+      (_kind != EntryKind.reminder || _time != null && !_passed) &&
       (_kind != EntryKind.routine || _part != 'hour' || _time != null);
+
+  /// The chosen moment is gone: a reminder for it would never come.
+  bool get _passed {
+    final date = _date, time = _time;
+    if (_kind != EntryKind.reminder || date == null || time == null) {
+      return false;
+    }
+    final t = time.split(':').map(int.parse).toList();
+    return !DateTime(
+      date.year,
+      date.month,
+      date.day,
+      t[0],
+      t[1],
+    ).isAfter(ref.read(clockProvider)());
+  }
+
+  /// A past day only makes sense for something that comes back every year;
+  /// a one-time event would be saved out of sight.
+  bool get _pastEvent {
+    final date = _date;
+    return _kind == EntryKind.event && date != null && date.isBefore(_today);
+  }
 
   EntryDraft _draft() => EntryDraft(
     kind: _kind,
@@ -267,7 +290,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     tileId: _selectedTile(_fitting()),
     date: _hasDate && _date != null ? isoDay(_date!) : null,
     time: _time,
-    yearly: _yearly,
+    yearly: _yearly || _pastEvent,
     repeat: switch (_repeat) {
       _RepeatKind.days => OnDays(_weekdays),
       _RepeatKind.every => EveryDays(_every),
@@ -413,12 +436,16 @@ class _EntryFormState extends ConsumerState<EntryForm> {
             gap,
           ],
           if (_hasDate) ..._dateFields(l10n),
+          if (_passed) ...[
+            Text(l10n.reminderPassed, style: text.bodySmall),
+            gap,
+          ],
           if (_kind == EntryKind.event) ...[
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.fieldYearly, style: text.bodyMedium),
-              value: _yearly,
-              onChanged: (v) => setState(() => _yearly = v),
+              value: _yearly || _pastEvent,
+              onChanged: _pastEvent ? null : (v) => setState(() => _yearly = v),
             ),
             Text(l10n.eventRemindHint, style: text.bodySmall),
             gap,

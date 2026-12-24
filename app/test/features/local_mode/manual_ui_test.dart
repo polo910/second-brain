@@ -109,6 +109,56 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('a reminder for an hour that has passed cannot be saved', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+    await tester.enterText(find.byType(TextField).first, 'telefon');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('inbox-button')));
+    await settle(tester);
+    await tapText(tester, 'telefon');
+    await tapText(tester, 'Przypomnienie');
+    await tapText(tester, 'Wybierz dzień');
+    await tapText(tester, 'OK'); // today, 23.12, it is 10:00
+    await tapText(tester, 'Wybierz godzinę');
+    await tapText(tester, 'OK'); // 09:00
+    FilledButton save() => tester.widget(find.byKey(const Key('entry-save')));
+    expect(save().onPressed, isNull);
+    expect(find.text('Ta godzina już minęła.'), findsOneWidget);
+    await tapText(tester, 'Dzień: 23.12.2026');
+    await tapText(tester, '24');
+    await tapText(tester, 'OK');
+    expect(save().onPressed, isNotNull);
+    expect(find.text('Ta godzina już minęła.'), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('an event on a past day repeats every year, so it is never '
+      'saved out of sight', (tester) async {
+    final (db, entry) = await pumpDashboard(tester);
+    await entry.addTile(TileTemplate.events, 'Urodziny');
+    await settle(tester);
+    await tapText(tester, 'Urodziny');
+    await tester.tap(find.byKey(const Key('add-entry')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('entry-title')), 'Ola');
+    await settle(tester);
+    await tapText(tester, 'Wybierz dzień');
+    await tapText(tester, '12');
+    await tapText(tester, 'OK');
+    final yearly = find.byType(SwitchListTile);
+    expect(tester.widget<SwitchListTile>(yearly).value, isTrue);
+    expect(tester.widget<SwitchListTile>(yearly).onChanged, isNull);
+    await tester.tap(find.byKey(const Key('entry-save')));
+    await settle(tester);
+    final event = await db.select(db.events).getSingle();
+    expect((event.date, event.yearly), ('2026-12-12', true));
+    expect(find.text('Ola'), findsWidgets);
+    await finish(tester);
+  });
+
   testWidgets('new metric tile, a measurement with a comma', (tester) async {
     final (db, _) = await pumpDashboard(tester);
     await tapText(tester, 'Dodaj kafelek');

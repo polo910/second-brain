@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/local_db.dart';
 import '../../l10n/app_localizations.dart';
 import '../../notifications/notification_service.dart';
 import 'motion.dart';
@@ -24,11 +25,13 @@ class ExactAlarmsSwitch extends ConsumerWidget {
       value: ref.watch(exactAlarmsSettingProvider),
       onChanged: (value) async {
         final setting = ref.read(exactAlarmsSettingProvider.notifier);
-        if (!value) return setting.set(false);
-        final allowed = await ref
-            .read(notificationSchedulerProvider)
-            .requestExactAlarms();
+        final db = ref.read(localDbProvider);
+        final allowed =
+            value &&
+            await ref.read(notificationSchedulerProvider).requestExactAlarms();
         setting.set(allowed);
+        // Reminders already planned get the new kind of alarm.
+        db?.readAgain();
       },
     );
   }

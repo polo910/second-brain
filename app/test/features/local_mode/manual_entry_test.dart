@@ -74,6 +74,59 @@ void main() {
     expect(keyFromName('2026!'), 'tile_2026');
   });
 
+  test('two metric tiles never share measurements by accident; a deleted '
+      'one comes back with its history', () async {
+    Future<List<double>> values(Tile tile) async => [
+      for (final p
+          in (BlockSources(
+                    await db.sourceSnapshot(),
+                    now,
+                  ).forTiles([tile])[tile.id]!.single!
+                  as MetricSeriesData)
+              .points)
+        p.value,
+    ];
+    Future<void> measure(Tile tile, double value) => entry.save(
+      EntryDraft(kind: EntryKind.measurement, tileId: tile.id, value: value),
+    );
+    // Names without a letter, or alike for the first 32 letters.
+    const long = 'Ciśnienie rano przed śniadaniem i kawą';
+    for (final (a, b) in [('🏃', '😴'), ('$long lewa', '$long prawa')]) {
+      final first = await entry.addTile(TileTemplate.metric, a);
+      final second = await entry.addTile(TileTemplate.metric, b);
+      await measure(first, 5);
+      expect(await values(first), [5]);
+      expect(await values(second), isEmpty, reason: '$a / $b');
+    }
+    // The same name while the first tile is in use: a separate metric.
+    final weight = await entry.addTile(TileTemplate.metric, 'Waga');
+    await measure(weight, 70);
+    final again = await entry.addTile(TileTemplate.metric, 'Waga');
+    expect(await values(again), isEmpty);
+    await entry.deleteTile(again.id);
+    await entry.deleteTile(weight.id);
+    expect(await values(await entry.addTile(TileTemplate.metric, 'waga')), [
+      70,
+    ]);
+  });
+
+  test('every birthday is listed, also the thirtieth', () async {
+    for (var i = 1; i <= 30; i++) {
+      await entry.save(
+        EntryDraft(
+          kind: EntryKind.event,
+          title: 'osoba $i',
+          date: '1990-01-${i.toString().padLeft(2, '0')}',
+          yearly: true,
+        ),
+      );
+    }
+    final tile = (await db.allTiles()).firstWhere(
+      (t) => tileLists(t, EntryKind.event),
+    );
+    expect(await shown(tile.title), hasLength(30));
+  });
+
   test('an inbox entry becomes a task, a purchase or a reminder on a tile '
       'made for it, and can go back', () async {
     final milk = await inbox('mleko');

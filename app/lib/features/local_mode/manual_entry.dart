@@ -283,7 +283,8 @@ List<Block> _blocks(TileTemplate template, String metricKey, String label) {
     agg: agg,
     bucket: 'day',
   );
-  const events = Source(kind: SourceKind.events, scope: 'tile', limit: 20);
+  // Without an AI this tile is the only list of birthdays: show them all.
+  const events = Source(kind: SourceKind.events, scope: 'tile', limit: 500);
   return switch (template) {
     TileTemplate.tasks => [
       progress(SourceKind.items, itemKind: 'task'),
@@ -371,7 +372,7 @@ class ManualEntry {
   // ---- tiles ----
 
   /// A new tile at the end of the dashboard. A metric or slider tile also
-  /// gets its metric; one with the same name continues it.
+  /// gets its metric; one with the name of a deleted tile continues it.
   Future<Tile> addTile(
     TileTemplate template,
     String title, {
@@ -386,8 +387,10 @@ class ManualEntry {
       key = '${base}_$n';
     }
     final (defaultIcon, wanted) = templateLook(template);
+    var metricKey = base;
     if (template == TileTemplate.metric || template == TileTemplate.slider) {
-      await _ensureMetric(base, title, unit);
+      metricKey = await _freeMetricKey(base, title, tiles);
+      await _ensureMetric(metricKey, title, unit);
     }
     final tile = Tile(
       id: _uuid.v4(),
@@ -398,7 +401,7 @@ class ManualEntry {
       tint: _pickTint(tiles, wanted),
       size: TileSize.medium,
       position: tiles.fold(0, (m, t) => t.position >= m ? t.position + 1 : m),
-      blocks: _blocks(template, base, title),
+      blocks: _blocks(template, metricKey, title),
     );
     await db.insertRow('tiles', {
       ...tile.toJson(),
@@ -420,6 +423,26 @@ class ManualEntry {
     return TileTint.values
         .where((t) => !near.contains(t))
         .reduce((best, t) => uses(t) < uses(best) ? t : best);
+  }
+
+  /// [base], unless its measurements belong to a tile in use or to another
+  /// name with the same key (emoji only, or alike for 32 letters).
+  Future<String> _freeMetricKey(
+    String base,
+    String title,
+    List<Tile> tiles,
+  ) async {
+    final used = {for (final t in tiles) ?metricKeyOf(t)};
+    final labels = {
+      for (final m in await db.select(db.metrics).get()) m.key: m.label,
+    };
+    var key = base;
+    for (var n = 2; ; n++) {
+      final label = labels[key];
+      final same = label == null || plainName(label) == plainName(title);
+      if (same && !used.contains(key)) return key;
+      key = '${base}_$n';
+    }
   }
 
   Future<String> _ensureMetric(String key, String label, String? unit) async {

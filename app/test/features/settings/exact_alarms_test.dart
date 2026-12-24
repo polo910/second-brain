@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:second_brain/data/local_db.dart';
 import 'package:second_brain/features/settings/exact_alarms_switch.dart';
 import 'package:second_brain/features/settings/motion.dart';
 import 'package:second_brain/notifications/notification_service.dart';
@@ -11,6 +14,7 @@ import 'package:second_brain/notifications/scheduler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_scheduler.dart';
+import '../../helpers/local_mode.dart';
 import '../../helpers/pump_app.dart';
 
 Planned planned({required bool exact}) => Planned(
@@ -55,6 +59,28 @@ void main() {
       ProviderScope.containerOf(tester.element(find.byType(Scaffold))),
     );
   }
+
+  testWidgets('switching it plans the reminders again', (tester) async {
+    final db = memoryOnDeviceDb();
+    await pumpThemed(
+      tester,
+      const Scaffold(body: ExactAlarmsSwitch()),
+      overrides: [
+        notificationSchedulerProvider.overrideWithValue(FakeScheduler()),
+        localDbProvider.overrideWithValue(db),
+      ],
+    );
+    var changes = 0;
+    final sub = db.watchSources().listen((_) => changes++);
+    await tester.tap(find.byType(SwitchListTile));
+    await settle(tester);
+    expect(changes, 1);
+    await tester.tap(find.byType(SwitchListTile));
+    await settle(tester);
+    expect(changes, 2);
+    unawaited(sub.cancel());
+    await tester.pump(const Duration(seconds: 1));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('off by default; on after the system allows it', (tester) async {
     final (fake, c) = await pumpSwitch(tester);

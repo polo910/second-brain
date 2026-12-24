@@ -1053,6 +1053,9 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pełna treść notatki zostanie też w Skrzynce.';
 
   @override
+  String get reminderPassed => 'Ta godzina już minęła.';
+
+  @override
   String get localSaveFailed =>
       'Nie udało się zapisać na telefonie. Sprawdź, czy jest wolne miejsce.';
 

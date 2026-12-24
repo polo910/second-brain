@@ -853,6 +853,8 @@
   "@fieldDetails": {"description": "Local mode: the whole text of a long note"},
   "detailsStayInInbox": "Pełna treść notatki zostanie też w Skrzynce.",
   "@detailsStayInInbox": {"description": "Local mode: a long note becomes an event, routine or product"},
+  "reminderPassed": "Ta godzina już minęła.",
+  "@reminderPassed": {"description": "Local mode: the chosen day and hour are in the past"},
   "localSaveFailed": "Nie udało się zapisać na telefonie. Sprawdź, czy jest wolne miejsce.",
   "@localSaveFailed": {"description": "Local mode: a write failed"},
   "settingsDay": "Dzień i przypomnienia",

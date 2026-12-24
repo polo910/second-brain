@@ -1825,6 +1825,12 @@ abstract class AppLocalizations {
   /// **'Pełna treść notatki zostanie też w Skrzynce.'**
   String get detailsStayInInbox;
 
+  /// Local mode: the chosen day and hour are in the past
+  ///
+  /// In pl, this message translates to:
+  /// **'Ta godzina już minęła.'**
+  String get reminderPassed;
+
   /// Local mode: a write failed
   ///
   /// In pl, this message translates to:
