@@ -29,9 +29,17 @@ Dyktowanie używa rozpoznawania mowy telefonu. Sama apka nic nie wysyła, ale us
 ## Ważne: gdzie są dane
 
 - Dane są **tylko w tej apce na tym telefonie**. **Odinstalowanie apki je usuwa.** Co jakiś czas zapisz kopię: Ustawienia → „Pobierz moje dane”. Wczytania pliku z powrotem jeszcze nie ma; to kopia do wglądu i na wypadek awarii.
-- Kolejne wersje wgrywaj **na wierzch** (`adb install -r`, niżej), zawsze budowane na tym samym komputerze. Apka jest podpisana kluczem debug z tego komputera; wersja z innego komputera nie zainstaluje się bez odinstalowania starej.
+- Kolejne wersje wgrywaj **na wierzch** (`adb install -r`, niżej), zawsze z tego samego miejsca (GitHub albo ten sam komputer). Wersja podpisana innym kluczem nie zainstaluje się bez odinstalowania starej.
 - `flutter run` i `flutter install` przy niezgodnym podpisie mogą same odinstalować starą wersję, dlatego niżej jest `adb`.
 - Android może robić własną kopię danych apki na koncie Google (systemowa „Kopia zapasowa”).
+
+## Budowanie na GitHubie (bez Fluttera na komputerze)
+
+Każda zmiana w `app/` na gałęzi `local-mode` sama buduje APK (`.github/workflows/apk.yml`). Gotowy plik `second-brain.apk` jest w wydaniu [apk-local-mode](https://github.com/polo910/second-brain/releases/tag/apk-local-mode): otwórz je na telefonie w przeglądarce, zalogowany na GitHubie, pobierz i zainstaluj.
+
+- Pierwszy raz odinstaluj wersję demo z komputera (inny podpis). Kolejne wersje z GitHuba wchodzą na wierzch, dane zostają.
+- Podpis to stały klucz `.github/debug.keystore`. Nie zmieniaj go: z innym kluczem trzeba by odinstalować apkę i stracić dane. Klucz jest tylko do prywatnych wersji, do sklepu potrzebny będzie osobny, poza repo.
+- Żeby wersje z komputera też wchodziły na wierzch, skopiuj ten klucz raz: `Copy-Item .github\debug.keystore "$env:USERPROFILE\.android\debug.keystore"` (z katalogu repo; zastępuje klucz debug komputera).
 
 ## Budowanie i wgranie (Windows, PowerShell)
 

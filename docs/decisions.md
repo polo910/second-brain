@@ -246,3 +246,4 @@
 - 2026-12-24 · Nowy kafelek pomiaru kontynuuje stare pomiary tylko po usuniętym kafelku o tej samej nazwie; gdy klucz jest zajęty przez inny kafelek albo inną nazwę (same emoji, pierwsze 32 litery takie same), dostaje własny pomiar · wcześniej dwa kafelki po cichu mieszały wyniki.
 - 2026-12-24 · Ręczny kafelek wydarzeń pokazuje do 500 pozycji (narzędzie AI dalej najwyżej 20) · bez AI to jedyna lista urodzin, a 21. znikały z ekranu; kontrakt 4.2 nie podaje maksimum.
 - 2026-12-24 · Przypomnienia na minioną godzinę nie da się zapisać, a wydarzenie z przeszłą datą zawsze powtarza się co roku · w obu przypadkach zapis wyglądał na udany, a nic by nie przyszło ani nie było widoczne.
+- 2026-12-26 · APK trybu lokalnego buduje GitHub Actions, podpisany stałym kluczem debug z `.github/debug.keystore` w repo (zgoda właściciela, repo prywatne) · kolejne wersje wchodzą na wierzch bez utraty danych; do sklepu osobny klucz poza repo.
